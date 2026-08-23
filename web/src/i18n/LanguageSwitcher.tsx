@@ -1,11 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { LANGUAGES } from './index'
 
-/** The flag dropdown. Changing language is instant and remembered locally. */
+/** Flag menu to switch UI language; the choice is persisted (i18next → localStorage). */
 export function LanguageSwitcher() {
   const { i18n } = useTranslation()
   const current = LANGUAGES.find((l) => l.code === i18n.resolvedLanguage) ?? LANGUAGES[0]
@@ -13,14 +16,18 @@ export function LanguageSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="px-2" aria-label={current.label}>
-          <span aria-hidden>{current.flag}</span>
+        <Button variant="ghost" size="icon" aria-label="change language">
+          <span className="text-lg leading-none">{current.flag}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {LANGUAGES.map((lang) => (
-          <DropdownMenuItem key={lang.code} onSelect={() => void i18n.changeLanguage(lang.code)}>
-            <span aria-hidden className="mr-2">{lang.flag}</span>
+          <DropdownMenuItem
+            key={lang.code}
+            onClick={() => void i18n.changeLanguage(lang.code)}
+            className={lang.code === current.code ? 'font-semibold' : undefined}
+          >
+            <span className="mr-2">{lang.flag}</span>
             {lang.label}
           </DropdownMenuItem>
         ))}

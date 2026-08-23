@@ -7,7 +7,9 @@
     "recipes": "ricette",
     "pantry": "dispensa",
     "grocery": "lista",
-    "about": "info"
+    "about": "informazioni su cibetti",
+    "repo": "codice sorgente su github",
+    "portfolio": "leandro estrella — portfolio"
   },
   "common": {
     "loading": "un attimo",
@@ -97,6 +99,12 @@
     "mixed": "cibetti non è riuscita a sommarle"
   },
   "about": {
-    "title": "info"
+    "title": "info",
+    "what": "cibetti tiene le ricette da una parte e la cucina dall’altra, e collega le due cose: scegli cosa cucinare e ti dice cosa ti manca, poi si offre di mettere esattamente quello sulla lista della spesa.",
+    "name": "il nome vuole suonare come un cognome. sotto ci sta il cibo, e ci sta la civetta — l’uccello che la tradizione italiana ha eletto a osservatrice che sa."
+  },
+  "auth": {
+    "demo": "dati di esempio",
+    "notConfigured": "accesso non ancora configurato"
   }
 }

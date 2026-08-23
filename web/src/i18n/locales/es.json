@@ -7,7 +7,9 @@
     "recipes": "recetas",
     "pantry": "despensa",
     "grocery": "lista",
-    "about": "info"
+    "about": "acerca de cibetti",
+    "repo": "código fuente en github",
+    "portfolio": "leandro estrella — portfolio"
   },
   "common": {
     "loading": "un momento",
@@ -97,6 +99,12 @@
     "mixed": "cibetti no ha podido sumarlas"
   },
   "about": {
-    "title": "info"
+    "title": "info",
+    "what": "cibetti tiene las recetas de un lado y la cocina del otro, y conecta las dos: eliges qué cocinar y te dice qué te falta, y luego se ofrece a poner exactamente eso en la lista de la compra.",
+    "name": "el nombre quiere sonar a apellido. debajo está el cibo, y está la civetta — el mochuelo que la tradición italiana convirtió en la que observa y sabe."
+  },
+  "auth": {
+    "demo": "datos de ejemplo",
+    "notConfigured": "inicio de sesión aún no configurado"
   }
 }
