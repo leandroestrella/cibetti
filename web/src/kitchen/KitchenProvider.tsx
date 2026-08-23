@@ -1,0 +1,104 @@
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { getBootstrap } from '@/api/client'
+import type { Ingredient, Lists, RecipeCard, Term } from '@/api/types'
+import { buildIngredientIndex, conversionOf, EMPTY_INDEX, ingredientName, type IngredientIndex } from '@/lib/ingredients'
+import type { LangCode } from '@/lib/parse'
+import type { IngredientConversion } from '@/lib/units'
+
+/**
+ * The PUBLIC half of the data: recipe cards, the ingredient catalog and the
+ * taxonomy. Loaded unconditionally, so a signed-out visitor following a shared
+ * recipe link pays exactly one request and sees a working page.
+ *
+ * The gated half lives in `LarderProvider`, which nests inside this one because
+ * matching a recipe against the pantry needs the conversion columns that only
+ * the ingredient catalog carries.
+ */
+interface KitchenValue {
+  recipes: RecipeCard[]
+  ingredients: Ingredient[]
+  lists: Lists
+  index: IngredientIndex
+  loading: boolean
+  error: string | null
+  /** Conversion columns for an ingredient, or none when it is ad-hoc/unknown. */
+  conversionOf: (id: string | null) => IngredientConversion
+  /** An ingredient's name in the reader's language, with a sensible fallback. */
+  nameOf: (id: string | null, fallback: string) => string
+  /** A `Lists` term in the reader's language. */
+  termOf: (terms: Term[], name: string) => string
+  /** The aisle a category belongs to, for shopping-mode grouping. */
+  aisleOf: (category: string) => string
+  /** Where an aisle sits in the walk round the shop. */
+  aisleRank: (aisle: string) => number
+  reload: () => Promise<void>
+}
+
+const EMPTY_LISTS: Lists = {
+  categories: [], categoryToAisle: {}, aisleOrder: {}, courses: [], courseCodes: {},
+  cuisines: [], tags: [], slots: [], locations: [],
+}
+
+const KitchenContext = createContext<KitchenValue | null>(null)
+
+export function KitchenProvider({ children }: { children: ReactNode }) {
+  const { i18n } = useTranslation()
+  const lang = (i18n.resolvedLanguage ?? 'en') as LangCode
+
+  const [recipes, setRecipes] = useState<RecipeCard[]>([])
+  const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  const [lists, setLists] = useState<Lists>(EMPTY_LISTS)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await getBootstrap()
+      setRecipes(data.recipes)
+      setIngredients(data.ingredients)
+      setLists(data.lists)
+    } catch (err) {
+      setError(String(err))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { void load() }, [load])
+
+  // Rebuilding the index is the expensive part of every match, so it is built
+  // once per catalog rather than once per recipe card.
+  const index = useMemo(
+    () => (ingredients.length ? buildIngredientIndex(ingredients) : EMPTY_INDEX),
+    [ingredients],
+  )
+
+  const value = useMemo<KitchenValue>(() => ({
+    recipes,
+    ingredients,
+    lists,
+    index,
+    loading,
+    error,
+    conversionOf: (id) => conversionOf(id, index),
+    nameOf: (id, fallback) => {
+      const ing = id ? index.byId.get(id) : undefined
+      return ing ? ingredientName(ing, lang) : fallback
+    },
+    termOf: (terms, name) => terms.find((tm) => tm.name === name)?.names[lang] || name,
+    aisleOf: (category) => lists.categoryToAisle[category] ?? '',
+    aisleRank: (aisle) => lists.aisleOrder[aisle] ?? Number.MAX_SAFE_INTEGER,
+    reload: load,
+  }), [recipes, ingredients, lists, index, loading, error, lang, load])
+
+  return <KitchenContext value={value}>{children}</KitchenContext>
+}
+
+export function useKitchen(): KitchenValue {
+  const value = use(KitchenContext)
+  if (!value) throw new Error('useKitchen must be used inside a KitchenProvider')
+  return value
+}

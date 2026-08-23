@@ -1,0 +1,264 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { addGroceryItems, getRecipe } from '@/api/client'
+import type { RecipeFull } from '@/api/types'
+import { useAuth } from '@/auth/AuthProvider'
+import { useKitchen } from '@/kitchen/KitchenProvider'
+import { useLarder } from '@/larder/LarderProvider'
+import { useWriteAction } from '@/hooks/useWriteAction'
+import { Button } from '@/components/ui/button'
+import { LinePip, RecipePip } from '@/quantity/StatusPip'
+import { QuantityText } from '@/quantity/QuantityText'
+import { formatMinutes } from '@/lib/format'
+import { groceryFromRecipe, type RecipeMatch, type RecipeMatchLine } from '@/lib/matching'
+import { reasonCopyKey } from '@/lib/status'
+
+export function RecipeDetailPage() {
+  const { id = '' } = useParams()
+  const { t } = useTranslation()
+  const { authorized } = useAuth()
+  const { lists, termOf } = useKitchen()
+  const { matchFor, reload } = useLarder()
+
+  const [recipe, setRecipe] = useState<RecipeFull | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [servings, setServings] = useState<number | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    void getRecipe(id)
+      .then((result) => {
+        if (cancelled) return
+        setRecipe(result)
+        setServings(result?.servings ?? null)
+      })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [id])
+
+  const wanted = servings ?? recipe?.servings ?? 2
+  const match = useMemo(
+    () => (recipe && authorized ? matchFor(recipe, wanted) : null),
+    [recipe, authorized, wanted, matchFor],
+  )
+
+  if (loading) return <p className="py-12 text-center text-sm text-muted-foreground">{t('common.loading')}</p>
+  if (!recipe) {
+    return (
+      <div className="py-12 text-center">
+        <p className="text-sm text-muted-foreground">{t('recipe.notFound')}</p>
+        <Link to="/" className="mt-2 inline-block text-sm underline">{t('common.back')}</Link>
+      </div>
+    )
+  }
+
+  const scale = wanted / (recipe.servings > 0 ? recipe.servings : 2)
+
+  return (
+    <article className="space-y-6">
+      <header className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-medium">{recipe.title}</h1>
+          {match && <RecipePip status={match.status} />}
+        </div>
+        {recipe.summary && <p className="text-muted-foreground">{recipe.summary}</p>}
+        <Timings recipe={recipe} />
+        {recipe.source && (
+          <p className="text-xs text-muted-foreground">{t('recipe.source')} {recipe.source}</p>
+        )}
+        {recipe.course && (
+          <p className="text-xs text-muted-foreground">{termOf(lists.courses, recipe.course)}</p>
+        )}
+      </header>
+
+      <ServingsScaler
+        base={recipe.servings}
+        value={wanted}
+        onChange={setServings}
+      />
+
+      <section>
+        <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+          {t('recipe.ingredients')}
+        </h2>
+        <ul className="divide-y rounded-lg border">
+          {recipe.ingredients.map((line, i) => {
+            const matched = match?.lines[i]
+            return (
+              <li key={line.lineId} className="flex items-baseline gap-2 px-3 py-2 text-sm">
+                {matched && <LinePip status={matched.status} reason={matched.reason} />}
+                <span className="tabular-nums text-muted-foreground">
+                  <QuantityText qty={matched ? matched.need : scaleFallback(line.qty.amount, scale, line.qty.unit)} />
+                </span>
+                <span className="flex-1">
+                  {line.item}
+                  {line.prepNote && <span className="text-muted-foreground">, {line.prepNote}</span>}
+                  {line.optional && (
+                    <span className="ml-1 text-xs text-muted-foreground">({t('recipe.optional')})</span>
+                  )}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      {match && <MissingPanel match={match} recipe={recipe} onAdded={reload} />}
+
+      <section>
+        <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+          {t('recipe.steps')}
+        </h2>
+        <ol className="space-y-3">
+          {recipe.steps.map((step) => (
+            <li key={step.step} className="flex gap-3 text-sm">
+              <span className="shrink-0 tabular-nums text-muted-foreground">{step.step}.</span>
+              <span className="flex-1">
+                {step.text}
+                {step.minutes ? (
+                  <span className="ml-2 whitespace-nowrap text-xs text-muted-foreground">
+                    {step.timer ? '⏱' : '~'} {formatMinutes(step.minutes)}
+                  </span>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </article>
+  )
+}
+
+/** Scale for display when there is no match to read the scaled need from. */
+function scaleFallback(amount: number | null, scale: number, unit: RecipeFull['ingredients'][number]['qty']['unit']) {
+  if (amount === null) return { amount: null, unit }
+  return { amount: amount * scale, unit }
+}
+
+function Timings({ recipe }: { recipe: RecipeFull }) {
+  const { t } = useTranslation()
+  const parts = [
+    [t('recipe.prep'), recipe.prepMin],
+    [t('recipe.cook'), recipe.cookMin],
+    [t('recipe.rest'), recipe.restMin],
+  ] as const
+
+  const shown = parts.filter(([, min]) => min)
+  if (!shown.length) return null
+
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+      {shown.map(([label, min]) => (
+        <span key={label}>{label} {formatMinutes(min)}</span>
+      ))}
+      {recipe.totalMin ? (
+        <span className="font-medium text-foreground">{t('recipe.total')} {formatMinutes(recipe.totalMin)}</span>
+      ) : null}
+    </div>
+  )
+}
+
+function ServingsScaler({
+  base, value, onChange,
+}: { base: number; value: number; onChange: (n: number) => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex items-center gap-3 rounded-lg border px-3 py-2">
+      <span className="text-sm text-muted-foreground">{t('recipe.servings')}</span>
+      <div className="flex items-center gap-1">
+        <Button variant="ghost" size="sm" onClick={() => onChange(Math.max(1, value - 1))} aria-label="-">−</Button>
+        <span className="w-8 text-center tabular-nums font-medium">{value}</span>
+        <Button variant="ghost" size="sm" onClick={() => onChange(value + 1)} aria-label="+">+</Button>
+      </div>
+      {value !== base && (
+        <Button variant="ghost" size="sm" className="text-xs" onClick={() => onChange(base)}>
+          ↺ {base}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The panel the whole app exists for: what you're missing, and one button that
+ * puts exactly that on the shopping list.
+ */
+function MissingPanel({
+  match, recipe, onAdded,
+}: { match: RecipeMatch; recipe: RecipeFull; onAdded: () => Promise<void> }) {
+  const { t } = useTranslation()
+  const { run, busy, error } = useWriteAction()
+  const [added, setAdded] = useState(false)
+
+  const drafts = useMemo(() => groceryFromRecipe(match, recipe.title), [match, recipe.title])
+  const shortfalls = match.lines.filter((l) => !l.optional && (l.status === 'missing' || l.status === 'partial'))
+  const unsure = match.lines.filter((l) => !l.optional && l.status === 'unknown')
+
+  if (shortfalls.length === 0 && unsure.length === 0) {
+    return (
+      <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+        {t('recipe.nothingMissing')}
+      </p>
+    )
+  }
+
+  const addMissing = () =>
+    run(
+      () => addGroceryItems(drafts
+        .filter((d) => d.qty !== null)
+        .map((d) => ({
+          ingredientId: d.ingredientId,
+          item: d.item,
+          qty: d.qty!,
+          source: 'recipe' as const,
+          sourceId: recipe.id,
+        }))),
+      () => { setAdded(true); void onAdded() },
+    )
+
+  return (
+    <section className="rounded-lg border p-3">
+      <h2 className="mb-2 text-sm font-medium">{t('recipe.missingPanel')}</h2>
+
+      <ul className="mb-3 space-y-1 text-sm">
+        {shortfalls.map((line) => <ShortfallLine key={line.lineId} line={line} />)}
+      </ul>
+
+      {/* Reported separately from the count above: a recipe can be missing two
+          things AND have a line nobody can judge, and it should say both. */}
+      {unsure.length > 0 && (
+        <ul className="mb-3 space-y-1 text-sm text-muted-foreground">
+          {unsure.map((line) => (
+            <li key={line.lineId} className="flex items-baseline gap-2">
+              <LinePip status={line.status} reason={line.reason} />
+              <span>{line.name}</span>
+              <span className="text-xs">— {t(reasonCopyKey(line.reason) || 'status.unknown')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {drafts.some((d) => d.qty !== null) && (
+        <Button size="sm" onClick={() => void addMissing()} disabled={busy || added}>
+          {added ? t('recipe.added') : t('recipe.addMissing')}
+        </Button>
+      )}
+
+      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+    </section>
+  )
+}
+
+function ShortfallLine({ line }: { line: RecipeMatchLine }) {
+  return (
+    <li className="flex items-baseline gap-2">
+      <LinePip status={line.status} reason={line.reason} />
+      <span className="flex-1">{line.name}</span>
+      <span className="tabular-nums text-muted-foreground">
+        <QuantityText qty={line.short ?? line.need} />
+      </span>
+    </li>
+  )
+}

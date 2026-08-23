@@ -1,0 +1,102 @@
+{
+  "app": {
+    "name": "cibetti",
+    "tagline": "knows what you have. knows what to make."
+  },
+  "nav": {
+    "recipes": "recipes",
+    "pantry": "pantry",
+    "grocery": "list",
+    "about": "about"
+  },
+  "common": {
+    "loading": "one moment",
+    "empty": "nothing here yet",
+    "cancel": "cancel",
+    "save": "save",
+    "close": "close",
+    "search": "search",
+    "all": "all",
+    "back": "back",
+    "of": "of"
+  },
+  "demo": {
+    "banner": "you're looking at sample data — nothing here is your kitchen"
+  },
+  "status": {
+    "enough": "you have it",
+    "partial": "not quite enough",
+    "missing": "you don't have it",
+    "unknown": "can't tell",
+    "ready": "you can make this",
+    "almost": "almost there",
+    "shopFirst": "shopping first",
+    "unsure": "not sure"
+  },
+  "reason": {
+    "noConversion": "cibetti doesn't know what one weighs",
+    "vagueHave": "your pantry just says \"some\"",
+    "unknownUnit": "that unit isn't one cibetti knows",
+    "notInPantry": "not in the kitchen",
+    "staple": "you always have this"
+  },
+  "recipes": {
+    "title": "recipes",
+    "count_one": "{{count}} recipe",
+    "count_other": "{{count}} recipes",
+    "empty": "no recipes yet",
+    "noMatch": "nothing matches that",
+    "cookableNow": "can make now",
+    "filterCourse": "course",
+    "filterTag": "tag",
+    "filterCuisine": "cuisine",
+    "filterTime": "under",
+    "minutes": "{{count}} min"
+  },
+  "recipe": {
+    "servings": "servings",
+    "prep": "prep",
+    "cook": "cook",
+    "rest": "rest",
+    "total": "total",
+    "ingredients": "ingredients",
+    "steps": "steps",
+    "step": "step {{n}}",
+    "optional": "optional",
+    "source": "from",
+    "missingPanel": "what you're missing",
+    "nothingMissing": "you have everything for this",
+    "unknownCount_one": "and one line cibetti can't judge",
+    "unknownCount_other": "and {{count}} lines cibetti can't judge",
+    "missingCount_one": "you're missing one thing",
+    "missingCount_other": "you're missing {{count}} things",
+    "addMissing": "add what's missing",
+    "added": "added to the list",
+    "notFound": "no such recipe"
+  },
+  "pantry": {
+    "title": "pantry",
+    "empty": "the kitchen is empty",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "runningOut": "running out",
+    "needsReview": "worth a look",
+    "noLocation": "somewhere",
+    "lastBought": "bought {{date}}"
+  },
+  "grocery": {
+    "title": "list",
+    "empty": "nothing to buy",
+    "remaining_one": "{{count}} thing left",
+    "remaining_other": "{{count}} things left",
+    "checked": "in the basket",
+    "hideChecked": "hide what's done",
+    "clearChecked": "clear the basket",
+    "noAisle": "everything else",
+    "from": "for {{name}}",
+    "mixed": "cibetti couldn't add these together"
+  },
+  "about": {
+    "title": "about"
+  }
+}

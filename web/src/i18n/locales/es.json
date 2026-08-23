@@ -1,0 +1,102 @@
+{
+  "app": {
+    "name": "cibetti",
+    "tagline": "sabe lo que tienes. sabe qué hacer."
+  },
+  "nav": {
+    "recipes": "recetas",
+    "pantry": "despensa",
+    "grocery": "lista",
+    "about": "info"
+  },
+  "common": {
+    "loading": "un momento",
+    "empty": "aquí todavía no hay nada",
+    "cancel": "cancelar",
+    "save": "guardar",
+    "close": "cerrar",
+    "search": "buscar",
+    "all": "todo",
+    "back": "atrás",
+    "of": "de"
+  },
+  "demo": {
+    "banner": "estás viendo datos de ejemplo — nada de esto es tu cocina"
+  },
+  "status": {
+    "enough": "lo tienes",
+    "partial": "no llega",
+    "missing": "no lo tienes",
+    "unknown": "no sabría decir",
+    "ready": "puedes hacerla",
+    "almost": "casi",
+    "shopFirst": "primero la compra",
+    "unsure": "no sabría decir"
+  },
+  "reason": {
+    "noConversion": "cibetti no sabe cuánto pesa",
+    "vagueHave": "en la despensa solo pone \"algo\"",
+    "unknownUnit": "esa unidad cibetti no la conoce",
+    "notInPantry": "no está en la cocina",
+    "staple": "esto lo tienes siempre"
+  },
+  "recipes": {
+    "title": "recetas",
+    "count_one": "{{count}} receta",
+    "count_other": "{{count}} recetas",
+    "empty": "aún no hay recetas",
+    "noMatch": "no coincide nada",
+    "cookableNow": "se pueden hacer ya",
+    "filterCourse": "tiempo",
+    "filterTag": "etiqueta",
+    "filterCuisine": "cocina",
+    "filterTime": "en menos de",
+    "minutes": "{{count}} min"
+  },
+  "recipe": {
+    "servings": "raciones",
+    "prep": "preparación",
+    "cook": "cocción",
+    "rest": "reposo",
+    "total": "total",
+    "ingredients": "ingredientes",
+    "steps": "elaboración",
+    "step": "paso {{n}}",
+    "optional": "opcional",
+    "source": "de",
+    "missingPanel": "qué te falta",
+    "nothingMissing": "tienes todo para hacerla",
+    "unknownCount_one": "y sobre una línea cibetti no se pronuncia",
+    "unknownCount_other": "y sobre {{count}} líneas cibetti no se pronuncia",
+    "missingCount_one": "te falta una cosa",
+    "missingCount_other": "te faltan {{count}} cosas",
+    "addMissing": "añade lo que falta",
+    "added": "añadido a la lista",
+    "notFound": "no existe esa receta"
+  },
+  "pantry": {
+    "title": "despensa",
+    "empty": "la cocina está vacía",
+    "count_one": "{{count}} cosa",
+    "count_other": "{{count}} cosas",
+    "runningOut": "se está acabando",
+    "needsReview": "para revisar",
+    "noLocation": "en algún sitio",
+    "lastBought": "comprado el {{date}}"
+  },
+  "grocery": {
+    "title": "lista",
+    "empty": "nada que comprar",
+    "remaining_one": "queda {{count}} cosa",
+    "remaining_other": "quedan {{count}} cosas",
+    "checked": "en la cesta",
+    "hideChecked": "esconder lo hecho",
+    "clearChecked": "vaciar la cesta",
+    "noAisle": "todo lo demás",
+    "from": "para {{name}}",
+    "mixed": "cibetti no ha podido sumarlas"
+  },
+  "about": {
+    "title": "info"
+  }
+}
