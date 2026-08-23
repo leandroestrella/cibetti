@@ -1,0 +1,104 @@
+🇬🇧 English · 🇮🇹 [Italiano](README.it.md) · 🇪🇸 [Español](README.es.md)
+
+# cibetti
+
+a web app for the everyday cycle of food — saving recipes, knowing what's in the kitchen, and answering the only question that really matters at seven in the evening: **what are we eating?**
+
+**cibetti** sounds like a surname, and it's meant to. underneath it there's *cibo*, and there's the *civetta* — the little owl that italian tradition casts as the watchful, knowing one. so the app is named after a person who might be an owl, or an owl who might be a person. either way it knows what's in your kitchen, it remembers what you keep meaning to cook, and it has opinions.
+
+> 🚧 **under construction.** this readme describes cibetti as designed. the code is being written.
+
+## how it works?
+
+recipes, ingredients, pantry and shopping list all live in one google sheet. a static web app reads them through a google apps script backend bound to that sheet. recipes are public — share a link to one and it opens for anyone. your kitchen is not: the pantry, the shopping list and the meal plan, along with every write, are verified against a google id token and an allowlist before the backend touches a cell.
+
+```mermaid
+%%{init: {'theme': 'dark'}}%%
+flowchart LR
+    V[anyone] -->|browse a recipe| SPA[cibetti web app]
+    Y[you] -->|google sign-in| SPA
+    SPA -->|recipes, public read| GAS[apps script api]
+    SPA -->|pantry · list · plan, token-verified| GAS
+    GAS --> SHEET[(private google sheet)]
+```
+
+## features
+
+- 🍅 **quantities, not just names** — every recipe line and every pantry row carries an amount and a unit: `2 carrots`, `300 g pasta`, `1 tbsp olive oil`. type it in one field, in english, italiano or español, and cibetti works out which part is the number, which is the unit and which is the ingredient
+- 🧮 **what am I missing?** — open a recipe and cibetti compares it against what's actually in your kitchen, line by line: enough, not enough, missing, or *can't tell*. one tap puts exactly the shortfall on the shopping list — the 200 g you're short, not the whole 500 g
+- 🦉 **it says when it doesn't know** — comparing `2 pieces` against `300 g` needs to know what one of them weighs. if the ingredient doesn't carry that, cibetti reports `can't tell` instead of guessing. a wrong answer about dinner is worse than an honest shrug, and the fix is one number on the ingredients tab
+- ⏱️ **timings** — prep, cook and rest for the whole recipe, and minutes on individual steps where they matter, with a real countdown for the ones that deserve one ("simmer 20 min") and a plain estimate for the ones that don't ("chop the onions, ~5 min")
+- 🍽️ **scale the portions** — a recipe written for 4 rescaled to 6, quantities and shortfalls following along. pinches and *q.b.* stay pinches and *q.b.*, because they don't scale
+- 🧺 **a pantry that stays honest** — what you have, where it lives, when you opened it, when it's about to run out. it updates itself as you shop and as you cook, and flags the rows where it had to make a judgement call
+- 🛒 **a shopping list that knows the shop** — grouped by aisle in the order you actually walk them, big enough to tap with one hand and a basket in the other. check something off and it lands in the pantry — with the amount you *actually bought*, since a 400 g ask usually comes home as a 500 g box
+- 📅 **plan the week** — assign recipes to days, then generate one list for all of it. the two meals that both want onions produce one line for the total, not two lines you'll each buy separately
+- 🍳 **cook mode** — the steps, full screen, with their timers, and at the end an optional "take these out of the kitchen" that subtracts what you used. it never deducts what it can't measure, and never lets a pantry row go negative
+- 🥕 **a trilingual ingredient catalog** — every ingredient carries its english, italian and spanish names plus however many aliases you teach it, so a recipe written in italian matches a pantry kept in english. cibetti never guesses at a near-match; it asks once, learns the word, and knows it in all three languages from then on
+- 🕘 **an activity log** — every change recorded with who, when, and exactly what it was before
+- 🌍 **interface in english, italiano and español** — recipes stay in whichever language you wrote them; nobody should have to translate their grandmother's handwriting three times
+
+## tech stack
+
+- [vite](https://vitejs.dev/) + [react](https://react.dev/) + [typescript](https://www.typescriptlang.org/) — static frontend
+- [tailwind css](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) — styling and components
+- [react-i18next](https://react.i18next.com/) — internationalization (english / italiano / español)
+- [google apps script](https://developers.google.com/apps-script) + [clasp](https://github.com/google/clasp) — backend api bound to the sheet
+- [google identity services](https://developers.google.com/identity) — sign-in
+- [google sheets](https://www.google.com/sheets/about/) — the database
+- [ftp-deploy-action](https://github.com/SamKirkland/FTP-Deploy-Action) — deploys to cpanel over ftps on push to `master`
+
+## repository layout
+
+```
+web/          the spa (vite + react)
+apps-script/  the backend api (synced with clasp)
+docs/         maintainer guides (sheet setup, units, recipe ids, translations, deployment)
+assets/       brand art
+```
+
+## run your own instance
+
+cibetti is a template for anyone who cooks from their own recipes and would rather not keep the shopping list in their head:
+
+1. copy the google sheet template — `Ingredients` (the trilingual catalog), `Recipes`, `RecipeIngredients`, `RecipeSteps`, `Pantry`, `Grocery`, `MealPlan` and `Lists` (categories, aisles, courses, tags). the exact column layout is in [docs/sheet-setup.md](docs/sheet-setup.md), and `setupSheets` builds every tab for you from the apps script editor. keep the sheet **private** — the app reads it through the backend, so it never needs to be link-shared
+2. create a bound apps script on your sheet (Extensions → Apps Script), copy its script id into `apps-script/.clasp.json` (see `.clasp.example.json`), then `cd apps-script`, `npm install`, `npx clasp login`, `npm run push` — this needs the apps script api switched on once at [script.google.com/home/usersettings](https://script.google.com/home/usersettings). deploy it as a web app ("execute as: me", "who has access: anyone") and run `setupSheets` once from the editor's Run menu to grant the scopes, clicking through the consent screen — functions ending in `_` are private to apps script and won't appear in that menu
+3. create a google oauth client id (web application) for the sign-in button; add your site's origin to its authorized javascript origins
+4. fill in the `Users` tab (`Email`, `Name`, one row per person who's allowed to write), and add a script property `OAUTH_CLIENT_ID` (Project Settings → Script Properties) with the client id from step 3, so the backend can verify sign-in tokens
+5. copy `web/.env.example` to `web/.env.local` and fill in `VITE_API_URL` (your `/exec` url) and `VITE_GOOGLE_CLIENT_ID` — both are public, so they can also live in github repo secrets for the deploy action
+6. `npm install && npm run build` in `web/`, and host the `dist/` folder anywhere static files live (`web/public/.htaccess` ships with it, giving apache/cpanel spa routing + security headers)
+
+both config values are safe to publish — the oauth client id is public by design, and everything private is gated server-side by google id-token verification against the `Users` allowlist. nothing secret ever lands in the repo.
+
+## maintainer guides
+
+- [sheet setup](docs/sheet-setup.md) — every tab, every column, and which ones the backend fills in for you
+- [units](docs/units.md) — the unit table, what converts into what, and why cibetti sometimes answers "can't tell"
+- [recipe ids](docs/recipe-ids.md) — how a recipe gets its number, and what to do when you edit one by hand
+- [translations](docs/translations.md) — adding a language, or changing the wording of an existing one
+- [deployment](docs/deployment.md) — the dev/production split, repo secrets, and how to ship frontend and backend changes
+
+## development
+
+```bash
+cd web && npm install && npm run dev
+```
+
+with no `VITE_API_URL` set, the spa runs in **mock mode** — an in-memory copy of the fixtures in `web/src/api/mock.ts`, so the whole ui works with no google account and no backend, and writes persist for the session. put a real `/exec` url in `web/.env.local` to work against a live sheet instead.
+
+the quantity engine — parsing, unit conversion, the comparison against the pantry, aggregating a week's plan into one list — is pure and unit-tested:
+
+```bash
+cd web && npm test
+```
+
+so is the backend's own logic (row↔object mapping, id minting, auth decisions), in node, with no google account needed:
+
+```bash
+cd apps-script && npm test
+```
+
+work happens on the `develop` branch; merging to `master` triggers the build and ftp deploy to cpanel via github actions. development and production use separate spreadsheets — see [docs/deployment.md](docs/deployment.md).
+
+## license
+
+[mit](LICENSE)
