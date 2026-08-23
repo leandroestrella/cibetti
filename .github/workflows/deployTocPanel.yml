@@ -1,0 +1,107 @@
+name: Publish Website to CPanel
+on:
+  push:
+    branches:
+      - master
+  # Lets a deploy be re-run by hand from the Actions tab without inventing a
+  # commit — useful when the last failure was the server's fault, not the code's.
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: web
+
+      # The quantity engine decides whether you can cook dinner tonight; if it
+      # is wrong, every number in the app is wrong and nothing on screen says
+      # so. Cheap to run, so it gates the deploy rather than trailing it.
+      - name: Test
+        run: npm test
+        working-directory: web
+
+      # Without VITE_API_URL the client falls back to mock mode (see
+      # web/src/api/client.ts) and ships an app running on fixtures.
+      #
+      # Right now that is CORRECT and deliberate: the Apps Script backend does
+      # not exist yet, so there is no URL to point at. Rather than fail the
+      # build, we shout about it — every single run says so in the job summary,
+      # which is why this cannot quietly become the permanent state.
+      #
+      # TODO(phase-3): once the backend is deployed and the secrets are set,
+      # turn both branches below into `exit 1`. That is the guard georgie and
+      # linkulino both carry, and the accident it prevents is a real one — an
+      # emptied secret silently replacing the live site with fake data.
+      - name: Check backend config
+        env:
+          # Passed as env rather than interpolated into the script: `${{ }}` is
+          # spliced in as text, so a value containing a quote would break (or
+          # escape) the shell command.
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+        run: |
+          if [ -z "$VITE_API_URL" ]; then
+            echo "::warning::VITE_API_URL is not set — deploying in MOCK MODE (fixtures, not a real sheet)."
+            echo "### 🦉 deployed in mock mode" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "\`VITE_API_URL\` is not set, so this build runs on the fixtures in \`web/src/api/mock.ts\`." >> "$GITHUB_STEP_SUMMARY"
+            echo "Nothing on the live site is real data. Set the secret once the Apps Script backend exists." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -z "$VITE_GOOGLE_CLIENT_ID" ]; then
+            echo "::warning::VITE_GOOGLE_CLIENT_ID is not set — sign-in is disabled in this build."
+          fi
+
+      - name: Build SPA
+        run: npm run build
+        working-directory: web
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+
+      - name: FTP Deploy
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          # `strict` verifies the server cert against the hostname. If FTP_SERVER
+          # is an IP (or the shared cert's SAN list doesn't include it), strict
+          # fails with ERR_TLS_CERT_ALTNAME_INVALID. `loose` still encrypts the
+          # whole session (defeats passive sniffing) but skips identity
+          # verification, so it does not defend against an active MITM. To
+          # upgrade: find the hostname the cert is actually issued for —
+          #   openssl s_client -connect <FTP_SERVER>:21 -starttls ftp 2>/dev/null \
+          #     | openssl x509 -noout -text | grep -A1 "Subject Alternative Name"
+          # — set FTP_SERVER to a name in that list, then flip to strict. Do not
+          # trust a FileZilla "trust this certificate?" prompt as proof strict
+          # will work — that's loose behaviour, it only proves FTPS is offered.
+          security: loose
+          local-dir: ./web/dist/
+          # Relative to the FTP account's own root, which cPanel scopes to the
+          # cibetti subdomain's docroot.
+          server-dir: ./
+          # The action treats `exclude` as covering both the publish AND the
+          # delete side of its sync, so anything placed on the server by hand
+          # must be listed here or the next deploy will see it as "removed from
+          # source" and delete it. `backup/` and `private/` are the spreadsheet
+          # backup cron and its output (phase 6); they are listed now so the
+          # first deploy after they exist cannot wipe them. Re-listing the
+          # action's own defaults too, since setting `exclude` at all replaces
+          # them rather than adding to them.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/private/**
+            **/backup/**
