@@ -4,7 +4,7 @@
     python export.py gif <frames-dir>
 
 Run from the repo root with Pillow installed (see docs/updating-the-mascot.md).
-`still` writes the transparent avatars, the favicon and the touch icon;
+`still` writes the transparent avatars and the touch icon;
 `gif` writes the animated lightbox/README GIF from frames extracted by
 frames.swift. The GIF still needs a gifsicle pass afterwards.
 """
@@ -83,7 +83,6 @@ def still(src):
     figure, head = scaled(FIGURE_BOX, gray.width), scaled(HEAD_BOX, gray.width)
     save_la(gray, alpha, figure, 640, "assets/cibetti.png")
     save_la(gray, alpha, figure, 256, "web/public/cibetti-sm.png")
-    save_la(gray, alpha, head, 192, "web/public/cibetti-icon.png")
     # iOS fills transparency with black, so the touch icon sits on white.
     touch = Image.new("L", gray.size, 255)
     touch.paste(gray, mask=alpha)
