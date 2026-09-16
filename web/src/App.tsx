@@ -165,13 +165,13 @@ function Layout({ children }: { children: ReactNode }) {
               onMouseEnter={() => !avatarHoverDisabled && setAvatarHovered(true)}
               onMouseLeave={() => setAvatarHovered(false)}
             >
-              <Mascot className="text-3xl sm:text-4xl" />
+              <Mascot className="w-8 sm:w-10" />
             </Link>
             {avatarHovered &&
               !avatarHoverDisabled &&
               createPortal(
                 <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center">
-                  <Mascot className="text-[16rem] max-sm:text-[40vw]" />
+                  <Mascot large className="w-64 max-w-[80vw] sm:w-80" />
                 </div>,
                 document.body,
               )}

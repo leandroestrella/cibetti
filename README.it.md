@@ -1,3 +1,5 @@
+<img src="assets/cibetti.gif" alt="mascotte di cibetti" width=15%>
+
 🇬🇧 [English](README.md) · 🇮🇹 Italiano · 🇪🇸 [Español](README.es.md)
 
 # cibetti

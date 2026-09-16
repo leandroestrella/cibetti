@@ -65,3 +65,6 @@ PLAN.md
 # mascot original belongs here and never in git; only the downsized derivative
 # in assets/ is committed.
 wip/
+
+# python bytecode (scripts/mascot)
+__pycache__/

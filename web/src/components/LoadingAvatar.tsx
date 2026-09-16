@@ -21,7 +21,7 @@ export function LoadingAvatar() {
           <div className="absolute top-0 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[9px] border-t-[11px] border-x-transparent border-t-white" />
         </div>
       </div>
-      <Mascot className="text-7xl sm:text-8xl" />
+      <Mascot className="w-24 sm:w-32" />
     </div>
   )
 }
