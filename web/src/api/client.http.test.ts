@@ -5,6 +5,9 @@
  * the cache entirely — this file is the only place the cache is exercised.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import bootstrapFixture from '../../../apps-script/fixtures/bootstrap.json'
+import recipeFixture from '../../../apps-script/fixtures/recipe.json'
+import missingFixture from '../../../apps-script/fixtures/recipe-missing.json'
 
 const API = 'https://example.test/exec'
 
@@ -67,6 +70,36 @@ describe('the read cache', () => {
     expect(calls).toBe(1)
     await getRecipe('R2')
     expect(calls).toBe(2)
+  })
+})
+
+describe('recorded backend responses', () => {
+  // Real handleGet output from apps-script/fixtures (see contract.test.ts).
+  it('getBootstrap unwraps a recorded bootstrap into recipes, ingredients and lists', async () => {
+    const { getBootstrap, clearReadCache } = await loadClient()
+    clearReadCache()
+    payload = bootstrapFixture
+    const { ok: _ok, ...expected } = bootstrapFixture
+    expect(await getBootstrap()).toEqual(expected)
+    const [url] = (globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls[0]
+    expect(url).toBe(`${API}?action=bootstrap`)
+  })
+
+  it('getRecipe asks by id and returns the recorded recipe', async () => {
+    const { getRecipe, clearReadCache } = await loadClient()
+    clearReadCache()
+    payload = recipeFixture
+    const recipe = await getRecipe(recipeFixture.recipe.id)
+    expect(recipe).toEqual(recipeFixture.recipe)
+    const [url] = (globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls[0]
+    expect(url).toBe(`${API}?action=recipe&id=${recipeFixture.recipe.id}`)
+  })
+
+  it('getRecipe returns null for an id the sheet does not have', async () => {
+    const { getRecipe, clearReadCache } = await loadClient()
+    clearReadCache()
+    payload = missingFixture
+    expect(await getRecipe('PRI-XXX-999')).toBeNull()
   })
 })
 

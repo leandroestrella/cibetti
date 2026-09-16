@@ -3,5 +3,8 @@
 
 !appsscript.json
 !Code.js
+!api.js
 !ids.js
+!seed.js
+!setup.js
 !sheets.js
