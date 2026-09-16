@@ -9,7 +9,8 @@ The mascot is the civetta: an owl-person in a tweed jacket and quilted cooking g
 | `web/public/cibetti.gif` | yes | 320px transparent animation: the hover lightbox over the footer icon |
 | `assets/cibetti.gif` | yes | the same GIF at the top of all three READMEs — byte-identical to `web/public/cibetti.gif` |
 | `assets/cibetti.jpeg` | yes | the original 1024×1024 still on white, kept for reference — nothing links to it |
-| `assets/cibetti.png` | yes | 640px transparent still, not shown anywhere yet; the source for a future social preview image |
+| `assets/cibetti.png` | yes | 640px transparent still, not shown anywhere; the largest clean cutout if one is ever needed |
+| `web/public/og-image.png` | yes | 1200×630 link-preview card on white: the owl plus the name and English tagline in Geist, referenced by the `og:image` tag in `web/index.html` as `https://cibetti.leandroestrella.com/og-image.png` |
 | `web/public/cibetti-icon.png` | yes | 192px transparent crop of the head: the favicon |
 | `web/public/apple-touch-icon.png` | yes | 180px crop of the head on white (iOS fills transparency with black) |
 | `scripts/mascot/` | yes | the scripts that produce all of the above |
@@ -39,7 +40,8 @@ The owl emoji (🦉) is still used as a small inline glyph for "can't tell" in t
    ```bash
    /tmp/mascot-venv/bin/python scripts/mascot/export.py still wip/<your-still>.jpeg
    ```
-   This writes `assets/cibetti.png`, `web/public/cibetti-sm.png`, `web/public/cibetti-icon.png` and `web/public/apple-touch-icon.png`.
+   This writes `assets/cibetti.png`, `web/public/cibetti-sm.png`, `web/public/cibetti-icon.png`, `web/public/apple-touch-icon.png` and `web/public/og-image.png`.
+   The preview card reads the Geist font from `web/node_modules`, so run `npm install` in `web/` first. If the English tagline in `web/src/i18n/locales/en.json` changes, update `OG_TAGLINE` in the script and the `og:description` tag to match.
 
 4. **Animation.** Extract frames, build the GIF, shrink it, and copy it for the READMEs:
    ```bash
@@ -51,7 +53,7 @@ The owl emoji (🦉) is still used as a small inline glyph for "can't tell" in t
    ```
    The crop reuses `FIGURE_BOX`, which assumes the video is framed like the still (Veo keeps the input image's framing). If the GIF is much larger than ~2MB, raise `GIF_NOISE` or lower `--colors` before lowering the size.
 
-5. Check both themes in the dev server: the footer icon, the hover lightbox, `/about`, and the browser tab. If white patches show up outside the figure or the fill eats into it, change `THRESHOLD` in `export.py`.
+5. Check both themes in the dev server: the footer icon, the hover lightbox, `/about`, and the browser tab. Open `web/public/og-image.png` to check the card. If white patches show up outside the figure or the fill eats into it, change `THRESHOLD` in `export.py`.
 
 6. Commit the regenerated files in `assets/` and `web/public/` (and replace `assets/cibetti.jpeg` if the still changed). They're independent copies, so every one needs staging.
 

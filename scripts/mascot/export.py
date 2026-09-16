@@ -25,6 +25,11 @@ THRESHOLD = 225
 FIGURE_BOX = (43, 70, 997, 1024)
 HEAD_BOX = (320, 100, 820, 600)
 
+OG_SIZE = (1200, 630)
+# The English tagline from web/src/i18n/locales/en.json, split over two lines.
+OG_TAGLINE = ("knows what you have.", "knows what to make.")
+GEIST = "web/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"
+
 GIF_SIZE = 320
 GIF_FPS = 10
 # Grey levels a pixel may drift between frames and still be held at its
@@ -83,6 +88,34 @@ def still(src):
     touch = Image.new("L", gray.size, 255)
     touch.paste(gray, mask=alpha)
     touch.crop(head).resize((180, 180), Image.LANCZOS).save("web/public/apple-touch-icon.png", optimize=True)
+    og_image(gray, alpha, figure)
+
+
+def og_image(gray, alpha, figure):
+    """1200×630 social preview: the owl on the left, bleeding off the bottom
+    edge like in the still, with the name and tagline in Geist on the right.
+    Solid white, because link previews render transparency unpredictably.
+    Geist comes from the web app's node_modules, so run `npm install` in web/
+    first."""
+    from PIL import ImageDraw, ImageFont
+
+    card = Image.new("L", OG_SIZE, 255)
+    owl_size = OG_SIZE[1]
+    owl = gray.crop(figure).resize((owl_size, owl_size), Image.LANCZOS)
+    owl_alpha = alpha.crop(figure).resize((owl_size, owl_size), Image.LANCZOS)
+    card.paste(owl, (60, 0), owl_alpha)
+
+    def geist(size, weight):
+        font = ImageFont.truetype(GEIST, size)
+        font.set_variation_by_axes([weight])
+        return font
+
+    draw = ImageDraw.Draw(card)
+    left = 60 + owl_size + 20
+    draw.text((left, 230), "cibetti", font=geist(112, 600), fill=10)
+    draw.text((left + 4, 372), OG_TAGLINE[0], font=geist(34, 400), fill=110)
+    draw.text((left + 4, 418), OG_TAGLINE[1], font=geist(34, 400), fill=110)
+    card.save("web/public/og-image.png", optimize=True)
 
 
 def gif(frames_dir):
