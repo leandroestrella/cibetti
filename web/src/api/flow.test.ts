@@ -11,7 +11,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  addGroceryItems, archiveIngredient, deductPantry, archiveRecipe, checkGroceryItem, clearCheckedGrocery, deletePantryItem,
+  addGroceryItems, archiveIngredient, deductPantry, getHistory, archiveRecipe, checkGroceryItem, clearCheckedGrocery, deletePantryItem,
   deletePlanEntry, fetchMe, getBootstrap, getKitchen, getRecipe, recordCooked, resetMockStore, saveIngredient,
   savePantryItem, savePlanEntry, saveRecipe, toggleFavorite, uncheckGroceryItem,
 } from './client'
@@ -430,5 +430,26 @@ describe('cook mode: finishing takes out what was used', () => {
       { ingredientId: 'caviar', item: 'caviar', qty: { amount: 1, unit: 'g' } },
     ])).rejects.toThrow(/caviar/)
     expect((await getKitchen()).pantry).toEqual(before)
+  })
+})
+
+describe('the activity log in mock mode', () => {
+  it('records the session\'s own writes, newest first, filterable, overwrites marked', async () => {
+    expect((await getHistory()).total).toBe(0)
+    await toggleFavorite('PRI-RIS-002')
+    await savePantryItem({
+      ingredientId: 'guanciale', item: 'guanciale', qty: { amount: 150, unit: 'g' }, location: 'fridge',
+      opened: '', bestBefore: '', lastBought: '', lowThreshold: null, needsReview: true, notes: 'bought as two pieces',
+    })
+    await uncheckGroceryItem('G-20260822-0004')
+
+    const page = await getHistory()
+    expect(page.entries.map((e) => [e.entity, e.action])).toEqual([
+      ['grocery', 'uncheck'], ['pantry', 'overwrite'], ['recipe', 'favorite'],
+    ])
+    expect(page.entries[1].changes).toMatch(/^units could not be reconciled, old row replaced; qty: 2 pcs → 150 g/)
+    expect(page.actors).toEqual(['you'])
+    expect((await getHistory({ entity: 'pantry' })).entries).toHaveLength(1)
+    expect((await getHistory({ limit: 1, offset: 1 })).entries[0].entity).toBe('pantry')
   })
 })

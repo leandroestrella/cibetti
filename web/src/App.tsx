@@ -25,6 +25,7 @@ const GroceryPage = lazy(() => import('@/pages/GroceryPage').then((m) => ({ defa
 const RecipeEditorPage = lazy(() => import('@/pages/RecipeEditorPage').then((m) => ({ default: m.RecipeEditorPage })))
 const CookPage = lazy(() => import('@/pages/CookPage').then((m) => ({ default: m.CookPage })))
 const TodayPage = lazy(() => import('@/pages/TodayPage').then((m) => ({ default: m.TodayPage })))
+const HistoryPage = lazy(() => import('@/pages/HistoryPage').then((m) => ({ default: m.HistoryPage })))
 const PlanPage = lazy(() => import('@/pages/PlanPage').then((m) => ({ default: m.PlanPage })))
 const IngredientsPage = lazy(() => import('@/pages/IngredientsPage').then((m) => ({ default: m.IngredientsPage })))
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })))
@@ -37,7 +38,7 @@ function NavGlyph({ to, glyph, label }: { to: string; glyph: string; label: stri
         <Link
           to={to}
           aria-label={label}
-          className="hover:bg-accent rounded-md p-2 text-lg leading-none"
+          className="hover:bg-accent rounded-md p-1.5 text-lg leading-none sm:p-2"
         >
           {glyph}
         </Link>
@@ -93,13 +94,15 @@ function Layout({ children }: { children: ReactNode }) {
               </p>
             </Link>
           </div>
-          <div className="flex items-center gap-1">
+          {/* Eight glyphs: tighter on a phone so the wordmark keeps its room. */}
+          <div className="flex shrink-0 items-center sm:gap-1">
             <LanguageSwitcher />
             <NavGlyph to="/today" glyph="🍳" label={t('nav.today')} />
             <NavGlyph to="/pantry" glyph="🧺" label={t('nav.pantry')} />
             <NavGlyph to="/grocery" glyph="🛒" label={t('nav.grocery')} />
             <NavGlyph to="/plan" glyph="📅" label={t('nav.plan')} />
             <NavGlyph to="/ingredients" glyph="🥕" label={t('nav.ingredients')} />
+            <NavGlyph to="/history" glyph="🕘" label={t('nav.history')} />
             {/* privacy notice for this site, in the visitor's language */}
             <Tooltip>
               <TooltipTrigger asChild>
@@ -108,7 +111,7 @@ function Layout({ children }: { children: ReactNode }) {
                   target="_blank"
                   rel="noreferrer"
                   aria-label={t('nav.privacy')}
-                  className="hover:bg-accent rounded-md p-2 text-lg leading-none"
+                  className="hover:bg-accent rounded-md p-1.5 text-lg leading-none sm:p-2"
                 >
                   🛡️
                 </a>
@@ -244,6 +247,7 @@ function AppShell({ demo }: { demo: boolean }) {
             <Route path="/ingredients" element={<IngredientsPage />} />
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/today" element={<TodayPage />} />
+            <Route path="/history" element={<HistoryPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

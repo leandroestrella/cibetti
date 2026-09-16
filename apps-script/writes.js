@@ -44,7 +44,7 @@ function handlePost(body, deps) {
     var b = body || {}
     var action = b.action
     var isWrite = WRITE_ACTIONS.indexOf(action) !== -1
-    if (action !== 'me' && action !== 'kitchen' && !isWrite) {
+    if (action !== 'me' && action !== 'kitchen' && action !== 'history' && !isWrite) {
       return { ok: false, error: 'unknown action: ' + action }
     }
     var who = authorize(b, deps)
@@ -53,6 +53,10 @@ function handlePost(body, deps) {
     }
     if (!who.authorized) return { ok: false, error: 'not authorized: ' + who.reason }
     if (action === 'kitchen') return { ok: true, kitchen: readKitchen(deps.readTab) }
+    if (action === 'history') {
+      var page = readHistory(deps.readTab, b)
+      return { ok: true, entries: page.entries, total: page.total, actors: page.actors }
+    }
 
     return deps.withLock(function () {
       var ctx = writeContext(deps, who)
@@ -95,6 +99,26 @@ function readKitchen(readTab) {
       return a.date === b.date ? a.slot.localeCompare(b.slot) : a.date.localeCompare(b.date)
     }),
   }
+}
+
+/**
+ * The History tab, newest first, one page at a time. The tab is append-only,
+ * so the newest entry is its last row. `entity` and `actor` narrow the list
+ * before paging; `actors` lists everyone who appears, for the filter.
+ * @param {function(string): Array<Array<*>>} readTab
+ * @param {{offset: (number|undefined), limit: (number|undefined), entity: (string|undefined), actor: (string|undefined)}} q
+ * @return {{entries: Object[], total: number, actors: string[]}}
+ */
+function readHistory(readTab, q) {
+  var all = mapRows(readTab('History'), mapRowToHistoryEntry).reverse()
+  var actors = []
+  all.forEach(function (e) { if (e.actor && actors.indexOf(e.actor) === -1) actors.push(e.actor) })
+  var filtered = all.filter(function (e) {
+    return (!q.entity || e.entity === q.entity) && (!q.actor || e.actor === q.actor)
+  })
+  var offset = Math.max(0, Math.floor(Number(q.offset) || 0))
+  var limit = Math.min(200, Math.max(1, Math.floor(Number(q.limit) || 50)))
+  return { entries: filtered.slice(offset, offset + limit), total: filtered.length, actors: actors.sort() }
 }
 
 // ---------------------------------------------------------------------------

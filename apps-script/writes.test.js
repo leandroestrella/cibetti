@@ -63,7 +63,7 @@ const q = (amount, unit) => ({ amount, unit })
 // Sign-in gating
 // ---------------------------------------------------------------------------
 
-const GATED = ['kitchen', ...['savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
+const GATED = ['kitchen', 'history', ...['savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
   'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'savePlanEntry',
   'deletePlanEntry', 'recordCooked']]
 
@@ -430,4 +430,27 @@ test('recordCooked counts a cook, dates it today and marks the plan entry', () =
   assert.deepEqual(w.history().map((e) => `${e.entity}:${e.action}`), ['recipe:cooked', 'plan:cooked'])
   // The pantry is not touched: deduction is a separate, opt-in savePantry.
   assert.ok(!w.writes.includes('Pantry'))
+})
+
+test('history reads newest first, pages and filters, without the lock', () => {
+  const w = world()
+  w.post({ action: 'savePantry', item: { ingredientId: 'salt', item: 'sale', qty: q(1, 'kg') } })
+  w.post({ action: 'uncheckGrocery', id: 'G-20260916-0002' })
+  w.post({ action: 'toggleFavorite', id: w.ids.pomodoro })
+  const locks = w.locks()
+
+  const all = w.post({ action: 'history' })
+  assert.equal(all.ok, true)
+  assert.equal(w.locks(), locks)
+  assert.equal(all.total, 4) // three writes plus the seeded entry
+  assert.deepEqual(all.entries.map((e) => e.entity), ['recipe', 'grocery', 'pantry', 'grocery'])
+  assert.deepEqual(all.actors, ['Leandro'])
+
+  const page = w.post({ action: 'history', offset: 1, limit: 2 })
+  assert.deepEqual(page.entries.map((e) => e.entity), ['grocery', 'pantry'])
+  assert.equal(page.total, 4)
+
+  const groceryOnly = w.post({ action: 'history', entity: 'grocery' })
+  assert.deepEqual(groceryOnly.entries.map((e) => e.action), ['uncheck', 'delete'])
+  assert.equal(w.post({ action: 'history', actor: 'Someone else' }).total, 0)
 })
