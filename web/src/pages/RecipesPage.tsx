@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { useKitchen } from '@/kitchen/KitchenProvider'
-import { useSubHeaderContainer } from '@/components/subheader'
+import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
+import { useAuth } from '@/auth/AuthProvider'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { formatMinutes } from '@/lib/format'
@@ -15,6 +16,8 @@ export function RecipesPage() {
   const { t } = useTranslation()
   const { recipes, lists, loading, termOf } = useKitchen()
   const slot = useSubHeaderContainer()
+  const adminSlot = useAdminSlotContainer()
+  const { authorized } = useAuth()
 
   const [query, setQuery] = useState('')
   const [course, setCourse] = useState('')
@@ -62,6 +65,10 @@ export function RecipesPage() {
   return (
     <>
       {slot && createPortal(toolbar, slot)}
+      {authorized && adminSlot && createPortal(
+        <Button asChild size="sm"><Link to="/recipe/new">{t('editor.add')}</Link></Button>,
+        adminSlot,
+      )}
       <p className="mb-4 text-sm text-muted-foreground">
         {loading ? t('common.loading') : t('recipes.count', { count: filtered.length })}
       </p>

@@ -22,6 +22,7 @@ const RecipeDetailPage = lazy(() =>
 )
 const PantryPage = lazy(() => import('@/pages/PantryPage').then((m) => ({ default: m.PantryPage })))
 const GroceryPage = lazy(() => import('@/pages/GroceryPage').then((m) => ({ default: m.GroceryPage })))
+const RecipeEditorPage = lazy(() => import('@/pages/RecipeEditorPage').then((m) => ({ default: m.RecipeEditorPage })))
 const IngredientsPage = lazy(() => import('@/pages/IngredientsPage').then((m) => ({ default: m.IngredientsPage })))
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })))
 
@@ -217,7 +218,10 @@ export default function App() {
         <Suspense fallback={<LoadingAvatar />}>
           <Routes>
             <Route path="/" element={<RecipesPage />} />
+            {/* /recipe/new must come before /recipe/:id, or "new" reads as an id. */}
+            <Route path="/recipe/new" element={<RecipeEditorPage />} />
             <Route path="/recipe/:id" element={<RecipeDetailPage />} />
+            <Route path="/recipe/:id/edit" element={<RecipeEditorPage key="edit" />} />
             <Route path="/pantry" element={<PantryPage />} />
             <Route path="/grocery" element={<GroceryPage />} />
             <Route path="/ingredients" element={<IngredientsPage />} />

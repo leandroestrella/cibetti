@@ -63,6 +63,11 @@ export function RecipeDetailPage() {
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-medium">{recipe.title}</h1>
           {match && <RecipePip status={match.status} />}
+          {authorized && (
+            <Button asChild size="sm" variant="ghost" className="ml-auto">
+              <Link to={`/recipe/${recipe.id}/edit`}>{t('editor.edit')}</Link>
+            </Button>
+          )}
         </div>
         {recipe.summary && <p className="text-muted-foreground">{recipe.summary}</p>}
         <Timings recipe={recipe} />
