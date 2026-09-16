@@ -8,6 +8,7 @@ The mascot is the civetta: an owl-person in a tweed jacket and quilted cooking g
 | `web/public/cibetti-sm.png` | yes | 256px transparent still: the footer icon, the loading avatar, the sign-in wall and the About page header |
 | `web/public/cibetti.gif` | yes | 320px transparent animation: the hover lightbox over the footer icon |
 | `assets/cibetti.gif` | yes | the same GIF at the top of all three READMEs — byte-identical to `web/public/cibetti.gif` |
+| `assets/cibetti.jpeg` | yes | the original 1024×1024 still on white, kept for reference — nothing links to it |
 | `assets/cibetti.png` | yes | 640px transparent still, not shown anywhere yet; the source for a future social preview image |
 | `web/public/cibetti-icon.png` | yes | 192px transparent crop of the head: the favicon |
 | `web/public/apple-touch-icon.png` | yes | 180px crop of the head on white (iOS fills transparency with black) |
@@ -52,7 +53,7 @@ The owl emoji (🦉) is still used as a small inline glyph for "can't tell" in t
 
 5. Check both themes in the dev server: the footer icon, the hover lightbox, `/about`, and the browser tab. If white patches show up outside the figure or the fill eats into it, change `THRESHOLD` in `export.py`.
 
-6. Commit all six files in `assets/` and `web/public/`. They're independent copies, so every one needs staging.
+6. Commit the regenerated files in `assets/` and `web/public/` (and replace `assets/cibetti.jpeg` if the still changed). They're independent copies, so every one needs staging.
 
 ## keeping the concept intact
 
