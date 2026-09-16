@@ -17,7 +17,7 @@
  * biggest missed win.
  */
 import { config, hasBackend } from '@/config'
-import { itemKey } from '@/lib/ingredients'
+import { itemKey, needsDataIds } from '@/lib/ingredients'
 import { roundForStorage, type Quantity } from '@/lib/units'
 import type {
   Bootstrap, GroceryItem, GrocerySource, HistoryEntry, Ingredient, Kitchen, MealPlanEntry, Me, PantryItem, RecipeFull,
@@ -580,4 +580,34 @@ export async function getHistory(query: { offset?: number; limit?: number; entit
   }
   const data = await post<HistoryPage>({ action: 'history', ...query })
   return data
+}
+
+/** One finding of the sheet check: where, what, and what to do about it. */
+export interface SheetProblem {
+  tab: string
+  /** The sheet row number (header is row 1), or '' for a whole-ingredient finding. */
+  row: number | ''
+  problem: string
+  fix: string
+  /** 'error': inconsistent data. 'data': consistent, but missing a conversion. */
+  kind: 'error' | 'data'
+}
+
+export interface SheetCheck {
+  problems: SheetProblem[]
+  /** Ingredients in use with no grams per piece or per ml. */
+  needsData: string[]
+}
+
+/**
+ * The backend's sheet check, the same one `validateSheet` writes to the
+ * Validation tab. Mock data is written by the app, so it only has conversion gaps.
+ */
+export async function getSheetCheck(): Promise<SheetCheck> {
+  if (!hasBackend) {
+    const used = [...store.recipes.flatMap((r) => r.ingredients.map((l) => l.ingredientId)), ...store.pantry.map((p) => p.ingredientId)]
+    return { problems: [], needsData: [...needsDataIds(store.ingredients, used)] }
+  }
+  const data = await post<SheetCheck>({ action: 'validate' })
+  return { problems: data.problems, needsData: data.needsData }
 }

@@ -453,3 +453,16 @@ describe('the activity log in mock mode', () => {
     expect((await getHistory({ limit: 1, offset: 1 })).entries[0].entity).toBe('pantry')
   })
 })
+
+describe('the sheet check in mock mode', () => {
+  it('reports the conversion gaps the needs-data filter shows, and no errors', async () => {
+    const { getSheetCheck, getKitchen, getBootstrap } = await import('./client')
+    const { needsDataIds } = await import('@/lib/ingredients')
+    const check = await getSheetCheck()
+    const boot = await getBootstrap()
+    const kitchen = await getKitchen()
+    const local = needsDataIds(boot.ingredients, [...boot.recipes.flatMap((r) => r.ingredientIds), ...kitchen.pantry.map((p) => p.ingredientId)])
+    expect(check.problems).toEqual([])
+    expect(new Set(check.needsData)).toEqual(local)
+  })
+})

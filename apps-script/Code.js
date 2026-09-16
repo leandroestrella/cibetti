@@ -11,13 +11,14 @@
  *   - writes.js  sign-in gating, the kitchen read and every write
  *   - auth.js    allowlist decisions on verified token claims
  *   - history.js the before → after text written to the History tab
+ *   - validate.js the sheet check validateSheet reports
  *
  * Endpoints:
  *   GET  (public — recipes are shared by link)
  *        ?action=health | bootstrap | recipe&id=PRI-RIS-043 | lists
  *   POST (JSON body sent as text/plain, so browsers skip the CORS preflight
  *        Apps Script cannot answer; carries the Google ID token as `idToken`)
- *        me | kitchen | history | savePantry | deletePantry | deductPantry | addGrocery | checkGrocery |
+ *        me | kitchen | history | validate | savePantry | deletePantry | deductPantry | addGrocery | checkGrocery |
  *        uncheckGrocery | clearChecked | saveIngredient | archiveIngredient |
  *        saveRecipe | archiveRecipe | toggleFavorite | savePlanEntry |
  *        deletePlanEntry | recordCooked
@@ -25,6 +26,10 @@
  * Run `setupSheets` once from the editor's Run menu on a new sheet (it also
  * grants the spreadsheet scope). Re-running it is safe: it adds missing tabs
  * and columns and never clears or overwrites data.
+ *
+ * Run `validateSheet` from the Run menu after editing the sheet by hand: it
+ * rewrites the Validation tab with every problem it finds and changes nothing
+ * else.
  *
  * Scopes: `spreadsheets.currentonly` (the script only ever opens the sheet it
  * is bound to) and `script.external_request` (the tokeninfo call that checks a
@@ -180,6 +185,27 @@ function setupSheets() {
     columnBody_(sheets[rule.tab], rule.column).setDataValidation(builder.setAllowInvalid(true).build())
   }
   SpreadsheetApp.flush()
+}
+
+/**
+ * Checks the sheet for drift from hand edits and writes the findings to the
+ * Validation tab (rewritten on every run) and the execution log. Report only:
+ * it never fixes or deletes anything.
+ */
+function validateSheet() {
+  var ss = SpreadsheetApp.getActive()
+  var problems = validateTabs(sheetReader_(ss))
+  var values = validationTabValues(problems, new Date().toISOString())
+  var sheet = ss.getSheetByName(VALIDATION_TAB) || ss.insertSheet(VALIDATION_TAB)
+  sheet.clearContents()
+  sheet.getRange(1, 1, values.length, values[0].length).setValues(values)
+  sheet.getRange(1, 1, 1, values[0].length).setFontWeight('bold')
+  sheet.setFrozenRows(1)
+  for (var i = 0; i < problems.length; i++) {
+    var p = problems[i]
+    Logger.log(p.tab + (p.row ? ' row ' + p.row : '') + ': ' + p.problem + ' → ' + p.fix)
+  }
+  Logger.log(problems.length ? problems.length + ' problem(s); see the Validation tab' : 'no problems found')
 }
 
 /**

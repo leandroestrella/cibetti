@@ -44,7 +44,7 @@ function handlePost(body, deps) {
     var b = body || {}
     var action = b.action
     var isWrite = WRITE_ACTIONS.indexOf(action) !== -1
-    if (action !== 'me' && action !== 'kitchen' && action !== 'history' && !isWrite) {
+    if (action !== 'me' && action !== 'kitchen' && action !== 'history' && action !== 'validate' && !isWrite) {
       return { ok: false, error: 'unknown action: ' + action }
     }
     var who = authorize(b, deps)
@@ -56,6 +56,9 @@ function handlePost(body, deps) {
     if (action === 'history') {
       var page = readHistory(deps.readTab, b)
       return { ok: true, entries: page.entries, total: page.total, actors: page.actors }
+    }
+    if (action === 'validate') {
+      return { ok: true, problems: validateTabs(deps.readTab), needsData: needsDataIngredientIds(deps.readTab) }
     }
 
     return deps.withLock(function () {

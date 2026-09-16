@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { getSheetCheck, type SheetCheck } from '@/api/client'
 import type { Ingredient } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
@@ -30,10 +31,24 @@ export function IngredientsPage() {
   const [onlyNeedsData, setOnlyNeedsData] = useState(false)
   const [editing, setEditing] = useState<Ingredient | null>(null)
 
+  const [check, setCheck] = useState<SheetCheck | null>(null)
+
+  // The backend's check reads the recipe lines themselves, so it's the one to
+  // trust; the local count stands in until it answers (or if it can't).
+  useEffect(() => {
+    if (!authorized) return
+    let cancelled = false
+    void getSheetCheck().then((c) => { if (!cancelled) setCheck(c) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [authorized, ingredients, pantry])
+
   const needsData = useMemo(
-    () => needsDataIds(ingredients, [...recipes.flatMap((r) => r.ingredientIds), ...pantry.map((p) => p.ingredientId)]),
-    [ingredients, recipes, pantry],
+    () => check
+      ? new Set(check.needsData)
+      : needsDataIds(ingredients, [...recipes.flatMap((r) => r.ingredientIds), ...pantry.map((p) => p.ingredientId)]),
+    [check, ingredients, recipes, pantry],
   )
+  const sheetErrors = check?.problems.filter((p) => p.kind === 'error').length ?? 0
 
   const rows = useMemo(
     () => ingredients
@@ -63,6 +78,11 @@ export function IngredientsPage() {
       {editing && <IngredientEditor initial={editing} onClose={() => setEditing(null)} />}
 
       <p className="mb-4 text-sm text-muted-foreground">{t('ingredients.count', { count: rows.length })}</p>
+      {sheetErrors > 0 && (
+        <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs dark:border-amber-800 dark:bg-amber-950">
+          🦉 {t('ingredients.sheetProblems', { count: sheetErrors })}
+        </p>
+      )}
       {index.ambiguous.size > 0 && (
         <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs dark:border-amber-800 dark:bg-amber-950">
           {t('ingredients.ambiguous', { words: [...index.ambiguous.keys()].join(', ') })}

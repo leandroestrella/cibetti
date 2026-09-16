@@ -94,7 +94,9 @@ function fakeApp() {
   const outputs = []
   const lock = { held: 0, waits: 0 }
   const fetched = []
+  const logged = []
   const globals = {
+    Logger: { log: (m) => logged.push(m) },
     SpreadsheetApp: { getActive: () => ss, newDataValidation: builder, flush: () => {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'OAUTH_CLIENT_ID' ? 'client-1' : null) }) },
     LockService: {
@@ -118,7 +120,7 @@ function fakeApp() {
       },
     },
   }
-  return { sheets, globals, outputs, lock, fetched }
+  return { sheets, globals, logged, outputs, lock, fetched }
 }
 
 const headerOf = (sheet) => sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
@@ -249,4 +251,25 @@ test('doPost answers a body that is not JSON', () => {
   const app = fakeApp()
   const gas = loadGas(app.globals)
   assert.deepEqual(JSON.parse(gas.doPost({ postData: { contents: '{nope' } }).text), { ok: false, error: 'request body is not JSON' })
+})
+
+test('validateSheet writes a report tab and the log, and changes nothing else', () => {
+  const app = fakeApp()
+  const gas = loadGas(app.globals)
+  gas.setupSheets()
+  const pantry = app.sheets.get('Pantry')
+  pantry.grid.push(['salt', 'sale', 1, 'gr'], ['salt', 'sale', 2, 'kg'])
+  const before = JSON.stringify(pantry.grid)
+
+  gas.validateSheet()
+  const report = app.sheets.get('Validation').grid
+  assert.deepEqual(report[0], ['Tab', 'Row', 'Problem', 'Suggested fix', 'Kind', 'Checked at'])
+  assert.deepEqual(report.slice(1).map((r) => [r[0], r[1]]), [['Pantry', 3], ['Pantry', 2]])
+  assert.equal(JSON.stringify(pantry.grid), before)
+  assert.match(app.logged.at(-1), /^2 problem/)
+
+  // Rewritten, not appended to, once the sheet is fixed.
+  pantry.grid.splice(1)
+  gas.validateSheet()
+  assert.deepEqual(app.sheets.get('Validation').grid.slice(1).map((r) => r[2]), ['no problems found'])
 })

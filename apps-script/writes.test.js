@@ -63,7 +63,7 @@ const q = (amount, unit) => ({ amount, unit })
 // Sign-in gating
 // ---------------------------------------------------------------------------
 
-const GATED = ['kitchen', 'history', ...['savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
+const GATED = ['kitchen', 'history', 'validate', ...['savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
   'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'savePlanEntry',
   'deletePlanEntry', 'recordCooked']]
 
@@ -453,4 +453,15 @@ test('history reads newest first, pages and filters, without the lock', () => {
   const groceryOnly = w.post({ action: 'history', entity: 'grocery' })
   assert.deepEqual(groceryOnly.entries.map((e) => e.action), ['uncheck', 'delete'])
   assert.equal(w.post({ action: 'history', actor: 'Someone else' }).total, 0)
+})
+
+test('validate reports the sheet check to a signed-in user', () => {
+  const w = world()
+  w.tabs.Pantry.push(plain(w.tabs.Pantry[1]))
+  const res = w.post({ action: 'validate' })
+  assert.equal(res.ok, true)
+  // This test sheet writes its grocery rows without aisles, which the check also catches.
+  assert.deepEqual(res.problems.filter((p) => p.kind === 'error').map((p) => [p.tab, p.row]), [['Pantry', 4], ['Grocery', 2], ['Grocery', 3]])
+  assert.ok(res.needsData.includes('pasta'))
+  assert.deepEqual(w.writes, [], 'read only')
 })

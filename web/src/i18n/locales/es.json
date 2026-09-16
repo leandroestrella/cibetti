@@ -195,7 +195,9 @@
     "thisIs": "esto es…",
     "thisIsTitle": "¿qué es \"{{word}}\"?",
     "thisIsHint": "elige el ingrediente, y cibetti conocerá la palabra de ahora en adelante",
-    "newFrom": "nuevo ingrediente \"{{word}}\""
+    "newFrom": "nuevo ingrediente \"{{word}}\"",
+    "sheetProblems_one": "el control de la planilla encontró {{count}} problema: ejecuta validateSheet desde el editor de scripts para ver dónde",
+    "sheetProblems_other": "el control de la planilla encontró {{count}} problemas: ejecuta validateSheet desde el editor de scripts para ver dónde"
   },
   "editor": {
     "add": "nueva receta",
