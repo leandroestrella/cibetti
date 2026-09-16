@@ -1,5 +1,5 @@
 {
   "scriptId": "<your Apps Script project id>",
   "rootDir": ".",
-  "fileExtension": "gs"
+  "deploymentId": "<added after your first npm run deploy>"
 }

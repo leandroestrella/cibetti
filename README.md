@@ -8,8 +8,6 @@ a web app for the everyday cycle of food — saving recipes, knowing what's in t
 
 **cibetti** sounds like a surname, and it's meant to. underneath it there's *cibo*, and there's the *civetta* — the little owl that italian tradition casts as the watchful, knowing one. so the app is named after a person who might be an owl, or an owl who might be a person. either way it knows what's in your kitchen, it remembers what you keep meaning to cook, and it has opinions.
 
-> 🚧 **under construction.** this readme describes cibetti as designed. the code is being written.
-
 ## how it works?
 
 recipes, ingredients, pantry and shopping list all live in one google sheet. a static web app reads them through a google apps script backend bound to that sheet. recipes are public — share a link to one and it opens for anyone. your kitchen is not: the pantry, the shopping list and the meal plan, along with every write, are verified against a google id token and an allowlist before the backend touches a cell.
@@ -60,10 +58,12 @@ assets/       brand art
 
 ## run your own instance
 
+the steps below are the short version; [docs/deployment.md](docs/deployment.md) walks through each one with a way to check it worked.
+
 cibetti is a template for anyone who cooks from their own recipes and would rather not keep the shopping list in their head:
 
-1. copy the google sheet template — `Ingredients` (the trilingual catalog), `Recipes`, `RecipeIngredients`, `RecipeSteps`, `Pantry`, `Grocery`, `MealPlan` and `Lists` (categories, aisles, courses, tags). the exact column layout is in [docs/sheet-setup.md](docs/sheet-setup.md), and `setupSheets` builds every tab for you from the apps script editor. keep the sheet **private** — the app reads it through the backend, so it never needs to be link-shared
-2. create a bound apps script on your sheet (Extensions → Apps Script), copy its script id into `apps-script/.clasp.json` (see `.clasp.example.json`), then `cd apps-script`, `npm install`, `npx clasp login`, `npm run push` — this needs the apps script api switched on once at [script.google.com/home/usersettings](https://script.google.com/home/usersettings). deploy it as a web app ("execute as: me", "who has access: anyone") and run `setupSheets` once from the editor's Run menu to grant the scopes, clicking through the consent screen — functions ending in `_` are private to apps script and won't appear in that menu
+1. create a google sheet — cibetti uses `Ingredients` (the trilingual catalog), `Recipes`, `RecipeIngredients`, `RecipeSteps`, `Pantry`, `Grocery`, `MealPlan` and `Lists` (categories, aisles, courses, tags). the exact column layout is in [docs/sheet-setup.md](docs/sheet-setup.md), and `setupSheets` builds every tab for you from the apps script editor (step 2). keep the sheet **private** — the app reads it through the backend, so it never needs to be link-shared
+2. create a bound apps script on your sheet (Extensions → Apps Script), copy its script id into `apps-script/.clasp.json` (see `.clasp.example.json`), then `cd apps-script`, `npm install`, `npm run login`, `npm run push` — this needs the apps script api switched on once at [script.google.com/home/usersettings](https://script.google.com/home/usersettings). deploy it with `npm run deploy` (the manifest already sets "execute as: me" and "who has access: anyone") and run `setupSheets` once from the editor's Run menu to grant the scopes, clicking through the consent screen — functions ending in `_` are private to apps script and won't appear in that menu
 3. create a google oauth client id (web application) for the sign-in button; add your site's origin to its authorized javascript origins
 4. fill in the `Users` tab (`Email`, `Name`, one row per person who's allowed to write), and add a script property `OAUTH_CLIENT_ID` (Project Settings → Script Properties) with the client id from step 3, so the backend can verify sign-in tokens
 5. copy `web/.env.example` to `web/.env.local` and fill in `VITE_API_URL` (your `/exec` url) and `VITE_GOOGLE_CLIENT_ID` — both are public, so they can also live in github repo secrets for the deploy action
@@ -93,7 +93,7 @@ the quantity engine — parsing, unit conversion, the comparison against the pan
 cd web && npm test
 ```
 
-so is the backend's own logic (row↔object mapping, id minting, auth decisions), in node, with no google account needed:
+so is the backend's own logic (row↔object mapping, id minting, auth decisions, every write, the sheet check), in node, with no google account needed:
 
 ```bash
 cd apps-script && npm test
