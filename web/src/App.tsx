@@ -24,6 +24,7 @@ const PantryPage = lazy(() => import('@/pages/PantryPage').then((m) => ({ defaul
 const GroceryPage = lazy(() => import('@/pages/GroceryPage').then((m) => ({ default: m.GroceryPage })))
 const RecipeEditorPage = lazy(() => import('@/pages/RecipeEditorPage').then((m) => ({ default: m.RecipeEditorPage })))
 const CookPage = lazy(() => import('@/pages/CookPage').then((m) => ({ default: m.CookPage })))
+const TodayPage = lazy(() => import('@/pages/TodayPage').then((m) => ({ default: m.TodayPage })))
 const PlanPage = lazy(() => import('@/pages/PlanPage').then((m) => ({ default: m.PlanPage })))
 const IngredientsPage = lazy(() => import('@/pages/IngredientsPage').then((m) => ({ default: m.IngredientsPage })))
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })))
@@ -94,6 +95,7 @@ function Layout({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-1">
             <LanguageSwitcher />
+            <NavGlyph to="/today" glyph="🍳" label={t('nav.today')} />
             <NavGlyph to="/pantry" glyph="🧺" label={t('nav.pantry')} />
             <NavGlyph to="/grocery" glyph="🛒" label={t('nav.grocery')} />
             <NavGlyph to="/plan" glyph="📅" label={t('nav.plan')} />
@@ -241,6 +243,7 @@ function AppShell({ demo }: { demo: boolean }) {
             <Route path="/grocery" element={<GroceryPage />} />
             <Route path="/ingredients" element={<IngredientsPage />} />
             <Route path="/plan" element={<PlanPage />} />
+            <Route path="/today" element={<TodayPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

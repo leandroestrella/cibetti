@@ -12,7 +12,8 @@
     "repo": "codice sorgente su github",
     "portfolio": "leandro estrella — portfolio",
     "ingredients": "ingredienti",
-    "plan": "settimana"
+    "plan": "settimana",
+    "today": "oggi"
   },
   "common": {
     "loading": "un attimo",
@@ -296,5 +297,28 @@
     "skip_staple": "sempre in casa",
     "done": "fatto",
     "doneDeduct": "fatto, aggiorna la dispensa"
+  },
+  "today": {
+    "planned": "oggi",
+    "nothingPlanned": "niente in programma per oggi.",
+    "toPlan": "pianifica qualcosa",
+    "couldCook": "potresti fare",
+    "nothingCookable": "con quello che c’è in cucina non è pronto niente.",
+    "low": "da controllare",
+    "nothingLow": "non sta finendo niente.",
+    "running-out": "sta finendo",
+    "past-best-before": "scaduto",
+    "openList_one": "{{count}} cosa in lista",
+    "openList_other": "{{count}} cose in lista"
+  },
+  "owl": {
+    "planReady": "hai tutto per {{title}}.",
+    "planMissing_one": "stasera {{title}}, e manca una cosa.",
+    "planMissing_other": "stasera {{title}}, e mancano {{count}} cose.",
+    "forgotten": "è da un po’ che non fai {{title}}. oggi potrebbe essere il giorno.",
+    "haveEverything": "niente in programma, ma hai tutto per {{title}}.",
+    "pastBest": "{{name}} è scaduto. meglio annusarlo.",
+    "runningOut": "{{name}} sta finendo.",
+    "quiet": "niente da segnalare. una cucina tranquilla."
   }
 }

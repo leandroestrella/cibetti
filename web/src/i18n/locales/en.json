@@ -12,7 +12,8 @@
     "repo": "source on github",
     "portfolio": "leandro estrella — portfolio",
     "ingredients": "ingredients",
-    "plan": "week"
+    "plan": "week",
+    "today": "today"
   },
   "common": {
     "loading": "one moment",
@@ -296,5 +297,28 @@
     "skip_staple": "always in the house",
     "done": "done",
     "doneDeduct": "done, update the pantry"
+  },
+  "today": {
+    "planned": "today",
+    "nothingPlanned": "nothing planned for today.",
+    "toPlan": "plan something",
+    "couldCook": "you could make",
+    "nothingCookable": "nothing ready with what's in the kitchen.",
+    "low": "worth checking",
+    "nothingLow": "nothing running low.",
+    "running-out": "running out",
+    "past-best-before": "past its date",
+    "openList_one": "{{count}} thing on the list",
+    "openList_other": "{{count}} things on the list"
+  },
+  "owl": {
+    "planReady": "you have everything for {{title}}.",
+    "planMissing_one": "{{title}} tonight, and one thing is missing.",
+    "planMissing_other": "{{title}} tonight, and {{count}} things are missing.",
+    "forgotten": "you haven't made {{title}} in a while. today could be the day.",
+    "haveEverything": "nothing planned, but you have everything for {{title}}.",
+    "pastBest": "the {{name}} is past its date. worth a sniff.",
+    "runningOut": "{{name}} is running out.",
+    "quiet": "nothing to report. a quiet kitchen."
   }
 }
