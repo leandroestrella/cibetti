@@ -116,7 +116,20 @@
     "clearChecked": "clear the basket",
     "noAisle": "everything else",
     "from": "for {{name}}",
-    "mixed": "cibetti couldn't add these together"
+    "mixed": "cibetti couldn't add these together",
+    "add": "add",
+    "addTitle": "add to the list",
+    "addAll": "add all",
+    "restockTitle": "running low",
+    "fromPlan": "the week {{week}}",
+    "fromRestock": "running low",
+    "alsoListed": "also on the list:",
+    "asked": "asked for",
+    "bought": "what went in the basket",
+    "gotIt": "got it",
+    "clear": "clear",
+    "clearConfirm_one": "take {{count}} thing out of the basket?",
+    "clearConfirm_other": "take {{count}} things out of the basket?"
   },
   "about": {
     "title": "about",

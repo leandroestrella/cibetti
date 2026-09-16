@@ -5,10 +5,10 @@
  * Pure, like the rest of `src/lib`. The page renders the choices; nothing here
  * writes anything.
  */
-import type { PantryItem } from '@/api/types'
+import type { GroceryItem, PantryItem } from '@/api/types'
 import { itemKey, resolveIngredient, type IngredientIndex, type ResolveConfidence } from './ingredients'
-import { parseQuantityText, type LangCode } from './parse'
-import { addQuantities, isVague, roundForStorage, type IngredientConversion, type Quantity } from './units'
+import { formatQuantityText, parseQuantityText, type LangCode } from './parse'
+import { addQuantities, isVague, roundForStorage, toBase, type IngredientConversion, type Quantity } from './units'
 
 /** A typed line, understood. */
 export interface PantryDraft {
@@ -83,4 +83,64 @@ export function newPantryRow(draft: PantryDraft, location: string): PantryItem {
     needsReview: false,
     notes: '',
   }
+}
+
+/** At or below the low threshold the row declares, compared in its own unit. */
+export function isRunningOut(row: PantryItem): boolean {
+  if (row.lowThreshold === null) return false
+  const have = toBase(row.qty)
+  const limit = toBase({ amount: row.lowThreshold, unit: row.qty.unit })
+  if (!have || !limit) return false
+  return have.amount <= limit.amount
+}
+
+/** A suggested `restock` line for the shopping list. */
+export interface RestockSuggestion {
+  ingredientId: string | null
+  item: string
+  /** Enough to get back to the threshold: the threshold itself, in the row's unit. */
+  qty: Quantity
+}
+
+/**
+ * Pantry rows that are running out and not already waiting, unchecked, on the
+ * list. Checked rows don't count: they're in the trolley for this trip, not
+ * the next one.
+ */
+export function restockSuggestions(pantry: PantryItem[], grocery: GroceryItem[]): RestockSuggestion[] {
+  const onList = new Set(grocery.filter((g) => !g.checked).map((g) => itemKey(g.ingredientId, g.item)))
+  return pantry
+    .filter((p) => isRunningOut(p) && !onList.has(itemKey(p.ingredientId, p.item)))
+    .map((p) => ({ ingredientId: p.ingredientId, item: p.item, qty: { amount: p.lowThreshold, unit: p.qty.unit } }))
+}
+
+/**
+ * Other open rows for the same thing. The list keeps one row per unit when a
+ * sum is impossible ("200 g" and "2 pcs" of guanciale), and the page shows the
+ * other parts next to each rather than inventing a total.
+ */
+export function openSiblings(row: GroceryItem, grocery: GroceryItem[]): GroceryItem[] {
+  if (row.checked) return []
+  const key = itemKey(row.ingredientId, row.item)
+  return grocery.filter((g) => g.id !== row.id && !g.checked && itemKey(g.ingredientId, g.item) === key)
+}
+
+/**
+ * A quantity typed on its own ("500 g", "2", "q.b."), for edit fields. null
+ * when it isn't one. A trailing placeholder name lets the line parser do the
+ * work, since it expects `amount unit name`.
+ */
+export function quantityFromText(text: string, lang?: LangCode): Quantity | null {
+  const trimmed = text.trim()
+  if (!trimmed) return null
+  const p = parseQuantityText(`${trimmed} x`, lang)
+  if (p.name !== 'x' || p.unit === null) return null
+  if (isVague(p.unit)) return /\d/.test(trimmed) && p.unit !== 'pinch' ? null : { amount: p.unit === 'pinch' ? p.amount : null, unit: p.unit }
+  if (p.amount === null || !Number.isFinite(p.amount) || p.amount < 0) return null
+  return { amount: p.amount, unit: p.unit }
+}
+
+/** The inverse of `quantityFromText`, to pre-fill an edit field. */
+export function quantityToText(qty: Quantity, lang: LangCode): string {
+  return formatQuantityText({ amount: qty.amount, unit: qty.unit, name: '', prepNote: '', raw: '', lang: null, confidence: 'exact' }, lang)
 }

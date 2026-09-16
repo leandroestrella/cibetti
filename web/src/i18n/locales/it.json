@@ -116,7 +116,20 @@
     "clearChecked": "svuota il carrello",
     "noAisle": "tutto il resto",
     "from": "per {{name}}",
-    "mixed": "cibetti non è riuscita a sommarle"
+    "mixed": "cibetti non è riuscita a sommarle",
+    "add": "aggiungi",
+    "addTitle": "aggiungi alla lista",
+    "addAll": "aggiungi tutto",
+    "restockTitle": "sta finendo",
+    "fromPlan": "la settimana {{week}}",
+    "fromRestock": "sta finendo",
+    "alsoListed": "anche in lista:",
+    "asked": "chiesto",
+    "bought": "cosa è finito nel carrello",
+    "gotIt": "preso",
+    "clear": "svuota",
+    "clearConfirm_one": "togliere {{count}} cosa dal carrello?",
+    "clearConfirm_other": "togliere {{count}} cose dal carrello?"
   },
   "about": {
     "title": "info",

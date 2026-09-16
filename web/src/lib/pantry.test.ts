@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { MOCK_INGREDIENTS, MOCK_PANTRY } from '@/api/mock'
+import { MOCK_GROCERY, MOCK_INGREDIENTS, MOCK_PANTRY } from '@/api/mock'
 import { buildIngredientIndex } from './ingredients'
-import { draftFromText, findExisting, mergeChoice, newPantryRow } from './pantry'
+import {
+  draftFromText, findExisting, isRunningOut, mergeChoice, newPantryRow, openSiblings, quantityFromText, quantityToText,
+  restockSuggestions,
+} from './pantry'
 
 const index = buildIngredientIndex(MOCK_INGREDIENTS)
 
@@ -63,5 +66,60 @@ describe('mergeChoice: adding to what is already on the shelf', () => {
 
   it('rounds away float drift before anything is stored', () => {
     expect(mergeChoice({ amount: 0.1, unit: 'l' }, { amount: 200, unit: 'ml' }, none).added).toEqual({ amount: 0.3, unit: 'l' })
+  })
+})
+
+describe('restock', () => {
+  it('flags a row at or below its threshold, in its own unit', () => {
+    const pecorino = MOCK_PANTRY.find((p) => p.ingredientId === 'pecorino')!
+    expect(isRunningOut(pecorino)).toBe(true)
+    expect(isRunningOut({ ...pecorino, qty: { amount: 60, unit: 'g' } })).toBe(false)
+    // The threshold is in the row's own unit: 50 on a row held in kg means 50 kg.
+    expect(isRunningOut({ ...pecorino, qty: { amount: 0.06, unit: 'kg' } })).toBe(true)
+    expect(isRunningOut({ ...pecorino, lowThreshold: null })).toBe(false)
+    expect(isRunningOut({ ...pecorino, qty: { amount: null, unit: 'qb' } })).toBe(false)
+  })
+
+  it('suggests running-out rows that are not already waiting on the list', () => {
+    expect(restockSuggestions(MOCK_PANTRY, MOCK_GROCERY)).toEqual([
+      { ingredientId: 'pecorino', item: 'pecorino', qty: { amount: 50, unit: 'g' } },
+    ])
+    const listed = [...MOCK_GROCERY, { ...MOCK_GROCERY[0], id: 'G-x', ingredientId: 'pecorino', item: 'pecorino', checked: false }]
+    expect(restockSuggestions(MOCK_PANTRY, listed)).toEqual([])
+    const inTrolley = [...MOCK_GROCERY, { ...MOCK_GROCERY[0], id: 'G-y', ingredientId: 'pecorino', item: 'pecorino', checked: true }]
+    expect(restockSuggestions(MOCK_PANTRY, inTrolley)).toHaveLength(1)
+  })
+})
+
+describe('openSiblings: the same thing listed twice in units that do not add', () => {
+  it('finds the other open rows for the same key, never checked ones', () => {
+    const grams = { ...MOCK_GROCERY[5], id: 'G-1', ingredientId: 'guanciale', item: 'guanciale', qty: { amount: 200, unit: 'g' as const } }
+    const pieces = { ...grams, id: 'G-2', qty: { amount: 2, unit: 'pcs' as const } }
+    const done = { ...grams, id: 'G-3', checked: true }
+    expect(openSiblings(grams, [grams, pieces, done]).map((g) => g.id)).toEqual(['G-2'])
+    expect(openSiblings(done, [grams, pieces, done])).toEqual([])
+  })
+})
+
+describe('quantityFromText / quantityToText: the edit fields', () => {
+  it('reads a quantity typed on its own', () => {
+    expect(quantityFromText('500 g')).toEqual({ amount: 500, unit: 'g' })
+    expect(quantityFromText('2')).toEqual({ amount: 2, unit: 'pcs' })
+    expect(quantityFromText('1,5 kg')).toEqual({ amount: 1.5, unit: 'kg' })
+    expect(quantityFromText('q.b.', 'it')).toEqual({ amount: null, unit: 'qb' })
+  })
+
+  it('refuses what is not a quantity', () => {
+    expect(quantityFromText('')).toBeNull()
+    expect(quantityFromText('lots')).toBeNull()
+    expect(quantityFromText('500 g pasta')).toBeNull()
+  })
+
+  it('round-trips what it writes', () => {
+    for (const q of [{ amount: 500, unit: 'g' as const }, { amount: 2, unit: 'pcs' as const }, { amount: 0.75, unit: 'l' as const }]) {
+      for (const lang of ['en', 'it', 'es'] as const) {
+        expect(quantityFromText(quantityToText(q, lang), lang), `${lang} ${quantityToText(q, lang)}`).toEqual(q)
+      }
+    }
   })
 })

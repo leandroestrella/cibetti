@@ -4,6 +4,7 @@ import { deletePantryItem, savePantryItem } from '@/api/client'
 import type { PantryItem } from '@/api/types'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
+import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,16 +13,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { QuantityText } from '@/quantity/QuantityText'
-import { formatQuantityText, parseQuantityText, type LangCode } from '@/lib/parse'
-import { draftFromText, findExisting, mergeChoice, newPantryRow } from '@/lib/pantry'
-import { isVague, type Quantity } from '@/lib/units'
+import { draftFromText, findExisting, mergeChoice, newPantryRow, quantityFromText, quantityToText } from '@/lib/pantry'
+import type { Quantity } from '@/lib/units'
 
 const fieldClass = 'border-input bg-background h-9 w-full rounded-md border px-3 text-sm'
-
-function useLang(): LangCode {
-  const { i18n } = useTranslation()
-  return (i18n.resolvedLanguage ?? 'en') as LangCode
-}
 
 function LocationSelect({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
   const { t } = useTranslation()
@@ -126,9 +121,7 @@ export function EditPantryDialog({ row, onClose }: { row: PantryItem; onClose: (
   const { nameOf } = useKitchen()
   const { apply } = useLarder()
   const { run, busy, error } = useWriteAction()
-  const [qtyText, setQtyText] = useState(() => formatQuantityText(
-    { amount: row.qty.amount, unit: row.qty.unit, name: '', prepNote: '', raw: '', lang: null, confidence: 'exact' }, lang,
-  ))
+  const [qtyText, setQtyText] = useState(() => quantityToText(row.qty, lang))
   const [location, setLocation] = useState(row.location)
   const [opened, setOpened] = useState(row.opened)
   const [bestBefore, setBestBefore] = useState(row.bestBefore)
@@ -136,12 +129,7 @@ export function EditPantryDialog({ row, onClose }: { row: PantryItem; onClose: (
   const [notes, setNotes] = useState(row.notes)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const parsedQty = useMemo<Quantity | null>(() => {
-    const p = parseQuantityText(`${qtyText} x`, lang)
-    if (!/\d/.test(qtyText) && qtyText.trim() && p.unit && isVague(p.unit)) return { amount: null, unit: p.unit }
-    if (p.amount === null || p.unit === null) return null
-    return { amount: isVague(p.unit) ? null : p.amount, unit: p.unit }
-  }, [qtyText, lang])
+  const parsedQty = useMemo(() => quantityFromText(qtyText, lang), [qtyText, lang])
 
   const threshold = lowThreshold.trim() === '' ? null : Number(lowThreshold.replace(',', '.'))
   const valid = parsedQty !== null && (threshold === null || (Number.isFinite(threshold) && threshold >= 0))

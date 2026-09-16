@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { AddPantryDialog, EditPantryDialog } from '@/larder/PantryDialogs'
 import { QuantityText } from '@/quantity/QuantityText'
 import { normalizeName } from '@/lib/ingredients'
-import { toBase } from '@/lib/units'
+import { isRunningOut } from '@/lib/pantry'
 import type { PantryItem } from '@/api/types'
 import { SignInWall } from '@/components/SignInWall'
 
@@ -109,13 +109,4 @@ export function PantryPage() {
       </div>
     </>
   )
-}
-
-/** Below the threshold the sheet declares, in the row's own unit. */
-function isRunningOut(row: PantryItem): boolean {
-  if (row.lowThreshold === null) return false
-  const have = toBase(row.qty)
-  const limit = toBase({ amount: row.lowThreshold, unit: row.qty.unit })
-  if (!have || !limit) return false
-  return have.amount <= limit.amount
 }

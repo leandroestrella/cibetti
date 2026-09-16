@@ -112,6 +112,60 @@ describe('cook the carbonara', () => {
   })
 })
 
+describe('the shopping loop, scaled and bought differently', () => {
+  it('scale to 6 → exactly the shortfalls on the list → a bigger box comes home → ready', async () => {
+    const { index } = await setup()
+    const recipe = (await getRecipe('PRI-CAR-001'))!
+    let kitchen = await getKitchen()
+
+    const before = matchRecipe(recipe, kitchen.pantry, 6, index)
+    const drafts = groceryFromRecipe(before, recipe.title).filter((d) => d.qty)
+    // For 6: pecorino needs 120 g against 40 g on the shelf, so exactly 80 g is asked.
+    expect(drafts.find((d) => d.key === 'pecorino')?.qty).toEqual({ amount: 80, unit: 'g' })
+
+    await addGroceryItems(drafts.map((d) => ({
+      ingredientId: d.ingredientId, item: d.item, qty: d.qty!, source: 'recipe' as const, sourceId: recipe.id,
+    })))
+    kitchen = await getKitchen()
+    const listed = kitchen.grocery.filter((g) => g.sourceId === recipe.id && !g.checked)
+    expect(listed.map((g) => g.ingredientId).sort()).toEqual(drafts.map((d) => d.ingredientId).sort())
+    // Grouped by aisle, like the page does it: every listed row carries its aisle.
+    expect(listed.every((g) => g.aisle !== '')).toBe(true)
+
+    // Asked for 80 g of pecorino, came home with a 250 g wedge.
+    for (const row of listed) {
+      const bought = row.ingredientId === 'pecorino' ? { amount: 250, unit: 'g' as const } : row.qty
+      const result = checkOffToPantry(row, bought, kitchen.pantry, conversionOf(row.ingredientId, index), todayIso())
+      kitchen = await checkGroceryItem(row.id, result.grocery.boughtQty, result.pantry)
+    }
+
+    const pecorinoRow = kitchen.grocery.find((g) => g.sourceId === recipe.id && g.ingredientId === 'pecorino')!
+    expect(pecorinoRow.boughtQty).toEqual({ amount: 250, unit: 'g' })
+    expect(kitchen.pantry.find((p) => p.ingredientId === 'pecorino')?.qty).toEqual({ amount: 290, unit: 'g' })
+    expect(matchRecipe(recipe, kitchen.pantry, 6, index).status).toBe('ready')
+  })
+
+  it('unchecking puts the row back but leaves what was banked in the pantry', async () => {
+    const { index } = await setup()
+    let kitchen = await getKitchen()
+    const row = kitchen.grocery.find((g) => !g.checked && g.ingredientId === 'mushroom')!
+    const result = checkOffToPantry(row, row.qty, kitchen.pantry, conversionOf(row.ingredientId, index), todayIso())
+    kitchen = await checkGroceryItem(row.id, result.grocery.boughtQty, result.pantry)
+    const banked = kitchen.pantry.find((p) => p.ingredientId === 'mushroom')?.qty
+    expect(banked).toEqual({ amount: 300, unit: 'g' })
+    kitchen = await uncheckGroceryItem(row.id)
+    expect(kitchen.grocery.find((g) => g.id === row.id)?.checked).toBe(false)
+    expect(kitchen.pantry.find((p) => p.ingredientId === 'mushroom')?.qty).toEqual(banked)
+  })
+
+  it('a mixed-unit line stays two rows, never a wrong sum', async () => {
+    await addGroceryItems([{ ingredientId: 'guanciale', item: 'guanciale', qty: { amount: 200, unit: 'g' }, source: 'manual', sourceId: '' }])
+    await addGroceryItems([{ ingredientId: 'guanciale', item: 'guanciale', qty: { amount: 2, unit: 'pcs' }, source: 'manual', sourceId: '' }])
+    const rows = (await getKitchen()).grocery.filter((g) => g.ingredientId === 'guanciale')
+    expect(rows.map((g) => g.qty)).toEqual([{ amount: 200, unit: 'g' }, { amount: 2, unit: 'pcs' }])
+  })
+})
+
 describe('scaling a recipe changes what you have to buy', () => {
   it('asks for more when you cook for more', async () => {
     const { index } = await setup()
