@@ -15,7 +15,7 @@ export function AboutPage() {
   return (
     <article className="space-y-6">
       <header className="flex flex-col items-center gap-3 text-center">
-        <Mascot className="text-6xl" />
+        <Mascot className="w-24" />
         <h1 className="text-2xl font-medium lowercase">{t('app.name')}</h1>
         <p className="text-muted-foreground lowercase">{t('app.tagline')}</p>
       </header>

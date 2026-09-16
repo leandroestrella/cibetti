@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/AuthProvider'
+import { Mascot } from '@/components/Mascot'
 
 /**
  * Gated pages self-gate with this rather than redirecting, so a shared recipe
@@ -15,7 +16,7 @@ export function SignInWall() {
 
   return (
     <div className="py-16 text-center">
-      <p className="text-3xl" aria-hidden>🦉</p>
+      <Mascot className="w-24" />
       <p className="mt-3 text-sm text-muted-foreground">{t('app.tagline')}</p>
     </div>
   )
