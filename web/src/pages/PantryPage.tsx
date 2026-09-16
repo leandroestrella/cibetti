@@ -4,22 +4,30 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
-import { useSubHeaderContainer } from '@/components/subheader'
+import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { AddPantryDialog, EditPantryDialog } from '@/larder/PantryDialogs'
 import { QuantityText } from '@/quantity/QuantityText'
 import { normalizeName } from '@/lib/ingredients'
 import { toBase } from '@/lib/units'
 import type { PantryItem } from '@/api/types'
 import { SignInWall } from '@/components/SignInWall'
 
-/** What's actually in the kitchen, grouped by where it lives. */
+/**
+ * What's actually in the kitchen, grouped by where it lives. "add" sits in the
+ * header's admin slot; tapping a row opens it for editing.
+ */
 export function PantryPage() {
   const { t } = useTranslation()
   const { authorized } = useAuth()
   const { pantry, loading } = useLarder()
   const { lists, termOf, nameOf } = useKitchen()
   const slot = useSubHeaderContainer()
+  const adminSlot = useAdminSlotContainer()
   const [query, setQuery] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<PantryItem | null>(null)
 
   const groups = useMemo(() => {
     const q = normalizeName(query)
@@ -50,6 +58,12 @@ export function PantryPage() {
   return (
     <>
       {slot && createPortal(toolbar, slot)}
+      {adminSlot && createPortal(
+        <Button size="sm" onClick={() => setAdding(true)}>{t('pantry.add')}</Button>,
+        adminSlot,
+      )}
+      <AddPantryDialog open={adding} onOpenChange={setAdding} />
+      {editing && <EditPantryDialog row={editing} onClose={() => setEditing(null)} />}
       <p className="mb-4 text-sm text-muted-foreground">
         {loading ? t('common.loading') : t('pantry.count', { count: pantry.length })}
       </p>
@@ -66,7 +80,12 @@ export function PantryPage() {
             </h2>
             <ul className="divide-y rounded-lg border">
               {rows.map((row) => (
-                <li key={`${row.ingredientId ?? ''}-${row.item}`} className="flex items-baseline gap-2 px-3 py-2 text-sm">
+                <li key={`${row.ingredientId ?? ''}-${row.item}`}>
+                  <button
+                    type="button"
+                    onClick={() => setEditing(row)}
+                    className="flex w-full items-baseline gap-2 px-3 py-2 text-left text-sm hover:bg-muted/50"
+                  >
                   <span className="flex-1">
                     {nameOf(row.ingredientId, row.item)}
                     {row.needsReview && (
@@ -81,6 +100,7 @@ export function PantryPage() {
                   <span className="tabular-nums text-muted-foreground">
                     <QuantityText qty={row.qty} />
                   </span>
+                  </button>
                 </li>
               ))}
             </ul>
