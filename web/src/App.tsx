@@ -119,8 +119,9 @@ function Layout({ children }: { children: ReactNode }) {
           <div ref={setAdminSlot} className="flex items-center gap-2" />
           <AuthBar />
         </div>
-        {/* Pages portal the rest of their sticky toolbar here. */}
-        <div ref={setSlot} />
+        {/* Pages portal the rest of their sticky toolbar here, inside the same
+            centered column as the rows above, so it lines up with the content. */}
+        <div ref={setSlot} className="mx-auto w-full max-w-2xl px-4 empty:hidden" />
       </header>
 
       <AdminSlotContext value={adminSlot}>

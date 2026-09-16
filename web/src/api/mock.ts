@@ -527,7 +527,8 @@ export function freshMockStore(): MockStore {
 
 export function mockBootstrap(store: MockStore): Bootstrap {
   return {
-    recipes: store.recipes.filter((r) => !r.archived).map(toCard),
+    // Archived recipes come along, flagged: the collection hides them by default.
+    recipes: store.recipes.map(toCard),
     ingredients: store.ingredients.filter((i) => !i.archived),
     lists: store.lists,
   }

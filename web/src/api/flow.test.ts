@@ -306,7 +306,7 @@ describe('mock mode: every write', () => {
     expect((await toggleFavorite('PRI-CAR-001')).favorite).toBe(false)
     expect((await toggleFavorite('PRI-CAR-001', true)).favorite).toBe(true)
     await archiveRecipe('PRI-CAR-001')
-    expect((await getBootstrap()).recipes.some((r) => r.id === 'PRI-CAR-001')).toBe(false)
+    expect((await getBootstrap()).recipes.find((r) => r.id === 'PRI-CAR-001')?.archived).toBe(true)
     expect((await getRecipe('PRI-CAR-001'))?.archived).toBe(true)
   })
 

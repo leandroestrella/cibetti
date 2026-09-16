@@ -366,7 +366,7 @@ test('archiveRecipe and toggleFavorite change only their flag', () => {
   assert.equal(w.post({ action: 'toggleFavorite', id: w.ids.pomodoro, favorite: true }).recipe.favorite, true)
   const archived = w.post({ action: 'archiveRecipe', id: w.ids.pomodoro })
   assert.equal(archived.recipe.archived, true)
-  assert.equal(gas.readBootstrap(w.deps.readTab).recipes.length, 0)
+  assert.equal(gas.readBootstrap(w.deps.readTab).recipes.find((r) => r.id === w.ids.pomodoro).archived, true)
   assert.deepEqual(w.history().map((e) => e.action), ['favorite', 'favorite', 'archive'])
 })
 

@@ -55,7 +55,19 @@
     "filterTag": "tag",
     "filterCuisine": "cuisine",
     "filterTime": "under",
-    "minutes": "{{count}} min"
+    "minutes": "{{count}} min",
+    "favorites": "favourites",
+    "archived": "archived",
+    "anyTime": "any time",
+    "sort": "sort",
+    "sort_az": "a–z",
+    "sort_quickest": "quickest",
+    "sort_recent": "cooked lately",
+    "sort_forgotten": "forgotten ones",
+    "favorite": "add to favourites",
+    "unfavorite": "remove from favourites",
+    "noneCookable": "nothing you can make with what's in the kitchen. the shopping list is one tap away.",
+    "noneArchived": "nothing archived. every recipe is still in play."
   },
   "recipe": {
     "servings": "servings",
@@ -76,7 +88,10 @@
     "missingCount_other": "you're missing {{count}} things",
     "addMissing": "add what's missing",
     "added": "added to the list",
-    "notFound": "no such recipe"
+    "notFound": "no such recipe",
+    "cooked_one": "cooked once, last on {{date}}",
+    "cooked_other": "cooked {{count}} times, last on {{date}}",
+    "neverCooked": "never cooked yet"
   },
   "pantry": {
     "title": "pantry",

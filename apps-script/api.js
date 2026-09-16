@@ -61,8 +61,9 @@ function readRecipeCards_(readTab, linesByRecipe) {
 }
 
 /**
- * The public collection payload: non-archived recipe cards, non-archived
- * ingredients and the taxonomy, in one request.
+ * The public collection payload: every recipe card (archived ones included and
+ * flagged, so a signed-in cook can bring one back; the page hides them by
+ * default), non-archived ingredients and the taxonomy, in one request.
  * @param {function(string): Array<Array<*>>} readTab
  * @return {{recipes: Object[], ingredients: Object[], lists: Object}}
  */
@@ -70,7 +71,7 @@ function readBootstrap(readTab) {
   var lists = readLists(readTab)
   var linesByRecipe = readLinesByRecipe_(readTab)
   return {
-    recipes: readRecipeCards_(readTab, linesByRecipe).filter(function (r) { return !r.archived }),
+    recipes: readRecipeCards_(readTab, linesByRecipe),
     ingredients: mapRows(readTab('Ingredients'), function (row, h) {
       return mapRowToIngredient(row, h, lists.categoryToAisle)
     }).filter(function (i) { return !i.archived }),

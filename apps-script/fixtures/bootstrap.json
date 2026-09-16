@@ -34,6 +34,37 @@
       "lastCooked": "",
       "favorite": true,
       "archived": false
+    },
+    {
+      "id": "DOL-TIR-001",
+      "title": "tiramisù",
+      "course": "dolci",
+      "cuisine": "italian",
+      "servings": 6,
+      "prepMin": 30,
+      "cookMin": null,
+      "restMin": 240,
+      "totalMin": 270,
+      "difficulty": "easy",
+      "tags": [
+        "quick",
+        "vegetarian"
+      ],
+      "language": "it",
+      "source": "",
+      "sourceUrl": "",
+      "imageUrl": "",
+      "summary": "",
+      "notes": "",
+      "ingredientIds": [
+        "mascarpone",
+        "egg",
+        "savoiardi"
+      ],
+      "timesCooked": 0,
+      "lastCooked": "",
+      "favorite": false,
+      "archived": true
     }
   ],
   "ingredients": [

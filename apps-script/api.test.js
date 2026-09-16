@@ -57,10 +57,10 @@ test('an empty sheet bootstraps to empty lists', () => {
 // Reads
 // ---------------------------------------------------------------------------
 
-test('bootstrap hides archived recipes and derives aisles and ingredient ids', () => {
+test('bootstrap flags archived recipes and derives aisles and ingredient ids', () => {
   const { readTab, ids } = exampleSheet()
   const b = plain(gas.readBootstrap(readTab))
-  assert.deepEqual(b.recipes.map((r) => r.id), [ids.pomodoro])
+  assert.deepEqual(b.recipes.map((r) => [r.id, r.archived]), [[ids.pomodoro, false], [ids.tiramisu, true]])
   const card = b.recipes[0]
   assert.equal(card.totalMin, 20)
   // The ad-hoc ricotta line has no id, so it is not in the index.

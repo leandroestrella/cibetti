@@ -55,7 +55,19 @@
     "filterTag": "etiqueta",
     "filterCuisine": "cocina",
     "filterTime": "en menos de",
-    "minutes": "{{count}} min"
+    "minutes": "{{count}} min",
+    "favorites": "favoritas",
+    "archived": "archivadas",
+    "anyTime": "cualquier duración",
+    "sort": "ordenar",
+    "sort_az": "a–z",
+    "sort_quickest": "las más rápidas",
+    "sort_recent": "cocinadas hace poco",
+    "sort_forgotten": "las olvidadas",
+    "favorite": "agregar a favoritas",
+    "unfavorite": "quitar de favoritas",
+    "noneCookable": "con lo que hay en la cocina no sale nada. la lista de la compra está a un toque.",
+    "noneArchived": "nada archivado. todas las recetas siguen en juego."
   },
   "recipe": {
     "servings": "raciones",
@@ -76,7 +88,10 @@
     "missingCount_other": "te faltan {{count}} cosas",
     "addMissing": "añade lo que falta",
     "added": "añadido a la lista",
-    "notFound": "no existe esa receta"
+    "notFound": "no existe esa receta",
+    "cooked_one": "cocinada una vez, la última el {{date}}",
+    "cooked_other": "cocinada {{count}} veces, la última el {{date}}",
+    "neverCooked": "todavía no se cocinó"
   },
   "pantry": {
     "title": "despensa",
