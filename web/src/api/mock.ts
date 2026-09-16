@@ -511,8 +511,6 @@ export interface MockStore {
   pantry: PantryItem[]
   grocery: GroceryItem[]
   plan: MealPlanEntry[]
-  /** Bumped to mint grocery ids within a session. */
-  serial: number
 }
 
 /** A fresh deep copy, so a session's writes never leak into the next one. */
@@ -524,7 +522,6 @@ export function freshMockStore(): MockStore {
     pantry: MOCK_PANTRY,
     grocery: MOCK_GROCERY,
     plan: MOCK_PLAN,
-    serial: 100,
   })
 }
 

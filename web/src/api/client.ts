@@ -22,6 +22,7 @@ import { roundForStorage, type Quantity } from '@/lib/units'
 import type {
   Bootstrap, GroceryItem, GrocerySource, Kitchen, Me, PantryItem, RecipeFull,
 } from './types'
+import { mintGroceryId } from './ids'
 import { freshMockStore, mockBootstrap, mockKitchen, type MockStore } from './mock'
 
 /** Shape of every backend JSON response. */
@@ -131,10 +132,9 @@ export function resetMockStore(): void {
 const clone = <T,>(value: T): T => structuredClone(value)
 
 function nextGroceryId(): string {
-  store.serial += 1
   const today = new Date()
-  const stamp = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`
-  return `G-${stamp}-${String(store.serial).padStart(4, '0')}`
+  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  return mintGroceryId(day, store.grocery.map((g) => g.id))
 }
 
 // ---------------------------------------------------------------------------
