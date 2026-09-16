@@ -150,11 +150,6 @@
     "clearConfirm_one": "togliere {{count}} cosa dal carrello?",
     "clearConfirm_other": "togliere {{count}} cose dal carrello?"
   },
-  "about": {
-    "title": "info",
-    "what": "cibetti tiene le ricette da una parte e la cucina dall’altra, e collega le due cose: scegli cosa cucinare e ti dice cosa ti manca, poi si offre di mettere esattamente quello sulla lista della spesa.",
-    "name": "il nome vuole suonare come un cognome. sotto ci sta il cibo, e ci sta la civetta — l’uccello che la tradizione italiana ha eletto a osservatrice che sa."
-  },
   "auth": {
     "demo": "dati di esempio",
     "notConfigured": "accesso non ancora configurato",

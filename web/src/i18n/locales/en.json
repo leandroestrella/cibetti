@@ -150,11 +150,6 @@
     "clearConfirm_one": "take {{count}} thing out of the basket?",
     "clearConfirm_other": "take {{count}} things out of the basket?"
   },
-  "about": {
-    "title": "about",
-    "what": "cibetti keeps your recipes on one side and your kitchen on the other, and connects the two: pick something to cook and it tells you what you are missing, then offers to put exactly that on the shopping list.",
-    "name": "the name is meant to sound like a surname. underneath it there is cibo, and there is the civetta — the little owl italian tradition casts as the watchful, knowing one."
-  },
   "auth": {
     "demo": "sample data",
     "notConfigured": "sign-in not configured yet",
