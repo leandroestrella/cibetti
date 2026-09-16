@@ -23,6 +23,7 @@ const RecipeDetailPage = lazy(() =>
 const PantryPage = lazy(() => import('@/pages/PantryPage').then((m) => ({ default: m.PantryPage })))
 const GroceryPage = lazy(() => import('@/pages/GroceryPage').then((m) => ({ default: m.GroceryPage })))
 const RecipeEditorPage = lazy(() => import('@/pages/RecipeEditorPage').then((m) => ({ default: m.RecipeEditorPage })))
+const CookPage = lazy(() => import('@/pages/CookPage').then((m) => ({ default: m.CookPage })))
 const PlanPage = lazy(() => import('@/pages/PlanPage').then((m) => ({ default: m.PlanPage })))
 const IngredientsPage = lazy(() => import('@/pages/IngredientsPage').then((m) => ({ default: m.IngredientsPage })))
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })))
@@ -216,6 +217,17 @@ export default function App() {
 
   return (
     <TooltipProvider delayDuration={200}>
+      <Routes>
+        {/* Cook mode replaces the app chrome entirely: full screen, its own timers. */}
+        <Route path="/cook/:id" element={<Suspense fallback={<LoadingAvatar />}><CookPage /></Suspense>} />
+        <Route path="*" element={<AppShell demo={demo} />} />
+      </Routes>
+    </TooltipProvider>
+  )
+}
+
+function AppShell({ demo }: { demo: boolean }) {
+  return (
       <Layout>
         {demo && <DemoBanner />}
         <Suspense fallback={<LoadingAvatar />}>
@@ -234,6 +246,5 @@ export default function App() {
           </Routes>
         </Suspense>
       </Layout>
-    </TooltipProvider>
   )
 }

@@ -24,7 +24,7 @@
 
 /** Actions that change the sheet, and so take the lock. */
 var WRITE_ACTIONS = [
-  'savePantry', 'deletePantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
+  'savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
   'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite',
   'savePlanEntry', 'deletePlanEntry', 'recordCooked',
 ]
@@ -295,6 +295,26 @@ WRITE_HANDLERS.deletePantry = function (body, ctx) {
   if (!existing) throw new Error('no pantry row for ' + (body.ingredientId || body.item))
   removeRows_(ctx.table('Pantry'), [existing.index])
   ctx.log({ entity: 'pantry', entityId: existing.obj.ingredientId || existing.obj.item, label: existing.obj.item, before: existing.obj, after: null })
+  return { kitchen: kitchenFromContext_(ctx) }
+}
+
+/**
+ * { patches: [{ ingredientId, item, qty }] } → { kitchen }. Cook mode's
+ * deduction: every patch must name a row already on the shelf, and only its
+ * quantity changes. All of them are written together, or none is.
+ */
+WRITE_HANDLERS.deductPantry = function (body, ctx) {
+  var patches = body.patches
+  if (!Array.isArray(patches) || !patches.length) throw new Error('patches are required')
+  for (var i = 0; i < patches.length; i++) {
+    var patch = patches[i] || {}
+    var existing = findPantry_(ctx, itemKey(patch.ingredientId || null, patch.item))
+    if (!existing) throw new Error('no pantry row for ' + (patch.ingredientId || patch.item))
+    var after = JSON.parse(JSON.stringify(existing.obj))
+    after.qty = requireQuantity_(patch.qty, 'patches[' + i + '].qty')
+    putRow_(ctx.table('Pantry'), existing.index, pantryItemToCells(after))
+    ctx.log({ action: 'cooked', entity: 'pantry', entityId: after.ingredientId || after.item, label: after.item, before: existing.obj, after: after })
+  }
   return { kitchen: kitchenFromContext_(ctx) }
 }
 

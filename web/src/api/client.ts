@@ -305,6 +305,28 @@ export async function savePantryItem(item: PantryItem): Promise<Kitchen> {
   return data.kitchen
 }
 
+/**
+ * Cook mode's deduction: new quantities for rows already on the shelf, written
+ * together in one request (all or nothing). Nothing but the quantity changes.
+ */
+export async function deductPantry(
+  patches: Array<{ ingredientId: string | null; item: string; qty: Quantity }>,
+): Promise<Kitchen> {
+  if (!hasBackend) {
+    const rows = patches.map((p) => {
+      const key = itemKey(p.ingredientId, p.item)
+      const row = store.pantry.find((r) => itemKey(r.ingredientId, r.item) === key)
+      if (!row) throw new ApiError(`no pantry row for ${p.ingredientId ?? p.item}`)
+      return { row, qty: p.qty }
+    })
+    for (const { row, qty } of rows) row.qty = { ...qty }
+    return clone(mockKitchen(store))
+  }
+  invalidate(KEY.kitchen)
+  const data = await post<{ kitchen: Kitchen }>({ action: 'deductPantry', patches })
+  return data.kitchen
+}
+
 /** Remove a pantry row entirely. */
 export async function deletePantryItem(ingredientId: string | null, item: string): Promise<Kitchen> {
   if (!hasBackend) {

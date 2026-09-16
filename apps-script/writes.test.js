@@ -63,7 +63,7 @@ const q = (amount, unit) => ({ amount, unit })
 // Sign-in gating
 // ---------------------------------------------------------------------------
 
-const GATED = ['kitchen', ...['savePantry', 'deletePantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
+const GATED = ['kitchen', ...['savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
   'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'savePlanEntry',
   'deletePlanEntry', 'recordCooked']]
 
@@ -203,6 +203,30 @@ test('deletePantry removes the row and logs what it was', () => {
   const [entry] = w.history()
   assert.equal(entry.action, 'delete')
   assert.match(entry.changes, /qty: 2 pcs/)
+})
+
+test('deductPantry changes only quantities, all rows or none', () => {
+  const w = world()
+  const res = w.post({
+    action: 'deductPantry',
+    patches: [
+      { ingredientId: 'pasta', item: 'pasta', qty: q(680, 'g') },
+      { ingredientId: 'guanciale', item: 'guanciale', qty: q(0, 'pcs') },
+    ],
+  })
+  assert.equal(res.ok, true)
+  assert.deepEqual(res.kitchen.pantry.find((p) => p.ingredientId === 'pasta'), {
+    ingredientId: 'pasta', item: 'pasta', qty: q(680, 'g'), location: 'pantry', opened: '', bestBefore: '',
+    lastBought: '', lowThreshold: null, needsReview: false, notes: '',
+  })
+  assert.deepEqual(w.history().map((e) => [e.action, e.entityId]), [['cooked', 'pasta'], ['cooked', 'guanciale']])
+  assert.deepEqual(w.writes, ['Pantry', 'History'])
+
+  const w2 = world()
+  const before = JSON.stringify(w2.tabs)
+  const bad = w2.post({ action: 'deductPantry', patches: [{ ingredientId: 'pasta', item: 'pasta', qty: q(1, 'g') }, { ingredientId: 'caviar', item: 'caviar', qty: q(1, 'g') }] })
+  assert.match(bad.error, /no pantry row for caviar/)
+  assert.equal(JSON.stringify(w2.tabs), before)
 })
 
 // ---------------------------------------------------------------------------

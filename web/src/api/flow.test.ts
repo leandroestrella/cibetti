@@ -11,12 +11,12 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  addGroceryItems, archiveIngredient, archiveRecipe, checkGroceryItem, clearCheckedGrocery, deletePantryItem,
+  addGroceryItems, archiveIngredient, deductPantry, archiveRecipe, checkGroceryItem, clearCheckedGrocery, deletePantryItem,
   deletePlanEntry, fetchMe, getBootstrap, getKitchen, getRecipe, recordCooked, resetMockStore, saveIngredient,
   savePantryItem, savePlanEntry, saveRecipe, toggleFavorite, uncheckGroceryItem,
 } from './client'
 import { buildIngredientIndex, conversionOf, withAlias } from '@/lib/ingredients'
-import { checkOffToPantry, groceryFromPlan, groceryFromRecipe, matchRecipe } from '@/lib/matching'
+import { checkOffToPantry, deductForCook, groceryFromPlan, groceryFromRecipe, matchRecipe } from '@/lib/matching'
 import { todayIso } from '@/lib/format'
 import type { GroceryItem } from './types'
 
@@ -396,5 +396,39 @@ describe('the planned week, end to end in mock mode', () => {
     const count = kitchen.grocery.length
     await addGroceryItems(preview.lines.filter((l) => l.qty.amount !== null))
     expect((await getKitchen()).grocery.length).toBe(count)
+  })
+})
+
+describe('cook mode: finishing takes out what was used', () => {
+  it('clamps what ran out, skips what can\'t be measured, and writes the rest in one go', async () => {
+    const { index } = await setup()
+    const recipe = (await getRecipe('PRI-CAR-001'))!
+    let kitchen = await getKitchen()
+
+    // For 8: pecorino needs 160 g against 40 g on the shelf; guanciale is held in pieces with no weight.
+    const match = matchRecipe(recipe, kitchen.pantry, 8, index)
+    const result = deductForCook(match, {}, kitchen.pantry, (id) => conversionOf(id, index))
+
+    expect(result.clamped.some((c) => c.name.startsWith('pecorino'))).toBe(true)
+    expect(result.skipped.find((s) => s.name === 'guanciale')?.reason).toBe('no-conversion')
+    expect(result.skipped.some((s) => s.reason === 'staple')).toBe(true)
+
+    const guancialeBefore = kitchen.pantry.find((p) => p.ingredientId === 'guanciale')!.qty
+    kitchen = await deductPantry(result.patches)
+    expect(kitchen.pantry.find((p) => p.ingredientId === 'pecorino')?.qty).toEqual({ amount: 0, unit: 'g' })
+    expect(kitchen.pantry.find((p) => p.ingredientId === 'guanciale')?.qty).toEqual(guancialeBefore)
+    expect(kitchen.pantry.every((p) => p.qty.amount === null || p.qty.amount >= 0)).toBe(true)
+
+    const { recipe: cooked } = await recordCooked(recipe.id)
+    expect(cooked.timesCooked).toBe(1)
+  })
+
+  it('refuses a deduction for a row that is not on the shelf, and changes nothing', async () => {
+    const before = (await getKitchen()).pantry
+    await expect(deductPantry([
+      { ingredientId: 'pasta', item: 'pasta', qty: { amount: 1, unit: 'g' } },
+      { ingredientId: 'caviar', item: 'caviar', qty: { amount: 1, unit: 'g' } },
+    ])).rejects.toThrow(/caviar/)
+    expect((await getKitchen()).pantry).toEqual(before)
   })
 })

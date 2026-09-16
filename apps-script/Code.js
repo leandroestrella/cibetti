@@ -17,7 +17,7 @@
  *        ?action=health | bootstrap | recipe&id=PRI-RIS-043 | lists
  *   POST (JSON body sent as text/plain, so browsers skip the CORS preflight
  *        Apps Script cannot answer; carries the Google ID token as `idToken`)
- *        me | kitchen | savePantry | deletePantry | addGrocery | checkGrocery |
+ *        me | kitchen | savePantry | deletePantry | deductPantry | addGrocery | checkGrocery |
  *        uncheckGrocery | clearChecked | saveIngredient | archiveIngredient |
  *        saveRecipe | archiveRecipe | toggleFavorite | savePlanEntry |
  *        deletePlanEntry | recordCooked

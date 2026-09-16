@@ -97,6 +97,12 @@ export function RecipeDetailPage() {
         </p>
       </header>
 
+      {authorized && recipe.steps.length > 0 && (
+        <Button asChild size="lg" className="w-full sm:w-auto">
+          <Link to={`/cook/${recipe.id}?servings=${wanted}`}>🍳 {t('cook.cook')}</Link>
+        </Button>
+      )}
+
       <ServingsScaler
         base={recipe.servings}
         value={wanted}
