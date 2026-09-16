@@ -11,7 +11,8 @@
     "about": "acerca de cibetti",
     "repo": "código fuente en github",
     "portfolio": "leandro estrella — portfolio",
-    "ingredients": "ingredientes"
+    "ingredients": "ingredientes",
+    "plan": "semana"
   },
   "common": {
     "loading": "un momento",
@@ -234,5 +235,35 @@
     "addStep": "agregar un paso",
     "archiveConfirm": "¿ocultar esta receta? su link sigue funcionando",
     "discard": "¿salir sin guardar?"
+  },
+  "plan": {
+    "previous": "semana anterior",
+    "next": "semana siguiente",
+    "thisWeek": "esta semana",
+    "today": "hoy",
+    "add": "planificar algo",
+    "open": "abrir",
+    "generate": "lista de la semana",
+    "emptyWeek": "nada planificado esta semana.",
+    "jumpToLast": "ir a la última semana planificada",
+    "dialogHint": "una receta, o solo una nota como \"sobras\" o \"pizza afuera\"",
+    "change": "cambiar",
+    "searchRecipe": "buscar una receta",
+    "freeText": "o escríbelo",
+    "freeTextHint": "sobras",
+    "status": "estado",
+    "status_planned": "planificado",
+    "status_cooked": "cocinado",
+    "status_skipped": "salteado",
+    "moveTo": "mover a",
+    "slot": "comida",
+    "generateTitle": "lista de la compra para {{week}}",
+    "generateHint": "primero se suman todas las comidas planificadas, después se compara una vez con la despensa, y se une a lo que ya está en la lista",
+    "nothingToBuy": "la despensa cubre toda la semana. nada para comprar.",
+    "mixed": "unidades que no se suman: van las dos a la lista",
+    "unknowns_one": "{{count}} línea que cibetti no puede juzgar va a la lista por las dudas",
+    "unknowns_other": "{{count}} líneas que cibetti no puede juzgar van a la lista por las dudas",
+    "addToList_one": "agregar {{count}} línea",
+    "addToList_other": "agregar {{count}} líneas"
   }
 }

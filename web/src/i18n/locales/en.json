@@ -11,7 +11,8 @@
     "about": "about cibetti",
     "repo": "source on github",
     "portfolio": "leandro estrella — portfolio",
-    "ingredients": "ingredients"
+    "ingredients": "ingredients",
+    "plan": "week"
   },
   "common": {
     "loading": "one moment",
@@ -234,5 +235,35 @@
     "addStep": "add a step",
     "archiveConfirm": "hide this recipe? its link keeps working",
     "discard": "leave without saving?"
+  },
+  "plan": {
+    "previous": "previous week",
+    "next": "next week",
+    "thisWeek": "this week",
+    "today": "today",
+    "add": "plan something",
+    "open": "open",
+    "generate": "list for the week",
+    "emptyWeek": "nothing planned this week.",
+    "jumpToLast": "go to the last planned week",
+    "dialogHint": "a recipe, or just a note like \"leftovers\" or \"pizza out\"",
+    "change": "change",
+    "searchRecipe": "find a recipe",
+    "freeText": "or write it",
+    "freeTextHint": "leftovers",
+    "status": "status",
+    "status_planned": "planned",
+    "status_cooked": "cooked",
+    "status_skipped": "skipped",
+    "moveTo": "move to",
+    "slot": "meal",
+    "generateTitle": "shopping list for {{week}}",
+    "generateHint": "every planned meal added up first, then checked against the pantry once, and merged into what's already on the list",
+    "nothingToBuy": "the pantry covers the whole week. nothing to buy.",
+    "mixed": "units that don't add up: both go on the list",
+    "unknowns_one": "{{count}} line cibetti can't judge goes on the list to be safe",
+    "unknowns_other": "{{count}} lines cibetti can't judge go on the list to be safe",
+    "addToList_one": "add {{count}} line",
+    "addToList_other": "add {{count}} lines"
   }
 }

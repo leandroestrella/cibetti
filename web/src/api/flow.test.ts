@@ -373,3 +373,28 @@ describe('teaching the catalog, through the client', () => {
       .lines.find((l) => l.ingredientId === 'guanciale')?.status).toBe('enough')
   })
 })
+
+describe('the planned week, end to end in mock mode', () => {
+  it('generates the week\'s list: onions added up across meals, merged into the open list', async () => {
+    const { previewPlanList, weekDays } = await import('@/lib/plan')
+    const boot = await getBootstrap()
+    const index = buildIngredientIndex(boot.ingredients)
+    let kitchen = await getKitchen()
+    const days = weekDays('2026-08-24')
+    const ids = [...new Set(kitchen.plan.filter((p) => days.includes(p.date) && p.recipeId).map((p) => p.recipeId!))]
+    const recipes = (await Promise.all(ids.map((id) => getRecipe(id)))).filter((r): r is NonNullable<typeof r> => Boolean(r))
+
+    const preview = previewPlanList(kitchen.plan, days, recipes, kitchen.pantry, index)
+    expect(new Set(preview.drafts.map((d) => d.key)).size).toBe(preview.drafts.length)
+    expect(preview.lines.every((l) => l.source === 'plan' && l.sourceId === '2026-W35')).toBe(true)
+
+    const before = kitchen.grocery.length
+    await addGroceryItems(preview.lines)
+    kitchen = await getKitchen()
+    expect(kitchen.grocery.length).toBeGreaterThan(before)
+    // Adding the same week twice merges into the open rows instead of doubling them.
+    const count = kitchen.grocery.length
+    await addGroceryItems(preview.lines.filter((l) => l.qty.amount !== null))
+    expect((await getKitchen()).grocery.length).toBe(count)
+  })
+})

@@ -11,7 +11,8 @@
     "about": "informazioni su cibetti",
     "repo": "codice sorgente su github",
     "portfolio": "leandro estrella — portfolio",
-    "ingredients": "ingredienti"
+    "ingredients": "ingredienti",
+    "plan": "settimana"
   },
   "common": {
     "loading": "un attimo",
@@ -234,5 +235,35 @@
     "addStep": "aggiungi un passaggio",
     "archiveConfirm": "nascondere questa ricetta? il suo link continua a funzionare",
     "discard": "uscire senza salvare?"
+  },
+  "plan": {
+    "previous": "settimana prima",
+    "next": "settimana dopo",
+    "thisWeek": "questa settimana",
+    "today": "oggi",
+    "add": "pianifica qualcosa",
+    "open": "apri",
+    "generate": "lista della settimana",
+    "emptyWeek": "niente in programma questa settimana.",
+    "jumpToLast": "vai all’ultima settimana pianificata",
+    "dialogHint": "una ricetta, o solo una nota come \"avanzi\" o \"pizza fuori\"",
+    "change": "cambia",
+    "searchRecipe": "cerca una ricetta",
+    "freeText": "oppure scrivilo",
+    "freeTextHint": "avanzi",
+    "status": "stato",
+    "status_planned": "in programma",
+    "status_cooked": "cucinato",
+    "status_skipped": "saltato",
+    "moveTo": "sposta a",
+    "slot": "pasto",
+    "generateTitle": "lista della spesa per {{week}}",
+    "generateHint": "prima si sommano tutti i pasti in programma, poi si confronta una volta con la dispensa, e si unisce a quello che è già in lista",
+    "nothingToBuy": "la dispensa copre tutta la settimana. niente da comprare.",
+    "mixed": "unità che non si sommano: vanno in lista entrambe",
+    "unknowns_one": "{{count}} riga che cibetti non sa valutare va in lista per sicurezza",
+    "unknowns_other": "{{count}} righe che cibetti non sa valutare vanno in lista per sicurezza",
+    "addToList_one": "aggiungi {{count}} riga",
+    "addToList_other": "aggiungi {{count}} righe"
   }
 }
