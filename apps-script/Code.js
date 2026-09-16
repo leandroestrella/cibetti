@@ -8,16 +8,28 @@
  *   - setup.js   the tab layout setupSheets builds
  *   - seed.js    the unit table, Lists taxonomy and starter ingredients
  *   - ids.js     recipe, grocery and ingredient id minting
+ *   - writes.js  sign-in gating, the kitchen read and every write
+ *   - auth.js    allowlist decisions on verified token claims
+ *   - history.js the before → after text written to the History tab
  *
- * Endpoints (GET, public — recipes are shared by link):
- *   ?action=health | bootstrap | recipe&id=PRI-RIS-043 | lists
+ * Endpoints:
+ *   GET  (public — recipes are shared by link)
+ *        ?action=health | bootstrap | recipe&id=PRI-RIS-043 | lists
+ *   POST (JSON body sent as text/plain, so browsers skip the CORS preflight
+ *        Apps Script cannot answer; carries the Google ID token as `idToken`)
+ *        me | kitchen | savePantry | deletePantry | addGrocery | checkGrocery |
+ *        uncheckGrocery | clearChecked | saveIngredient | archiveIngredient |
+ *        saveRecipe | archiveRecipe | toggleFavorite | savePlanEntry |
+ *        deletePlanEntry | recordCooked
  *
  * Run `setupSheets` once from the editor's Run menu on a new sheet (it also
  * grants the spreadsheet scope). Re-running it is safe: it adds missing tabs
  * and columns and never clears or overwrites data.
  *
- * Scopes: `spreadsheets.currentonly` covers everything here, since the script
- * only ever opens the sheet it is bound to.
+ * Scopes: `spreadsheets.currentonly` (the script only ever opens the sheet it
+ * is bound to) and `script.external_request` (the tokeninfo call that checks a
+ * sign-in token). Script Property `OAUTH_CLIENT_ID` must hold the web client id;
+ * without it every gated request is refused.
  */
 
 /**
@@ -27,6 +39,82 @@
  */
 function doGet(e) {
   return json_(handleGet((e && e.parameter) || {}, sheetReader_(SpreadsheetApp.getActive())))
+}
+
+/**
+ * POST entry point. Every action except `me` requires a signed-in user on the
+ * Users tab; writes run under the script lock.
+ * @param {GoogleAppsScript.Events.DoPost} e
+ * @return {GoogleAppsScript.Content.TextOutput}
+ */
+function doPost(e) {
+  var body
+  try {
+    body = JSON.parse((e && e.postData && e.postData.contents) || '{}')
+  } catch (err) {
+    return json_({ ok: false, error: 'request body is not JSON' })
+  }
+  var ss = SpreadsheetApp.getActive()
+  var now = new Date()
+  return json_(handlePost(body, {
+    readTab: sheetReader_(ss),
+    writeTab: function (name, values) { writeTab_(ss, name, values) },
+    verifyToken: verifyIdToken_,
+    clientId: PropertiesService.getScriptProperties().getProperty('OAUTH_CLIENT_ID') || '',
+    now: now,
+    today: Utilities.formatDate(now, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd'),
+    withLock: withScriptLock_,
+  }))
+}
+
+/**
+ * Asks Google whether an ID token is genuine and unexpired; returns its claims,
+ * or null when it is not (or the check itself failed).
+ * @param {string} idToken
+ * @return {Object|null}
+ */
+function verifyIdToken_(idToken) {
+  try {
+    var res = UrlFetchApp.fetch(
+      'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken),
+      { muteHttpExceptions: true },
+    )
+    return res.getResponseCode() === 200 ? JSON.parse(res.getContentText()) : null
+  } catch (err) {
+    return null
+  }
+}
+
+/**
+ * Runs `fn` holding the script lock, so two writes never interleave.
+ * @param {function(): *} fn
+ * @return {*}
+ */
+function withScriptLock_(fn) {
+  var lock = LockService.getScriptLock()
+  lock.waitLock(30000)
+  try {
+    return fn()
+  } finally {
+    lock.releaseLock()
+  }
+}
+
+/**
+ * Replaces a tab's values (header first). Rows the new values no longer reach
+ * are cleared, not deleted, so formats and dropdowns stay in place.
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
+ * @param {string} name
+ * @param {Array<Array<*>>} values
+ */
+function writeTab_(ss, name, values) {
+  var sheet = ss.getSheetByName(name) || ss.insertSheet(name)
+  var cols = values[0].length
+  var oldRows = sheet.getLastRow()
+  if (sheet.getMaxColumns() < cols) sheet.insertColumnsAfter(sheet.getMaxColumns(), cols - sheet.getMaxColumns())
+  if (sheet.getMaxRows() < values.length) sheet.insertRowsAfter(sheet.getMaxRows(), values.length - sheet.getMaxRows())
+  sheet.getRange(1, 1, values.length, cols).setValues(values)
+  if (oldRows > values.length) sheet.getRange(values.length + 1, 1, oldRows - values.length, cols).clearContent()
 }
 
 /**

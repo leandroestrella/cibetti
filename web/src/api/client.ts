@@ -20,9 +20,9 @@ import { config, hasBackend } from '@/config'
 import { itemKey } from '@/lib/ingredients'
 import { roundForStorage, type Quantity } from '@/lib/units'
 import type {
-  Bootstrap, GroceryItem, GrocerySource, Kitchen, Me, PantryItem, RecipeFull,
+  Bootstrap, GroceryItem, GrocerySource, Ingredient, Kitchen, MealPlanEntry, Me, PantryItem, RecipeFull,
 } from './types'
-import { mintGroceryId } from './ids'
+import { mintGroceryId, mintIngredientId, mintRecipeId } from './ids'
 import { freshMockStore, mockBootstrap, mockKitchen, type MockStore } from './mock'
 
 /** Shape of every backend JSON response. */
@@ -172,7 +172,7 @@ export async function getKitchen(): Promise<Kitchen> {
  */
 export async function fetchMe(): Promise<Me> {
   if (!hasBackend) {
-    return { authorized: true, email: 'dev@local', name: 'you', language: '', reason: 'mock mode' }
+    return { authorized: true, name: 'you', language: '', reason: 'mock mode' }
   }
   return post<Me>({ action: 'me' })
 }
@@ -315,4 +315,170 @@ export async function deletePantryItem(ingredientId: string | null, item: string
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'deletePantry', ingredientId, item })
   return data.kitchen
+}
+
+// ---------------------------------------------------------------------------
+// Catalog, recipes and the plan
+// ---------------------------------------------------------------------------
+
+/** Today as ISO `YYYY-MM-DD`, in local time. */
+function localToday(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/**
+ * Create or update a catalog ingredient. An empty `id` creates one, with a slug
+ * minted from the English name; adding an alias is just saving with a longer
+ * `aliases` list.
+ */
+export async function saveIngredient(ingredient: Ingredient): Promise<Ingredient> {
+  if (!hasBackend) {
+    const aisle = store.lists.categoryToAisle[ingredient.category] ?? ''
+    const aliases = [...new Set(ingredient.aliases.map((a) => a.trim()).filter(Boolean))]
+    if (!ingredient.id) {
+      const created: Ingredient = {
+        ...clone(ingredient), aliases, aisle, archived: false,
+        id: mintIngredientId(ingredient.names.en, store.ingredients.map((i) => i.id)),
+      }
+      store.ingredients.push(created)
+      return clone(created)
+    }
+    const idx = store.ingredients.findIndex((i) => i.id === ingredient.id)
+    if (idx === -1) throw new ApiError(`no ingredient ${ingredient.id}`)
+    store.ingredients[idx] = { ...clone(ingredient), aliases, aisle, archived: store.ingredients[idx].archived }
+    return clone(store.ingredients[idx])
+  }
+  invalidate(KEY.bootstrap)
+  const data = await post<{ ingredient: Ingredient }>({ action: 'saveIngredient', ingredient })
+  return data.ingredient
+}
+
+/** Hide an ingredient from the catalog (or bring it back). Recipes that use it keep working. */
+export async function archiveIngredient(id: string, archived = true): Promise<Ingredient> {
+  if (!hasBackend) {
+    const ing = store.ingredients.find((i) => i.id === id)
+    if (!ing) throw new ApiError(`no ingredient ${id}`)
+    ing.archived = archived
+    return clone(ing)
+  }
+  invalidate(KEY.bootstrap)
+  const data = await post<{ ingredient: Ingredient }>({ action: 'archiveIngredient', id, archived })
+  return data.ingredient
+}
+
+/**
+ * Create or update a recipe with its lines and steps, replaced together. An
+ * empty `id` mints an Artusi number. Cook counts, favorite and archived are
+ * kept from the stored recipe: they have their own calls.
+ */
+export async function saveRecipe(recipe: RecipeFull): Promise<RecipeFull> {
+  if (!hasBackend) {
+    const existing = recipe.id ? store.recipes.find((r) => r.id === recipe.id) : undefined
+    if (recipe.id && !existing) throw new ApiError(`no recipe ${recipe.id}`)
+    const id = recipe.id || mintRecipeId(recipe.title, recipe.course, store.lists.courseCodes, store.recipes.map((r) => r.id))
+    const ingredients = recipe.ingredients.map((l, i) => ({ ...clone(l), recipeId: id, sort: i + 1, lineId: `${id}#${i + 1}` }))
+    const steps = recipe.steps.map((s, i) => ({ ...clone(s), recipeId: id, step: i + 1 }))
+    const parts = [recipe.prepMin, recipe.cookMin, recipe.restMin].filter((n): n is number => n !== null)
+    const saved: RecipeFull = {
+      ...clone(recipe),
+      id,
+      ingredients,
+      steps,
+      totalMin: parts.length ? parts.reduce((a, b) => a + b, 0) : null,
+      ingredientIds: [...new Set(ingredients.map((l) => l.ingredientId).filter((x): x is string => Boolean(x)))],
+      timesCooked: existing?.timesCooked ?? 0,
+      lastCooked: existing?.lastCooked ?? '',
+      favorite: existing?.favorite ?? false,
+      archived: existing?.archived ?? false,
+    }
+    if (existing) store.recipes[store.recipes.indexOf(existing)] = saved
+    else store.recipes.push(saved)
+    return clone(saved)
+  }
+  invalidate(KEY.bootstrap, KEY.recipe(recipe.id))
+  const data = await post<{ recipe: RecipeFull }>({ action: 'saveRecipe', recipe })
+  invalidate(KEY.recipe(data.recipe.id))
+  return data.recipe
+}
+
+function mockRecipe(id: string): RecipeFull {
+  const recipe = store.recipes.find((r) => r.id === id)
+  if (!recipe) throw new ApiError(`no recipe ${id}`)
+  return recipe
+}
+
+/** Hide a recipe from the collection (or bring it back). Its link keeps opening. */
+export async function archiveRecipe(id: string, archived = true): Promise<RecipeFull> {
+  if (!hasBackend) {
+    mockRecipe(id).archived = archived
+    return clone(mockRecipe(id))
+  }
+  invalidate(KEY.bootstrap, KEY.recipe(id))
+  const data = await post<{ recipe: RecipeFull }>({ action: 'archiveRecipe', id, archived })
+  return data.recipe
+}
+
+/** Star or unstar a recipe; without `favorite`, flips it. */
+export async function toggleFavorite(id: string, favorite?: boolean): Promise<RecipeFull> {
+  if (!hasBackend) {
+    const recipe = mockRecipe(id)
+    recipe.favorite = favorite ?? !recipe.favorite
+    return clone(recipe)
+  }
+  invalidate(KEY.bootstrap, KEY.recipe(id))
+  const data = await post<{ recipe: RecipeFull }>({ action: 'toggleFavorite', id, favorite })
+  return data.recipe
+}
+
+/** Plan a meal, keyed by (date, slot): saving the same slot again replaces it. */
+export async function savePlanEntry(entry: MealPlanEntry): Promise<Kitchen> {
+  if (!hasBackend) {
+    const recipe = entry.recipeId ? mockRecipe(entry.recipeId) : null
+    const idx = store.plan.findIndex((p) => p.date === entry.date && p.slot === entry.slot)
+    const saved: MealPlanEntry = {
+      ...clone(entry),
+      title: entry.title || recipe?.title || '',
+      addedBy: idx >= 0 ? store.plan[idx].addedBy : 'you',
+    }
+    if (idx >= 0) store.plan[idx] = saved
+    else store.plan.push(saved)
+    store.plan.sort((a, b) => (a.date === b.date ? a.slot.localeCompare(b.slot) : a.date.localeCompare(b.date)))
+    return clone(mockKitchen(store))
+  }
+  invalidate(KEY.kitchen)
+  const data = await post<{ kitchen: Kitchen }>({ action: 'savePlanEntry', entry })
+  return data.kitchen
+}
+
+/** Take a meal off the plan. */
+export async function deletePlanEntry(date: string, slot: string): Promise<Kitchen> {
+  if (!hasBackend) {
+    store.plan = store.plan.filter((p) => !(p.date === date && p.slot === slot))
+    return clone(mockKitchen(store))
+  }
+  invalidate(KEY.kitchen)
+  const data = await post<{ kitchen: Kitchen }>({ action: 'deletePlanEntry', date, slot })
+  return data.kitchen
+}
+
+/**
+ * Count a cook and date it today; with a plan date and slot, mark that meal
+ * cooked. Taking ingredients out of the pantry is separate and opt-in
+ * (`savePantryItem` per line).
+ */
+export async function recordCooked(
+  recipeId: string,
+  plan?: { date: string; slot: string },
+): Promise<{ recipe: RecipeFull; kitchen: Kitchen }> {
+  if (!hasBackend) {
+    const recipe = mockRecipe(recipeId)
+    recipe.timesCooked += 1
+    recipe.lastCooked = localToday()
+    const entry = plan && store.plan.find((p) => p.date === plan.date && p.slot === plan.slot)
+    if (entry) entry.status = 'cooked'
+    return { recipe: clone(recipe), kitchen: clone(mockKitchen(store)) }
+  }
+  invalidate(KEY.kitchen, KEY.bootstrap, KEY.recipe(recipeId))
+  return post<{ recipe: RecipeFull; kitchen: Kitchen }>({ action: 'recordCooked', recipeId, ...plan })
 }

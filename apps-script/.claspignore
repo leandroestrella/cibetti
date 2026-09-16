@@ -8,3 +8,6 @@
 !seed.js
 !setup.js
 !sheets.js
+!auth.js
+!history.js
+!writes.js

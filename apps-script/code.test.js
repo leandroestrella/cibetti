@@ -35,6 +35,13 @@ class FakeRange {
   setNumberFormat(f) { this.sheet.formats.push({ col: this.col, format: f }); return this }
   setDataValidation(rule) { this.sheet.validations.push({ col: this.col, rule }); return this }
   setFontWeight() { return this }
+  clearContent() {
+    for (let r = 0; r < this.rows; r++) {
+      const line = this.sheet.grid[this.row - 1 + r]
+      if (line) for (let c = 0; c < this.cols; c++) line[this.col - 1 + c] = ''
+    }
+    return this
+  }
 }
 
 class FakeSheet {
@@ -56,6 +63,7 @@ class FakeSheet {
   getMaxRows() { return this.maxRows }
   getMaxColumns() { return this.maxCols }
   insertColumnsAfter(_after, n) { this.maxCols += n }
+  insertRowsAfter(_after, n) { this.maxRows += n }
   getRange(row, col, rows = 1, cols = 1) {
     assert.ok(col + cols - 1 <= this.maxCols, `${this.name}: range past column ${this.maxCols}`)
     return new FakeRange(this, row, col, rows, cols)
@@ -82,9 +90,25 @@ function fakeApp() {
     }
     return b
   }
+  ss.getSpreadsheetTimeZone = () => 'Europe/Rome'
   const outputs = []
+  const lock = { held: 0, waits: 0 }
+  const fetched = []
   const globals = {
     SpreadsheetApp: { getActive: () => ss, newDataValidation: builder, flush: () => {} },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'OAUTH_CLIENT_ID' ? 'client-1' : null) }) },
+    LockService: {
+      getScriptLock: () => ({ waitLock: () => { lock.waits += 1; lock.held += 1 }, releaseLock: () => { lock.held -= 1 } }),
+    },
+    Utilities: { formatDate: (d) => d.toISOString().slice(0, 10) },
+    UrlFetchApp: {
+      fetch: (url) => {
+        fetched.push(url)
+        const ok = url.endsWith('id_token=good')
+        const body = { aud: 'client-1', email: 'me@example.com', email_verified: 'true', exp: String(Math.floor(Date.now() / 1000) + 600) }
+        return { getResponseCode: () => (ok ? 200 : 400), getContentText: () => JSON.stringify(ok ? body : { error: 'invalid_token' }) }
+      },
+    },
     ContentService: {
       MimeType: { JSON: 'application/json' },
       createTextOutput: (text) => {
@@ -94,7 +118,7 @@ function fakeApp() {
       },
     },
   }
-  return { sheets, globals, outputs }
+  return { sheets, globals, outputs, lock, fetched }
 }
 
 const headerOf = (sheet) => sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
@@ -195,4 +219,34 @@ test('doGet on a sheet that was never set up still answers', () => {
   const gas = loadGas(app.globals)
   const boot = JSON.parse(gas.doGet({ parameter: { action: 'bootstrap' } }).text)
   assert.deepEqual(boot.recipes, [])
+})
+
+test('doPost verifies the token with tokeninfo, writes under the lock and logs History', () => {
+  const app = fakeApp()
+  const gas = loadGas(app.globals)
+  gas.setupSheets()
+  app.sheets.get('Users').grid.push(['me@example.com', 'Me', 'en'])
+  const post = (body) => JSON.parse(gas.doPost({ postData: { contents: JSON.stringify(body) } }).text)
+
+  assert.deepEqual(post({ action: 'me', idToken: 'bad' }), { ok: true, authorized: false, name: '', language: '', reason: 'invalid or expired token' })
+  assert.match(app.fetched[0], /^https:\/\/oauth2\.googleapis\.com\/tokeninfo\?id_token=bad$/)
+
+  const res = post({ action: 'savePantry', idToken: 'good', item: { ingredientId: 'salt', item: 'sale', qty: { amount: 1, unit: 'kg' } } })
+  assert.equal(res.ok, true)
+  assert.deepEqual(res.kitchen.pantry.map((p) => p.item), ['sale'])
+  assert.equal(app.lock.waits, 1)
+  assert.equal(app.lock.held, 0, 'lock released')
+  assert.equal(app.sheets.get('Pantry').getLastRow(), 2)
+  assert.equal(app.sheets.get('History').getLastRow(), 2)
+
+  // Deleting shrinks the tab: the stale row is cleared, not left behind.
+  post({ action: 'deletePantry', idToken: 'good', ingredientId: 'salt', item: 'sale' })
+  assert.equal(app.sheets.get('Pantry').getLastRow(), 1)
+  assert.equal(app.lock.held, 0)
+})
+
+test('doPost answers a body that is not JSON', () => {
+  const app = fakeApp()
+  const gas = loadGas(app.globals)
+  assert.deepEqual(JSON.parse(gas.doPost({ postData: { contents: '{nope' } }).text), { ok: false, error: 'request body is not JSON' })
 })

@@ -11,7 +11,9 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  addGroceryItems, checkGroceryItem, getBootstrap, getKitchen, getRecipe, resetMockStore,
+  addGroceryItems, archiveIngredient, archiveRecipe, checkGroceryItem, clearCheckedGrocery, deletePantryItem,
+  deletePlanEntry, fetchMe, getBootstrap, getKitchen, getRecipe, recordCooked, resetMockStore, saveIngredient,
+  savePantryItem, savePlanEntry, saveRecipe, toggleFavorite, uncheckGroceryItem,
 } from './client'
 import { buildIngredientIndex, conversionOf } from '@/lib/ingredients'
 import { checkOffToPantry, groceryFromPlan, groceryFromRecipe, matchRecipe } from '@/lib/matching'
@@ -172,5 +174,106 @@ describe('shopping for the planned week', () => {
 
     // Two meals want one onion each, one is on the shelf: buy exactly one.
     expect(drafts.find((d) => d.key === 'onion')?.qty).toEqual({ amount: 1, unit: 'pcs' })
+  })
+})
+
+// Every write the backend accepts has a mock twin, so the demo site keeps
+// working with no Google account. One case per action.
+describe('mock mode: every write', () => {
+  it('me grants the demo user and never exposes an email', async () => {
+    const me = await fetchMe()
+    expect(me.authorized).toBe(true)
+    expect(me).not.toHaveProperty('email')
+  })
+
+  it('savePantry keeps one row per item and deletePantry removes it', async () => {
+    let kitchen = await savePantryItem({
+      ingredientId: 'salt', item: 'sale grosso', qty: { amount: 1, unit: 'kg' }, location: 'pantry',
+      opened: '', bestBefore: '', lastBought: '', lowThreshold: null, needsReview: false, notes: '',
+    })
+    expect(kitchen.pantry.filter((p) => p.ingredientId === 'salt')).toHaveLength(1)
+    expect(kitchen.pantry.find((p) => p.ingredientId === 'salt')?.qty).toEqual({ amount: 1, unit: 'kg' })
+    kitchen = await deletePantryItem('salt', 'sale grosso')
+    expect(kitchen.pantry.some((p) => p.ingredientId === 'salt')).toBe(false)
+  })
+
+  it('uncheck puts a row back and clearChecked empties the basket', async () => {
+    let kitchen = await uncheckGroceryItem('G-20260822-0004')
+    expect(kitchen.grocery.find((g) => g.id === 'G-20260822-0004')?.checked).toBe(false)
+    kitchen = await clearCheckedGrocery()
+    expect(kitchen.grocery.some((g) => g.checked)).toBe(false)
+    expect(kitchen.grocery.some((g) => g.id === 'G-20260822-0004')).toBe(true)
+  })
+
+  it('saveIngredient mints a slug, adds aliases, and archiving hides it', async () => {
+    const created = await saveIngredient({
+      id: '', names: { en: 'Onion', it: 'cipolla dorata', es: '' }, aliases: [' dorata ', 'dorata'],
+      category: 'vegetables', aisle: '', defaultUnit: 'g', gramsPerPiece: null, gramsPerMl: null,
+      staple: false, notes: '', archived: false,
+    })
+    expect(created.id).toBe('onion-2')
+    expect(created.aisle).toBe('produce')
+    expect(created.aliases).toEqual(['dorata'])
+
+    const updated = await saveIngredient({ ...created, aliases: [...created.aliases, 'bionda'] })
+    expect(updated.aliases).toEqual(['dorata', 'bionda'])
+
+    await archiveIngredient(created.id)
+    expect((await getBootstrap()).ingredients.some((i) => i.id === created.id)).toBe(false)
+  })
+
+  it('saveRecipe mints an Artusi number, then edits replace lines and keep the cook count', async () => {
+    const saved = await saveRecipe({
+      id: '', title: 'Risotto alla milanese', course: 'primi', cuisine: 'italian', servings: 4,
+      prepMin: 10, cookMin: 20, restMin: null, totalMin: null, difficulty: 'medium', tags: [], language: 'it',
+      source: '', sourceUrl: '', imageUrl: '', summary: '', notes: '', ingredientIds: [], timesCooked: 0,
+      lastCooked: '', favorite: false, archived: false,
+      ingredients: [
+        { lineId: '', recipeId: '', sort: 9, ingredientId: 'rice-carnaroli', item: 'riso', qty: { amount: 320, unit: 'g' }, prepNote: '', optional: false, group: '' },
+        { lineId: '', recipeId: '', sort: 3, ingredientId: null, item: 'zafferano', qty: { amount: null, unit: 'pinch' }, prepNote: '', optional: false, group: '' },
+      ],
+      steps: [{ recipeId: '', step: 5, text: 'Tosta il riso.', minutes: 2, timer: false, group: '' }],
+    })
+    // The fixtures already hold PRI-…-001 to -004.
+    expect(saved.id).toBe('PRI-RIS-005')
+    expect(saved.totalMin).toBe(30)
+    expect(saved.ingredientIds).toEqual(['rice-carnaroli'])
+    expect(saved.ingredients.map((l) => l.lineId)).toEqual(['PRI-RIS-005#1', 'PRI-RIS-005#2'])
+    expect(saved.steps[0].step).toBe(1)
+
+    await recordCooked(saved.id)
+    const edited = await saveRecipe({ ...saved, timesCooked: 0, ingredients: saved.ingredients.slice(0, 1) })
+    expect(edited.ingredients).toHaveLength(1)
+    expect(edited.timesCooked).toBe(1)
+    expect((await getRecipe(saved.id))?.ingredients).toHaveLength(1)
+  })
+
+  it('toggleFavorite flips the star and archiveRecipe hides it but keeps the link', async () => {
+    expect((await toggleFavorite('PRI-CAR-001')).favorite).toBe(false)
+    expect((await toggleFavorite('PRI-CAR-001', true)).favorite).toBe(true)
+    await archiveRecipe('PRI-CAR-001')
+    expect((await getBootstrap()).recipes.some((r) => r.id === 'PRI-CAR-001')).toBe(false)
+    expect((await getRecipe('PRI-CAR-001'))?.archived).toBe(true)
+  })
+
+  it('savePlanEntry upserts by date and slot, deletePlanEntry removes it', async () => {
+    let kitchen = await savePlanEntry({
+      date: '2026-08-29', slot: 'lunch', recipeId: 'PRI-RIS-002', title: '', servings: 2, note: '', status: 'planned', addedBy: '',
+    })
+    const entry = kitchen.plan.find((p) => p.date === '2026-08-29')!
+    expect(entry.title).toBe((await getRecipe('PRI-RIS-002'))?.title)
+    kitchen = await savePlanEntry({ ...entry, recipeId: null, title: 'pizza out' })
+    expect(kitchen.plan.filter((p) => p.date === '2026-08-29')).toHaveLength(1)
+    kitchen = await deletePlanEntry('2026-08-29', 'lunch')
+    expect(kitchen.plan.some((p) => p.date === '2026-08-29')).toBe(false)
+  })
+
+  it('recordCooked counts the cook and marks the planned meal, leaving the pantry alone', async () => {
+    const pantryBefore = (await getKitchen()).pantry
+    const { recipe, kitchen } = await recordCooked('PRI-CAR-001', { date: '2026-08-28', slot: 'dinner' })
+    expect(recipe.timesCooked).toBe(1)
+    expect(recipe.lastCooked).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(kitchen.plan.find((p) => p.date === '2026-08-28')?.status).toBe('cooked')
+    expect(kitchen.pantry).toEqual(pantryBefore)
   })
 })

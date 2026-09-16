@@ -140,6 +140,23 @@ describe('writes', () => {
     expect((init.headers as Record<string, string>)['Content-Type']).toMatch(/^text\/plain/)
   })
 
+  it('invalidates the collection and that recipe after saving it', async () => {
+    const { getBootstrap, getRecipe, toggleFavorite, clearReadCache } = await loadClient()
+    clearReadCache()
+    payload = { ok: true, recipes: [], ingredients: [], lists: {} }
+    await getBootstrap()
+    payload = { ok: true, recipe: { id: 'R1' } }
+    await getRecipe('R1')
+    expect(calls).toBe(2)
+    await toggleFavorite('R1')
+    const [, init] = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[2]
+    expect(JSON.parse(init.body as string)).toEqual({ action: 'toggleFavorite', id: 'R1' })
+    await getRecipe('R1')
+    payload = { ok: true, recipes: [], ingredients: [], lists: {} }
+    await getBootstrap()
+    expect(calls).toBe(5) // the write, then both reads fresh
+  })
+
   it('invalidates the kitchen read after changing it', async () => {
     const { getKitchen, clearCheckedGrocery, clearReadCache } = await loadClient()
     clearReadCache()

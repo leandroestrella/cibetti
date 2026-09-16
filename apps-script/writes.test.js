@@ -1,0 +1,409 @@
+/**
+ * Tests for the gated API in writes.js (run with `npm test`), against an
+ * in-memory sheet seeded like a real one, with a signed-in user on the Users
+ * tab and a fake tokeninfo.
+ */
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { loadGas } = require('./gas-context.js')
+const { buildExampleTabs } = require('./record-fixtures.js')
+
+const gas = loadGas()
+const plain = (v) => JSON.parse(JSON.stringify(v))
+
+const CLIENT = 'client-123.apps.googleusercontent.com'
+const NOW = new Date('2026-09-16T10:00:00.000Z')
+const GOOD = 'good-token'
+
+/** A fresh sheet plus deps that record writes and lock use. */
+function world({ tokens } = {}) {
+  const { tabs, ids } = buildExampleTabs(gas)
+  const header = (tab) => plain(gas.headersFor(tab))
+  const row = (tab, cells) => plain(gas.cellsToRow(cells, gas.headersFor(tab)))
+  tabs.Users = [header('Users'), row('Users', { Email: 'leandro@example.com', Name: 'Leandro', Language: 'it' })]
+  tabs.Pantry = [header('Pantry'),
+    row('Pantry', gas.pantryItemToCells({ ingredientId: 'guanciale', item: 'guanciale', qty: { amount: 2, unit: 'pcs' }, location: 'fridge' })),
+    row('Pantry', gas.pantryItemToCells({ ingredientId: 'pasta', item: 'pasta', qty: { amount: 1000, unit: 'g' }, location: 'pantry' })),
+  ]
+  tabs.Grocery = [header('Grocery'),
+    row('Grocery', gas.groceryItemToCells({ id: 'G-20260916-0001', ingredientId: 'onion', item: 'cipolle', qty: { amount: 2, unit: 'pcs' }, category: 'vegetables', source: 'manual', added: '2026-09-16T08:00:00Z', addedBy: 'Leandro' }, {})),
+    row('Grocery', gas.groceryItemToCells({ id: 'G-20260916-0002', ingredientId: 'milk', item: 'latte', qty: { amount: 1, unit: 'l' }, category: 'dairy', checked: true, checkedAt: '2026-09-16T09:00:00Z', boughtQty: { amount: 2, unit: 'l' } }, {})),
+  ]
+  tabs.MealPlan = [header('MealPlan'),
+    row('MealPlan', gas.mealPlanEntryToCells({ date: '2026-09-17', slot: 'dinner', recipeId: ids.pomodoro, title: 'pasta al pomodoro', status: 'planned', addedBy: 'Leandro' })),
+  ]
+  // A grocery id that was used and later cleared: must never be minted again.
+  tabs.History = [header('History'),
+    row('History', gas.historyEntryToCells({ timestamp: '2026-09-16T09:30:00Z', actor: 'Leandro', action: 'delete', entity: 'grocery', entityId: 'G-20260916-0003', label: 'pane', changes: 'item: pane' })),
+  ]
+
+  const writes = []
+  let locks = 0
+  const validTokens = tokens || {
+    [GOOD]: { aud: CLIENT, email: 'leandro@example.com', email_verified: 'true', exp: String(NOW.getTime() / 1000 + 600) },
+  }
+  const deps = {
+    readTab: (name) => tabs[name] || [],
+    writeTab: (name, values) => { writes.push(name); tabs[name] = plain(values) },
+    verifyToken: (t) => validTokens[t] || null,
+    clientId: CLIENT,
+    now: NOW,
+    today: '2026-09-16',
+    withLock: (fn) => { locks += 1; return fn() },
+  }
+  const post = (body) => plain(gas.handlePost({ idToken: GOOD, ...body }, deps))
+  const read = (tab, mapRow) => plain(gas.mapRows(tabs[tab], mapRow))
+  const history = () => read('History', gas.mapRowToHistoryEntry).slice(1)
+  return { tabs, ids, deps, post, read, history, writes, locks: () => locks }
+}
+
+const q = (amount, unit) => ({ amount, unit })
+
+// ---------------------------------------------------------------------------
+// Sign-in gating
+// ---------------------------------------------------------------------------
+
+const GATED = ['kitchen', ...['savePantry', 'deletePantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
+  'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'savePlanEntry',
+  'deletePlanEntry', 'recordCooked']]
+
+test('every gated action refuses a missing, invalid, expired, foreign, unverified or unlisted token', () => {
+  const exp = String(NOW.getTime() / 1000 + 600)
+  const tokens = {
+    expired: { aud: CLIENT, email: 'leandro@example.com', email_verified: 'true', exp: String(NOW.getTime() / 1000 - 1) },
+    foreign: { aud: 'other-app', email: 'leandro@example.com', email_verified: 'true', exp },
+    unverified: { aud: CLIENT, email: 'leandro@example.com', email_verified: 'false', exp },
+    stranger: { aud: CLIENT, email: 'stranger@example.com', email_verified: 'true', exp },
+  }
+  const cases = [
+    [undefined, 'sign-in required'],
+    ['garbage', 'invalid or expired token'],
+    ['expired', 'token expired'],
+    ['foreign', 'token audience mismatch'],
+    ['unverified', 'email not verified'],
+    ['stranger', 'not on the allowlist'],
+  ]
+  for (const action of GATED) {
+    for (const [token, reason] of cases) {
+      const w = world({ tokens })
+      const res = plain(gas.handlePost({ action, idToken: token }, w.deps))
+      assert.deepEqual(res, { ok: false, error: `not authorized: ${reason}` }, `${action} with ${token}`)
+      assert.deepEqual(w.writes, [], `${action} wrote with ${token}`)
+      assert.equal(w.locks(), 0)
+    }
+  }
+})
+
+test('without OAUTH_CLIENT_ID the server refuses everyone', () => {
+  const w = world()
+  w.deps.clientId = ''
+  assert.deepEqual(w.post({ action: 'kitchen' }), { ok: false, error: 'not authorized: server missing OAUTH_CLIENT_ID' })
+})
+
+test('me reports status without the email, and never fails', () => {
+  const w = world()
+  assert.deepEqual(w.post({ action: 'me' }), { ok: true, authorized: true, name: 'Leandro', language: 'it', reason: '' })
+  const anon = plain(gas.handlePost({ action: 'me' }, w.deps))
+  assert.deepEqual(anon, { ok: true, authorized: false, name: '', language: '', reason: 'sign-in required' })
+  assert.ok(!JSON.stringify(w.post({ action: 'me' })).includes('@'))
+})
+
+test('unknown actions are refused before any token check', () => {
+  const w = world()
+  assert.deepEqual(plain(gas.handlePost({ action: 'dropTables' }, w.deps)), { ok: false, error: 'unknown action: dropTables' })
+})
+
+test('kitchen returns pantry, grocery and plan for a signed-in user, without locking', () => {
+  const w = world()
+  const res = w.post({ action: 'kitchen' })
+  assert.equal(res.ok, true)
+  assert.equal(res.kitchen.pantry.length, 2)
+  assert.equal(res.kitchen.grocery[0].aisle, 'produce')
+  assert.equal(res.kitchen.plan[0].slot, 'dinner')
+  assert.equal(w.locks(), 0)
+})
+
+// ---------------------------------------------------------------------------
+// Writes are locked, validated and all-or-nothing
+// ---------------------------------------------------------------------------
+
+test('a write takes the lock and logs History', () => {
+  const w = world()
+  const res = w.post({ action: 'savePantry', item: { ingredientId: 'salt', item: 'sale', qty: q(1, 'kg') } })
+  assert.equal(res.ok, true)
+  assert.equal(w.locks(), 1)
+  assert.deepEqual(w.writes, ['Pantry', 'History'])
+  const [entry] = w.history()
+  assert.equal(entry.actor, 'Leandro')
+  assert.equal(entry.action, 'create')
+  assert.equal(entry.entityId, 'salt')
+})
+
+test('a rejected write changes nothing at all', () => {
+  const w = world()
+  const before = JSON.stringify(w.tabs)
+  const bad = [
+    { action: 'savePantry', item: { ingredientId: 'salt', item: 'sale', qty: q(NaN, 'g') } },
+    { action: 'savePantry', item: { ingredientId: 'unobtainium', item: 'x', qty: q(1, 'g') } },
+    { action: 'savePantry', item: { ingredientId: 'salt', item: 'sale', qty: q(1, 'handfuls') } },
+    { action: 'addGrocery', lines: [{ ingredientId: 'salt', item: 'sale', qty: q(1, 'kg') }, { ingredientId: null, item: '', qty: q(1, 'g') }] },
+    { action: 'checkGrocery', id: 'G-19990101-0001', bought: q(1, 'l') },
+    { action: 'saveRecipe', recipe: { title: 'no servings', servings: 0, ingredients: [], steps: [] } },
+    { action: 'saveIngredient', ingredient: { names: { en: 'mystery' }, gramsPerPiece: 0 } },
+    { action: 'savePlanEntry', entry: { date: '17/09/2026', slot: 'dinner', title: 'pizza' } },
+    { action: 'deletePlanEntry', date: '2030-01-01', slot: 'lunch' },
+  ]
+  for (const body of bad) {
+    const res = w.post(body)
+    assert.equal(res.ok, false, JSON.stringify(body))
+  }
+  assert.deepEqual(w.writes, [])
+  assert.equal(JSON.stringify(w.tabs), before)
+})
+
+// ---------------------------------------------------------------------------
+// Pantry
+// ---------------------------------------------------------------------------
+
+test('savePantry keeps one row per ingredient, clamps and rounds', () => {
+  const w = world()
+  w.post({ action: 'savePantry', item: { ingredientId: 'pasta', item: 'spaghetti', qty: q(799.99999999, 'g'), location: 'pantry' } })
+  const pasta = w.read('Pantry', gas.mapRowToPantryItem).filter((p) => p.ingredientId === 'pasta')
+  assert.equal(pasta.length, 1)
+  assert.deepEqual(pasta[0].qty, q(800, 'g'))
+  const [entry] = w.history()
+  assert.equal(entry.action, 'update')
+  assert.equal(entry.changes, 'item: pasta → spaghetti; qty: 1000 g → 800 g')
+
+  w.post({ action: 'savePantry', item: { ingredientId: 'pasta', item: 'pasta', qty: q(-5, 'g') } })
+  assert.deepEqual(w.read('Pantry', gas.mapRowToPantryItem).find((p) => p.ingredientId === 'pasta').qty, q(0, 'g'))
+})
+
+test('savePantry keys ad-hoc rows by normalized name', () => {
+  const w = world()
+  w.post({ action: 'savePantry', item: { ingredientId: null, item: 'Nduja', qty: q(100, 'g') } })
+  w.post({ action: 'savePantry', item: { ingredientId: null, item: 'nduja ', qty: q(50, 'g') } })
+  const nduja = w.read('Pantry', gas.mapRowToPantryItem).filter((p) => p.ingredientId === null)
+  assert.equal(nduja.length, 1)
+  assert.deepEqual(nduja[0].qty, q(50, 'g'))
+})
+
+test('overwriting a pantry row held in other units is logged as an overwrite', () => {
+  const w = world()
+  w.post({ action: 'savePantry', item: { ingredientId: 'guanciale', item: 'guanciale', qty: q(150, 'g'), location: 'fridge' } })
+  const [entry] = w.history()
+  assert.equal(entry.action, 'overwrite')
+  assert.equal(entry.changes, 'units could not be reconciled, old row replaced; qty: 2 pcs → 150 g')
+})
+
+test('deletePantry removes the row and logs what it was', () => {
+  const w = world()
+  const res = w.post({ action: 'deletePantry', ingredientId: 'guanciale', item: 'guanciale' })
+  assert.equal(res.kitchen.pantry.some((p) => p.ingredientId === 'guanciale'), false)
+  const [entry] = w.history()
+  assert.equal(entry.action, 'delete')
+  assert.match(entry.changes, /qty: 2 pcs/)
+})
+
+// ---------------------------------------------------------------------------
+// Grocery
+// ---------------------------------------------------------------------------
+
+test('addGrocery merges into an open row in the same unit, and mints fresh ids otherwise', () => {
+  const w = world()
+  const res = w.post({
+    action: 'addGrocery',
+    lines: [
+      { ingredientId: 'onion', item: 'cipolla', qty: q(1, 'pcs'), source: 'recipe', sourceId: w.ids.pomodoro },
+      { ingredientId: 'milk', item: 'latte', qty: q(1, 'l'), source: 'manual', sourceId: '' },
+      { ingredientId: null, item: 'nduja', qty: q(150, 'g'), source: 'bogus', sourceId: '', notes: 'if they have it' },
+    ],
+  })
+  assert.equal(res.ok, true)
+  assert.deepEqual(res.items.map((i) => i.id), ['G-20260916-0001', 'G-20260916-0004', 'G-20260916-0005'])
+  assert.deepEqual(res.items[0].qty, q(3, 'pcs'))
+  // The checked milk row is not merged into; 0003 was used and cleared, so it is skipped.
+  assert.equal(res.items[1].category, 'dairy')
+  assert.equal(res.items[1].aisle, 'dairy')
+  assert.equal(res.items[1].addedBy, 'Leandro')
+  assert.equal(res.items[2].source, 'manual')
+  assert.deepEqual(w.history().map((e) => e.action), ['update', 'create', 'create'])
+})
+
+test('checkGrocery records the bought amount and banks it in the pantry', () => {
+  const w = world()
+  const res = w.post({
+    action: 'checkGrocery', id: 'G-20260916-0001', bought: q(3, 'pcs'),
+    pantry: { ingredientId: 'onion', item: 'cipolle', qty: q(3, 'pcs'), lastBought: '2026-09-16' },
+  })
+  const row = res.kitchen.grocery.find((g) => g.id === 'G-20260916-0001')
+  assert.equal(row.checked, true)
+  assert.equal(row.checkedAt, NOW.toISOString())
+  assert.deepEqual(row.boughtQty, q(3, 'pcs'))
+  const onion = res.kitchen.pantry.find((p) => p.ingredientId === 'onion')
+  assert.deepEqual(onion.qty, q(3, 'pcs'))
+  assert.equal(onion.lastBought, '2026-09-16')
+  assert.deepEqual(w.history().map((e) => `${e.entity}:${e.action}`), ['grocery:check', 'pantry:create'])
+})
+
+test('uncheckGrocery puts it back and leaves the pantry alone', () => {
+  const w = world()
+  const res = w.post({ action: 'uncheckGrocery', id: 'G-20260916-0002' })
+  const milk = res.kitchen.grocery.find((g) => g.id === 'G-20260916-0002')
+  assert.equal(milk.checked, false)
+  assert.equal(milk.boughtQty, null)
+  assert.deepEqual(w.writes, ['Grocery', 'History'])
+})
+
+test('clearChecked removes checked rows and logs each one', () => {
+  const w = world()
+  const res = w.post({ action: 'clearChecked' })
+  assert.deepEqual(res.kitchen.grocery.map((g) => g.id), ['G-20260916-0001'])
+  const [entry] = w.history()
+  assert.equal(entry.action, 'delete')
+  assert.equal(entry.entityId, 'G-20260916-0002')
+})
+
+// ---------------------------------------------------------------------------
+// Ingredients
+// ---------------------------------------------------------------------------
+
+test('saveIngredient mints a slug for a new ingredient and derives its aisle', () => {
+  const w = world()
+  const res = w.post({
+    action: 'saveIngredient',
+    ingredient: { id: '', names: { en: 'Onion', it: 'cipolla dorata', es: '' }, aliases: ['dorata', 'dorata', ''], category: 'vegetables', defaultUnit: 'g', gramsPerPiece: '' },
+  })
+  assert.equal(res.ingredient.id, 'onion-2')
+  assert.equal(res.ingredient.aisle, 'produce')
+  assert.deepEqual(res.ingredient.aliases, ['dorata'])
+  assert.equal(res.ingredient.gramsPerPiece, null)
+  assert.equal(w.history()[0].action, 'create')
+})
+
+test('saveIngredient updates an existing ingredient, e.g. adding an alias', () => {
+  const w = world()
+  const onion = plain(gas.readBootstrap(w.deps.readTab).ingredients.find((i) => i.id === 'onion'))
+  const res = w.post({ action: 'saveIngredient', ingredient: { ...onion, aliases: [...onion.aliases, 'cipollotto rosso'] } })
+  assert.ok(res.ingredient.aliases.includes('cipollotto rosso'))
+  const [entry] = w.history()
+  assert.equal(entry.action, 'update')
+  assert.match(entry.changes, /^aliases: .* → .*cipollotto rosso$/)
+  assert.equal(w.post({ action: 'saveIngredient', ingredient: { ...onion, id: 'nope' } }).ok, false)
+})
+
+test('archiveIngredient hides it from bootstrap and logs the archive', () => {
+  const w = world()
+  w.post({ action: 'archiveIngredient', id: 'onion' })
+  assert.equal(gas.readBootstrap(w.deps.readTab).ingredients.some((i) => i.id === 'onion'), false)
+  assert.equal(w.history()[0].action, 'archive')
+})
+
+// ---------------------------------------------------------------------------
+// Recipes
+// ---------------------------------------------------------------------------
+
+const newRecipe = (extra = {}) => ({
+  id: '', title: 'Risotto ai funghi', course: 'primi', cuisine: 'italian', servings: 4,
+  prepMin: 10, cookMin: 25, restMin: null, difficulty: 'medium', tags: ['comfort'], language: 'it',
+  source: '', sourceUrl: '', imageUrl: '', summary: 'un mestolo alla volta.', notes: '',
+  ingredients: [
+    { ingredientId: 'rice-carnaroli', item: 'riso carnaroli', qty: q(320, 'g'), prepNote: '', optional: false, group: '' },
+    { ingredientId: 'porcini', item: 'porcini', qty: q(300, 'g'), prepNote: 'a fette', optional: false, group: '' },
+    { ingredientId: null, item: 'un bicchiere di vino', qty: q(null, 'qb'), prepNote: '', optional: true, group: '' },
+  ],
+  steps: [{ text: 'Tosta il riso.', minutes: 2, timer: false, group: '' }, { text: 'Brodo, un mestolo alla volta.', minutes: 18, timer: true, group: '' }],
+  ...extra,
+})
+
+test('saveRecipe mints an Artusi number and stores card, lines and steps together', () => {
+  const w = world()
+  const res = w.post({ action: 'saveRecipe', recipe: newRecipe() })
+  assert.equal(res.ok, true)
+  assert.equal(res.recipe.id, 'PRI-RIS-002')
+  assert.equal(res.recipe.totalMin, 35)
+  assert.deepEqual(res.recipe.ingredientIds, ['rice-carnaroli', 'porcini'])
+  assert.deepEqual(res.recipe.ingredients.map((l) => l.lineId), ['PRI-RIS-002#1', 'PRI-RIS-002#2', 'PRI-RIS-002#3'])
+  assert.deepEqual(res.recipe.steps.map((s) => s.step), [1, 2])
+  assert.deepEqual(plain(gas.readRecipe(w.deps.readTab, 'PRI-RIS-002')), res.recipe)
+  const [entry] = w.history()
+  assert.equal(entry.action, 'create')
+  assert.match(entry.changes, /ingredients: 320 g riso carnaroli, 300 g porcini, qb un bicchiere di vino/)
+})
+
+test('saveRecipe on an existing id replaces its lines and steps, keeps cook counts and favorite', () => {
+  const w = world()
+  const created = w.post({ action: 'saveRecipe', recipe: newRecipe() }).recipe
+  w.post({ action: 'toggleFavorite', id: created.id })
+  w.post({ action: 'recordCooked', recipeId: created.id })
+  const edited = { ...created, title: 'Risotto ai porcini', favorite: false, timesCooked: 99, ingredients: created.ingredients.slice(0, 2), steps: created.steps.slice(1) }
+  const res = w.post({ action: 'saveRecipe', recipe: edited })
+  assert.equal(res.recipe.id, created.id)
+  assert.equal(res.recipe.title, 'Risotto ai porcini')
+  assert.equal(res.recipe.ingredients.length, 2)
+  assert.deepEqual(res.recipe.steps.map((s) => [s.step, s.text]), [[1, 'Brodo, un mestolo alla volta.']])
+  assert.equal(res.recipe.favorite, true)
+  assert.equal(res.recipe.timesCooked, 1)
+  // Other recipes' rows are untouched.
+  assert.equal(plain(gas.readRecipe(w.deps.readTab, w.ids.pomodoro)).ingredients.length, 7)
+  const last = w.history().at(-1)
+  assert.equal(last.action, 'update')
+  assert.match(last.changes, /title: Risotto ai funghi → Risotto ai porcini/)
+})
+
+test('saveRecipe refuses unknown ingredients, units and ids', () => {
+  const w = world()
+  assert.match(w.post({ action: 'saveRecipe', recipe: newRecipe({ ingredients: [{ ingredientId: 'dragon', item: 'drago', qty: q(1, 'pcs') }] }) }).error, /not in the catalog/)
+  assert.match(w.post({ action: 'saveRecipe', recipe: newRecipe({ ingredients: [{ ingredientId: null, item: 'x', qty: q(1, 'fistful') }] }) }).error, /unknown unit/)
+  assert.match(w.post({ action: 'saveRecipe', recipe: newRecipe({ id: 'PRI-NOP-999' }) }).error, /no recipe/)
+  assert.match(w.post({ action: 'saveRecipe', recipe: newRecipe({ steps: [{ text: ' ' }] }) }).error, /steps\[0\]\.text is required/)
+})
+
+test('archiveRecipe and toggleFavorite change only their flag', () => {
+  const w = world()
+  const fav = w.post({ action: 'toggleFavorite', id: w.ids.pomodoro })
+  assert.equal(fav.recipe.favorite, false)
+  assert.equal(w.post({ action: 'toggleFavorite', id: w.ids.pomodoro, favorite: true }).recipe.favorite, true)
+  const archived = w.post({ action: 'archiveRecipe', id: w.ids.pomodoro })
+  assert.equal(archived.recipe.archived, true)
+  assert.equal(gas.readBootstrap(w.deps.readTab).recipes.length, 0)
+  assert.deepEqual(w.history().map((e) => e.action), ['favorite', 'favorite', 'archive'])
+})
+
+// ---------------------------------------------------------------------------
+// Meal plan and cooking
+// ---------------------------------------------------------------------------
+
+test('savePlanEntry upserts by date and slot, filling the title from the recipe', () => {
+  const w = world()
+  let res = w.post({ action: 'savePlanEntry', entry: { date: '2026-09-18', slot: 'lunch', recipeId: w.ids.pomodoro, servings: 2 } })
+  const added = res.kitchen.plan.find((p) => p.date === '2026-09-18')
+  assert.equal(added.title, 'pasta al pomodoro')
+  assert.equal(added.addedBy, 'Leandro')
+  res = w.post({ action: 'savePlanEntry', entry: { date: '2026-09-18', slot: 'lunch', recipeId: null, title: 'leftovers' } })
+  assert.equal(res.kitchen.plan.filter((p) => p.date === '2026-09-18').length, 1)
+  assert.equal(res.kitchen.plan.find((p) => p.date === '2026-09-18').recipeId, null)
+  assert.match(w.post({ action: 'savePlanEntry', entry: { date: '2026-09-19', slot: 'lunch', recipeId: null, title: '' } }).error, /recipe or a title/)
+  assert.match(w.post({ action: 'savePlanEntry', entry: { date: '2026-09-19', slot: 'lunch', recipeId: 'PRI-NOP-001' } }).error, /no recipe/)
+  // Dates stay text in the sheet.
+  const h = gas.indexHeaders(w.tabs.MealPlan[0])
+  assert.ok(w.tabs.MealPlan.slice(1).every((r) => typeof r[h.Date] === 'string'))
+})
+
+test('deletePlanEntry removes one entry', () => {
+  const w = world()
+  const res = w.post({ action: 'deletePlanEntry', date: '2026-09-17', slot: 'dinner' })
+  assert.deepEqual(res.kitchen.plan, [])
+  assert.equal(w.history()[0].action, 'delete')
+})
+
+test('recordCooked counts a cook, dates it today and marks the plan entry', () => {
+  const w = world()
+  const res = w.post({ action: 'recordCooked', recipeId: w.ids.pomodoro, date: '2026-09-17', slot: 'dinner' })
+  assert.equal(res.recipe.timesCooked, 1)
+  assert.equal(res.recipe.lastCooked, '2026-09-16')
+  assert.equal(res.kitchen.plan[0].status, 'cooked')
+  assert.deepEqual(w.history().map((e) => `${e.entity}:${e.action}`), ['recipe:cooked', 'plan:cooked'])
+  // The pantry is not touched: deduction is a separate, opt-in savePantry.
+  assert.ok(!w.writes.includes('Pantry'))
+})
