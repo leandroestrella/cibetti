@@ -106,6 +106,14 @@
   },
   "auth": {
     "demo": "sample data",
-    "notConfigured": "sign-in not configured yet"
+    "notConfigured": "sign-in not configured yet",
+    "signIn": "sign in",
+    "signOut": "sign out",
+    "signingIn": "loading google…",
+    "notAuthorized": "not on the list",
+    "wallTitle": "this part of the kitchen is private",
+    "wallBody": "the pantry, the shopping list and the meal plan belong to one household. sign in to see yours.",
+    "wallNotAllowed": "you're signed in, but this google account isn't on cibetti's list. ask whoever runs this kitchen to add you, or sign out and try another account.",
+    "restoreFailed": "sign-in didn't work, try again"
   }
 }

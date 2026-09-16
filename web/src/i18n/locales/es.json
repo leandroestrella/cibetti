@@ -106,6 +106,14 @@
   },
   "auth": {
     "demo": "datos de ejemplo",
-    "notConfigured": "inicio de sesión aún no configurado"
+    "notConfigured": "inicio de sesión aún no configurado",
+    "signIn": "iniciar sesión",
+    "signOut": "cerrar sesión",
+    "signingIn": "cargando google…",
+    "notAuthorized": "no estás en la lista",
+    "wallTitle": "esta parte de la cocina es privada",
+    "wallBody": "la despensa, la lista de la compra y el menú de la semana son de una casa. inicia sesión para ver los tuyos.",
+    "wallNotAllowed": "iniciaste sesión, pero esta cuenta de google no está en la lista de cibetti. pídele a quien lleva esta cocina que te agregue, o cierra sesión y prueba con otra cuenta.",
+    "restoreFailed": "no se pudo iniciar sesión, inténtalo de nuevo"
   }
 }

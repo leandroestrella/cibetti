@@ -1,51 +1,213 @@
-import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { fetchMe } from '@/api/client'
-import { hasBackend } from '@/config'
-import type { Me } from '@/api/types'
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { clearReadCache, fetchMe, setIdTokenProvider } from '@/api/client'
+import { config, hasBackend } from '@/config'
+import i18n, { LANGUAGES } from '@/i18n'
+import { decodeJwt, forgetToken, readStoredToken, storeToken } from './token'
 
 /**
  * Who is using the app.
  *
- * Phase 1 only resolves `fetchMe()`, which in mock mode grants access so the
- * whole write half of the UI is reachable on a fresh clone with no Google
- * account. The Google Identity Services sign-in itself lands in Phase 3; this
- * shape is what it will fill in.
+ *  - **mock mode** (no backend URL): no Google at all; the demo user is
+ *    authorized so every write in the UI can be tried on the fixtures.
+ *  - **backend mode**: recipes are public, so a visitor starts `anonymous` and
+ *    browses freely. Google Identity Services is NOT loaded on page load —
+ *    loading the script contacts Google and `initialize()` sets its `g_state`
+ *    cookie, for visitors who never sign in. It loads only when someone clicks
+ *    "sign in" (`startSignIn`).
+ *  - a remembered token (see token.ts) is replayed to the backend on load
+ *    without touching Google; if the backend refuses it, the visitor silently
+ *    drops to signed-out.
+ *
+ * `status` is `signed-in` for anyone Google vouched for; `authorized` says
+ * whether the backend found them on the Users tab. Gated pages use both to pick
+ * between the kitchen, the sign-in prompt and the "not on the list" wall.
  */
 export type AuthStatus = 'loading' | 'anonymous' | 'signed-in'
 
 interface AuthValue {
   status: AuthStatus
-  me: Me | null
+  /** The name from the Users tab (or Google, before the backend answers). */
+  name: string
+  /** Google profile picture, when there is one. */
+  picture: string
   /** True when this user may read the kitchen and write anything at all. */
   authorized: boolean
   /** True when the app is running on fixtures rather than a real sheet. */
   demo: boolean
+  /** Whether Google sign-in can work here (a client id is configured). */
+  configured: boolean
+  googleReady: boolean
+  googleLoading: boolean
+  error: string | null
+  startSignIn: () => void
+  signOut: () => void
+  renderButton: (el: HTMLElement | null) => void
 }
 
 const AuthContext = createContext<AuthValue | null>(null)
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<AuthStatus>('loading')
-  const [me, setMe] = useState<Me | null>(null)
+const GSI_SRC = 'https://accounts.google.com/gsi/client'
 
+/**
+ * `loading` must never outlive a real request: above the client's own 45 s
+ * fetch timeout, so a slow but legitimate restore is not cut short.
+ */
+const LOADING_BACKSTOP_MS = 50_000
+
+/** Loads the Google Identity Services script once. */
+function loadGsi(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (window.google?.accounts?.id) return resolve()
+    const fail = () => reject(new Error('failed to load Google sign-in'))
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${GSI_SRC}"]`)
+    if (existing) {
+      existing.addEventListener('load', () => resolve())
+      existing.addEventListener('error', fail)
+      return
+    }
+    const script = document.createElement('script')
+    script.src = GSI_SRC
+    script.async = true
+    script.onload = () => resolve()
+    script.onerror = fail
+    document.head.appendChild(script)
+  })
+}
+
+/** Follow the language saved on the Users tab, unless a `?lng=` link asked for one. */
+function applyServerLanguage(language: string): void {
+  if (!language || new URLSearchParams(window.location.search).has('lng')) return
+  if (!LANGUAGES.some((l) => l.code === language)) return
+  if (language !== i18n.resolvedLanguage) void i18n.changeLanguage(language)
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const configured = hasBackend && config.googleClientId.length > 0
+  const tokenRef = useRef<string | null>(null)
+  const gsiStartedRef = useRef(false)
+
+  // Read once: a remembered token to replay, or none.
+  const [storedToken] = useState(() => (configured ? readStoredToken() : null))
+  const [status, setStatus] = useState<AuthStatus>(() => {
+    if (!hasBackend) return 'loading'
+    return storedToken ? 'loading' : 'anonymous'
+  })
+  const [name, setName] = useState('')
+  const [picture, setPicture] = useState('')
+  const [authorized, setAuthorized] = useState(false)
+  const [googleReady, setGoogleReady] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Every gated request carries the current token.
   useEffect(() => {
+    setIdTokenProvider(() => tokenRef.current)
+  }, [])
+
+  const dropToAnonymous = useCallback(() => {
+    tokenRef.current = null
+    forgetToken()
+    clearReadCache()
+    setName('')
+    setPicture('')
+    setAuthorized(false)
+    setStatus('anonymous')
+  }, [])
+
+  /** `restored` marks a token replayed from storage: its failure is silent. */
+  const handleCredential = useCallback(async (credential: string, restored: boolean) => {
+    tokenRef.current = credential
+    try {
+      const claims = decodeJwt(credential)
+      setName(String(claims.given_name ?? claims.name ?? ''))
+      setPicture(String(claims.picture ?? ''))
+      const me = await fetchMe()
+      if (restored && !me.authorized) {
+        dropToAnonymous()
+        return
+      }
+      if (me.authorized) {
+        storeToken(credential)
+        if (me.name) setName(me.name)
+        applyServerLanguage(me.language)
+      } else {
+        forgetToken()
+      }
+      setAuthorized(me.authorized)
+      setError(null)
+      setStatus('signed-in')
+    } catch (err) {
+      dropToAnonymous()
+      if (!restored) setError(String(err))
+    }
+  }, [dropToAnonymous])
+
+  // Mock mode: no Google, the demo user may do everything.
+  useEffect(() => {
+    if (hasBackend) return
     let cancelled = false
-    void fetchMe()
-      .then((result) => {
-        if (cancelled) return
-        setMe(result)
-        setStatus(result.authorized ? 'signed-in' : 'anonymous')
-      })
-      .catch(() => {
-        if (!cancelled) setStatus('anonymous')
-      })
+    void fetchMe().then((me) => {
+      if (cancelled) return
+      setName(me.name)
+      setAuthorized(me.authorized)
+      setStatus('signed-in')
+    })
     return () => { cancelled = true }
   }, [])
 
-  const value = useMemo<AuthValue>(
-    () => ({ status, me, authorized: me?.authorized ?? false, demo: !hasBackend }),
-    [status, me],
-  )
+  // Backend mode: replay a remembered token. Both dependencies are stable, so
+  // this runs once; later credentials arrive through Google's callback.
+  useEffect(() => {
+    if (storedToken) void handleCredential(storedToken, true)
+  }, [storedToken, handleCredential])
+
+  // Backstop: whatever goes wrong, `loading` cannot hang the app.
+  useEffect(() => {
+    if (status !== 'loading' || !hasBackend) return
+    const id = setTimeout(dropToAnonymous, LOADING_BACKSTOP_MS)
+    return () => clearTimeout(id)
+  }, [status, dropToAnonymous])
+
+  const startSignIn = useCallback(() => {
+    if (!configured || gsiStartedRef.current) return
+    gsiStartedRef.current = true
+    setGoogleLoading(true)
+    setError(null)
+    loadGsi()
+      .then(() => {
+        if (!window.google) throw new Error('failed to load Google sign-in')
+        window.google.accounts.id.initialize({
+          client_id: config.googleClientId,
+          callback: (resp) => void handleCredential(resp.credential, false),
+          auto_select: false,
+          cancel_on_tap_outside: true,
+        })
+        setGoogleReady(true)
+      })
+      .catch((err: unknown) => {
+        gsiStartedRef.current = false
+        setError(String(err))
+      })
+      .finally(() => setGoogleLoading(false))
+  }, [configured, handleCredential])
+
+  const signOut = useCallback(() => {
+    window.google?.accounts.id.disableAutoSelect()
+    setError(null)
+    dropToAnonymous()
+  }, [dropToAnonymous])
+
+  const renderButton = useCallback((el: HTMLElement | null) => {
+    if (el && window.google) {
+      el.innerHTML = ''
+      window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'medium', shape: 'pill' })
+    }
+  }, [])
+
+  const value = useMemo<AuthValue>(() => ({
+    status, name, picture, authorized, demo: !hasBackend, configured,
+    googleReady, googleLoading, error, startSignIn, signOut, renderButton,
+  }), [status, name, picture, authorized, configured, googleReady, googleLoading, error, startSignIn, signOut, renderButton])
 
   return <AuthContext value={value}>{children}</AuthContext>
 }
