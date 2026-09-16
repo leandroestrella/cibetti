@@ -10,6 +10,7 @@ import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
 import { SignInWall } from '@/components/SignInWall'
+import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -178,10 +179,11 @@ export function GroceryPage() {
                       />
                       <span className={row.checked ? 'flex-1 text-muted-foreground line-through' : 'flex-1'}>
                         {nameOf(row.ingredientId, row.item)}
-                        {(source || row.notes || siblings.length > 0) && (
+                        {(source || row.notes || siblings.length > 0 || !row.ingredientId) && (
                           <span className="block text-xs text-muted-foreground no-underline">
                             {source && <span>{t('grocery.from', { name: source })}</span>}
                             {row.notes && <span className="ml-2">{row.notes}</span>}
+                            {!row.ingredientId && !row.checked && <span className="ml-2"><ThisIsButton word={row.item} /></span>}
                             {siblings.length > 0 && (
                               <span className="ml-2 text-amber-700 dark:text-amber-400">
                                 {t('grocery.alsoListed')}{' '}

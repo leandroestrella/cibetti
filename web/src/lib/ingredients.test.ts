@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest'
 import {
   buildIngredientIndex,
   conversionOf,
+  ingredientMatchesQuery,
   ingredientName,
   isStaple,
   itemKey,
+  nameConflicts,
+  needsDataIds,
   normalizeName,
   resolveIngredient,
+  withAlias,
 } from './ingredients'
+import { MOCK_INGREDIENTS } from '@/api/mock'
 import type { Ingredient } from '@/api/types'
 
 const make = (over: Partial<Ingredient>): Ingredient => ({
@@ -112,5 +117,59 @@ describe('ingredientName', () => {
   it('falls back rather than rendering a blank', () => {
     const partial = make({ id: 'nduja', names: { en: '', it: 'nduja', es: '' } })
     expect(ingredientName(partial, 'es')).toBe('nduja')
+  })
+})
+
+describe('a word two ingredients both claim', () => {
+  const catalog: Ingredient[] = [
+    { ...MOCK_INGREDIENTS.find((i) => i.id === 'pepper')!, aliases: ['pepe', 'pimienta', 'peperone'] },
+    { ...MOCK_INGREDIENTS.find((i) => i.id === 'onion')!, aliases: ['peperone'] },
+  ]
+  const index = buildIngredientIndex(catalog)
+
+  it('is refused and surfaced with every candidate, never settled by catalog order', () => {
+    expect(resolveIngredient('peperone', index)).toEqual({ id: null, confidence: 'ambiguous', candidates: ['pepper', 'onion'] })
+    expect(resolveIngredient('peperoni', index).id).toBeNull()
+  })
+
+  it('leaves the unambiguous words alone', () => {
+    expect(resolveIngredient('pepe', index).id).toBe('pepper')
+    expect(resolveIngredient('cipolla', index).id).toBe('onion')
+  })
+
+  it('is reported by nameConflicts for both owners', () => {
+    expect(nameConflicts(catalog[0], index)).toEqual([{ word: 'peperone', otherId: 'onion' }])
+    expect(nameConflicts(catalog[1], index)).toEqual([{ word: 'peperone', otherId: 'pepper' }])
+  })
+})
+
+describe('the linker and the catalog editor', () => {
+  const carrot = MOCK_INGREDIENTS.find((i) => i.id === 'carrot')!
+
+  it('withAlias learns a new word once, and nothing when it is already known', () => {
+    expect(withAlias({ ...carrot, aliases: [] }, ' carotina ')?.aliases).toEqual(['carotina'])
+    expect(withAlias(carrot, 'Zanahoria')).toBeNull()
+    expect(withAlias(carrot, 'carrot')).toBeNull()
+    expect(withAlias(carrot, '  ')).toBeNull()
+  })
+
+  it('nameConflicts warns before a new ingredient steals a word', () => {
+    const index = buildIngredientIndex(MOCK_INGREDIENTS)
+    const draft: Ingredient = { ...carrot, id: '', names: { en: 'baby carrots', it: 'carote', es: '' }, aliases: [] }
+    expect(nameConflicts(draft, index)).toEqual([])
+    expect(nameConflicts({ ...draft, aliases: ['zanahoria'] }, index)).toEqual([{ word: 'zanahoria', otherId: 'carrot' }])
+  })
+
+  it('needsDataIds lists used ingredients with no conversion at all', () => {
+    const ids = needsDataIds(MOCK_INGREDIENTS, ['guanciale', 'onion', null, 'guanciale', 'cavolo-nero', 'salt'])
+    expect([...ids].sort()).toEqual(['cavolo-nero', 'guanciale'])
+  })
+
+  it('ingredientMatchesQuery searches every language and alias, ignoring accents', () => {
+    const coffee = MOCK_INGREDIENTS.find((i) => i.id === 'coffee')!
+    expect(ingredientMatchesQuery(coffee, 'CAFE')).toBe(true)
+    expect(ingredientMatchesQuery(carrot, 'zanah')).toBe(true)
+    expect(ingredientMatchesQuery(carrot, 'onion')).toBe(false)
+    expect(ingredientMatchesQuery(carrot, '')).toBe(true)
   })
 })

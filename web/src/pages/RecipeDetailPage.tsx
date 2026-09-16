@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
+import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { Button } from '@/components/ui/button'
 import { LinePip, RecipePip } from '@/quantity/StatusPip'
 import { QuantityText } from '@/quantity/QuantityText'
@@ -235,6 +236,7 @@ function MissingPanel({
               <LinePip status={line.status} reason={line.reason} />
               <span>{line.name}</span>
               <span className="text-xs">— {t(reasonCopyKey(line.reason) || 'status.unknown')}</span>
+              {!line.ingredientId && <ThisIsButton word={line.name} />}
             </li>
           ))}
         </ul>
@@ -255,7 +257,10 @@ function ShortfallLine({ line }: { line: RecipeMatchLine }) {
   return (
     <li className="flex items-baseline gap-2">
       <LinePip status={line.status} reason={line.reason} />
-      <span className="flex-1">{line.name}</span>
+      <span className="flex-1">
+        {line.name}
+        {!line.ingredientId && <span className="ml-2"><ThisIsButton word={line.name} /></span>}
+      </span>
       <span className="tabular-nums text-muted-foreground">
         <QuantityText qty={line.short ?? line.need} />
       </span>

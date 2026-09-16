@@ -15,7 +15,7 @@ import {
   deletePlanEntry, fetchMe, getBootstrap, getKitchen, getRecipe, recordCooked, resetMockStore, saveIngredient,
   savePantryItem, savePlanEntry, saveRecipe, toggleFavorite, uncheckGroceryItem,
 } from './client'
-import { buildIngredientIndex, conversionOf } from '@/lib/ingredients'
+import { buildIngredientIndex, conversionOf, withAlias } from '@/lib/ingredients'
 import { checkOffToPantry, groceryFromPlan, groceryFromRecipe, matchRecipe } from '@/lib/matching'
 import { todayIso } from '@/lib/format'
 import type { GroceryItem } from './types'
@@ -329,5 +329,47 @@ describe('mock mode: every write', () => {
     expect(recipe.lastCooked).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(kitchen.plan.find((p) => p.date === '2026-08-28')?.status).toBe('cooked')
     expect(kitchen.pantry).toEqual(pantryBefore)
+  })
+})
+
+describe('teaching the catalog, through the client', () => {
+  it('"zanahoria" in a spanish recipe matches an english pantry row once it is taught', async () => {
+    const recipe = (await saveRecipe({
+      id: '', title: 'guiso', course: 'secondi', cuisine: 'spanish', servings: 2, prepMin: 10, cookMin: 30,
+      restMin: null, totalMin: null, difficulty: 'easy', tags: [], language: 'es', source: '', sourceUrl: '',
+      imageUrl: '', summary: '', notes: '', ingredientIds: [], timesCooked: 0, lastCooked: '', favorite: false,
+      archived: false, steps: [],
+      ingredients: [{ lineId: '', recipeId: '', sort: 1, ingredientId: null, item: 'zanahoriitas', qty: { amount: 2, unit: 'pcs' }, prepNote: '', optional: false, group: '' }],
+    }))
+    const kitchen = await getKitchen()
+
+    let boot = await getBootstrap()
+    const before = matchRecipe(recipe, kitchen.pantry, 2, buildIngredientIndex(boot.ingredients))
+    expect(before.lines[0].ingredientId).toBeNull()
+    expect(before.lines[0].status).toBe('missing')
+
+    const carrot = boot.ingredients.find((i) => i.id === 'carrot')!
+    await saveIngredient(withAlias(carrot, 'zanahoriitas')!)
+
+    boot = await getBootstrap()
+    const after = matchRecipe(recipe, kitchen.pantry, 2, buildIngredientIndex(boot.ingredients))
+    expect(after.lines[0].ingredientId).toBe('carrot')
+    // The fixture pantry holds 5 carrots.
+    expect(after.lines[0].status).toBe('enough')
+  })
+
+  it('filling grams per piece on guanciale turns "can’t tell" into a real answer', async () => {
+    const recipe = (await getRecipe('PRI-CAR-001'))!
+    const kitchen = await getKitchen()
+    let boot = await getBootstrap()
+    expect(matchRecipe(recipe, kitchen.pantry, 4, buildIngredientIndex(boot.ingredients))
+      .lines.find((l) => l.ingredientId === 'guanciale')?.status).toBe('unknown')
+
+    const guanciale = boot.ingredients.find((i) => i.id === 'guanciale')!
+    await saveIngredient({ ...guanciale, gramsPerPiece: 100 })
+
+    boot = await getBootstrap()
+    expect(matchRecipe(recipe, kitchen.pantry, 4, buildIngredientIndex(boot.ingredients))
+      .lines.find((l) => l.ingredientId === 'guanciale')?.status).toBe('enough')
   })
 })

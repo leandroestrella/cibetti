@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { QuantityText } from '@/quantity/QuantityText'
 import { draftFromText, findExisting, mergeChoice, newPantryRow, quantityFromText, quantityToText } from '@/lib/pantry'
 import type { Quantity } from '@/lib/units'
@@ -119,7 +120,7 @@ export function EditPantryDialog({ row, onClose }: { row: PantryItem; onClose: (
   const { t } = useTranslation()
   const lang = useLang()
   const { nameOf } = useKitchen()
-  const { apply } = useLarder()
+  const { apply, pantry } = useLarder()
   const { run, busy, error } = useWriteAction()
   const [qtyText, setQtyText] = useState(() => quantityToText(row.qty, lang))
   const [location, setLocation] = useState(row.location)
@@ -145,7 +146,22 @@ export function EditPantryDialog({ row, onClose }: { row: PantryItem; onClose: (
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{nameOf(row.ingredientId, row.item)}</DialogTitle>
-          {!row.ingredientId && <DialogDescription>{t('pantry.adHoc')}</DialogDescription>}
+          {!row.ingredientId && (
+            <DialogDescription>
+              {t('pantry.adHoc')}{' '}
+              <ThisIsButton
+                word={row.item}
+                onLinked={(ing) => {
+                  // Link the row itself too, unless that ingredient already has a row of its own.
+                  if (findExisting({ ingredientId: ing.id, item: ing.names.en }, pantry)) return onClose()
+                  void run(async () => {
+                    await deletePantryItem(null, row.item)
+                    return savePantryItem({ ...row, ingredientId: ing.id })
+                  }, apply).then(done)
+                }}
+              />
+            </DialogDescription>
+          )}
         </DialogHeader>
 
         {row.needsReview && (

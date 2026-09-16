@@ -10,7 +10,8 @@
     "grocery": "list",
     "about": "about cibetti",
     "repo": "source on github",
-    "portfolio": "leandro estrella — portfolio"
+    "portfolio": "leandro estrella — portfolio",
+    "ingredients": "ingredients"
   },
   "common": {
     "loading": "one moment",
@@ -147,5 +148,35 @@
     "wallBody": "the pantry, the shopping list and the meal plan belong to one household. sign in to see yours.",
     "wallNotAllowed": "you're signed in, but this google account isn't on cibetti's list. ask whoever runs this kitchen to add you, or sign out and try another account.",
     "restoreFailed": "sign-in didn't work, try again"
+  },
+  "ingredients": {
+    "title": "ingredients",
+    "count_one": "{{count}} ingredient",
+    "count_other": "{{count}} ingredients",
+    "new": "new",
+    "newTitle": "new ingredient",
+    "slug": "id: {{slug}}",
+    "name_en": "name (english)",
+    "name_it": "name (italian)",
+    "name_es": "name (spanish)",
+    "aliases": "other names",
+    "aliasesHint": "comma-separated, any language",
+    "conflict": "\"{{word}}\" already means {{other}}: keeping it here would make it mean neither",
+    "category": "category",
+    "aisle": "aisle: {{aisle}}",
+    "defaultUnit": "default unit",
+    "gramsPerPiece": "grams per piece",
+    "gramsPerMl": "grams per ml",
+    "conversionHint": "leave blank when you don't know: cibetti then says it can't tell instead of guessing",
+    "staple": "always in the house (salt, oil, water)",
+    "archive": "archive",
+    "needsData_one": "needs data ({{count}})",
+    "needsData_other": "needs data ({{count}})",
+    "noConversion": "no weight yet",
+    "ambiguous": "these words belong to more than one ingredient, so cibetti won't guess: {{words}}",
+    "thisIs": "this is…",
+    "thisIsTitle": "what is \"{{word}}\"?",
+    "thisIsHint": "pick the ingredient, and cibetti will know the word from now on",
+    "newFrom": "new ingredient \"{{word}}\""
   }
 }

@@ -10,7 +10,8 @@
     "grocery": "lista",
     "about": "acerca de cibetti",
     "repo": "código fuente en github",
-    "portfolio": "leandro estrella — portfolio"
+    "portfolio": "leandro estrella — portfolio",
+    "ingredients": "ingredientes"
   },
   "common": {
     "loading": "un momento",
@@ -147,5 +148,35 @@
     "wallBody": "la despensa, la lista de la compra y el menú de la semana son de una casa. inicia sesión para ver los tuyos.",
     "wallNotAllowed": "iniciaste sesión, pero esta cuenta de google no está en la lista de cibetti. pídele a quien lleva esta cocina que te agregue, o cierra sesión y prueba con otra cuenta.",
     "restoreFailed": "no se pudo iniciar sesión, inténtalo de nuevo"
+  },
+  "ingredients": {
+    "title": "ingredientes",
+    "count_one": "{{count}} ingrediente",
+    "count_other": "{{count}} ingredientes",
+    "new": "nuevo",
+    "newTitle": "nuevo ingrediente",
+    "slug": "id: {{slug}}",
+    "name_en": "nombre (inglés)",
+    "name_it": "nombre (italiano)",
+    "name_es": "nombre (español)",
+    "aliases": "otros nombres",
+    "aliasesHint": "separados por coma, en cualquier idioma",
+    "conflict": "\"{{word}}\" ya significa {{other}}: dejarlo también acá haría que no signifique ninguno de los dos",
+    "category": "categoría",
+    "aisle": "sección: {{aisle}}",
+    "defaultUnit": "unidad por defecto",
+    "gramsPerPiece": "gramos por unidad",
+    "gramsPerMl": "gramos por ml",
+    "conversionHint": "déjalo vacío si no lo sabes: cibetti dirá que no puede saberlo en vez de adivinar",
+    "staple": "siempre en casa (sal, aceite, agua)",
+    "archive": "archivar",
+    "needsData_one": "faltan datos ({{count}})",
+    "needsData_other": "faltan datos ({{count}})",
+    "noConversion": "sin peso todavía",
+    "ambiguous": "estas palabras pertenecen a más de un ingrediente, así que cibetti no adivina: {{words}}",
+    "thisIs": "esto es…",
+    "thisIsTitle": "¿qué es \"{{word}}\"?",
+    "thisIsHint": "elige el ingrediente, y cibetti conocerá la palabra de ahora en adelante",
+    "newFrom": "nuevo ingrediente \"{{word}}\""
   }
 }

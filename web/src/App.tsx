@@ -22,6 +22,7 @@ const RecipeDetailPage = lazy(() =>
 )
 const PantryPage = lazy(() => import('@/pages/PantryPage').then((m) => ({ default: m.PantryPage })))
 const GroceryPage = lazy(() => import('@/pages/GroceryPage').then((m) => ({ default: m.GroceryPage })))
+const IngredientsPage = lazy(() => import('@/pages/IngredientsPage').then((m) => ({ default: m.IngredientsPage })))
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })))
 
 /** A header nav glyph: a literal emoji link with a tooltip, as in both siblings. */
@@ -92,6 +93,7 @@ function Layout({ children }: { children: ReactNode }) {
             <LanguageSwitcher />
             <NavGlyph to="/pantry" glyph="🧺" label={t('nav.pantry')} />
             <NavGlyph to="/grocery" glyph="🛒" label={t('nav.grocery')} />
+            <NavGlyph to="/ingredients" glyph="🥕" label={t('nav.ingredients')} />
             {/* privacy notice for this site, in the visitor's language */}
             <Tooltip>
               <TooltipTrigger asChild>
@@ -218,6 +220,7 @@ export default function App() {
             <Route path="/recipe/:id" element={<RecipeDetailPage />} />
             <Route path="/pantry" element={<PantryPage />} />
             <Route path="/grocery" element={<GroceryPage />} />
+            <Route path="/ingredients" element={<IngredientsPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
