@@ -21,6 +21,15 @@ let calls: number
 let payload: unknown
 
 beforeEach(() => {
+  // Reads are kept on the device; each test starts with empty storage.
+  const storage = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => storage.get(k) ?? null,
+    setItem: (k: string, v: string) => { storage.set(k, v) },
+    removeItem: (k: string) => { storage.delete(k) },
+    key: (i: number) => [...storage.keys()][i] ?? null,
+    get length() { return storage.size },
+  })
   calls = 0
   payload = { ok: true, recipes: [{ id: 'R1', title: 'first' }], ingredients: [], lists: {} }
   vi.stubGlobal('fetch', vi.fn(async () => {
@@ -157,16 +166,17 @@ describe('writes', () => {
     expect(calls).toBe(5) // the write, then both reads fresh
   })
 
-  it('invalidates the kitchen read after changing it', async () => {
+  it('keeps the kitchen a write returned, instead of reading it again', async () => {
     const { getKitchen, clearCheckedGrocery, clearReadCache } = await loadClient()
     clearReadCache()
     payload = { ok: true, kitchen: { pantry: [], grocery: [], plan: [] } }
     await getKitchen()
     await getKitchen()
     expect(calls).toBe(1) // second read served from cache
+    payload = { ok: true, kitchen: { pantry: [], grocery: [{ id: 'G1' }], plan: [] } }
     await clearCheckedGrocery()
-    await getKitchen()
-    expect(calls).toBe(3) // the write, then a genuinely fresh read
+    expect(await getKitchen()).toEqual({ pantry: [], grocery: [{ id: 'G1' }], plan: [] })
+    expect(calls).toBe(2) // the write's own answer is the fresh kitchen
   })
 })
 
@@ -233,5 +243,148 @@ describe('a cold backend', () => {
     const [a, b] = await Promise.all([fetchMe(), fetchMe()])
     expect(a).toEqual(b)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a slow read', () => {
+  // Google sometimes sits on one request for tens of seconds while a second one
+  // sent at the same moment answers at once.
+  const answer = (body: unknown) => ({ ok: true, status: 200, statusText: 'OK', json: async () => body }) as Response
+
+  /** A fetch that never answers until it is cancelled. */
+  const hang = (signal?: AbortSignal | null) => new Promise<Response>((_, reject) => {
+    signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+  })
+
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('sends a second attempt after five seconds and takes whichever answers first', async () => {
+    const { getBootstrap, clearReadCache } = await loadClient()
+    clearReadCache()
+    const signals: Array<AbortSignal | null | undefined> = []
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      signals.push(init?.signal)
+      if (signals.length === 1) return hang(init?.signal)
+      return answer({ ok: true, recipes: [{ id: 'R1' }], ingredients: [], lists: {} })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const read = getBootstrap()
+    await vi.advanceTimersByTimeAsync(4_999)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    await expect(read).resolves.toMatchObject({ recipes: [{ id: 'R1' }] })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(signals[0]?.aborted).toBe(true) // the slow attempt is cancelled
+  })
+
+  it('sends nothing more when the first attempt answers in time', async () => {
+    const { getBootstrap, clearReadCache } = await loadClient()
+    clearReadCache()
+    const fetchMock = vi.fn(async () => answer({ ok: true, recipes: [], ingredients: [], lists: {} }))
+    vi.stubGlobal('fetch', fetchMock)
+    await getBootstrap()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits for the second attempt when the first fails after it started', async () => {
+    const { fetchMe } = await loadClient()
+    let n = 0
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      n += 1
+      if (n === 1) {
+        await new Promise((resolve) => setTimeout(resolve, 8_000))
+        return { ok: false, status: 404, statusText: 'Not Found' } as Response
+      }
+      await new Promise((resolve) => setTimeout(resolve, 4_000))
+      if (init?.signal?.aborted) throw new DOMException('aborted', 'AbortError')
+      return answer({ ok: true, authorized: true, name: 'Leandro', language: 'it', reason: '' })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const me = fetchMe()
+    await vi.advanceTimersByTimeAsync(9_000)
+    await expect(me).resolves.toMatchObject({ authorized: true })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('copies kept on the device', () => {
+  const kitchen = (grocery: unknown[] = []) => ({ pantry: [], grocery, plan: [] })
+
+  /** An unsigned JWT with just the claims the client reads. */
+  const tokenFor = (sub: string) => `x.${btoa(JSON.stringify({ sub, exp: 9_999_999_999 }))}.y`
+
+  /** A fresh client, as on a new visit, signed in as `sub` (or signed out). */
+  async function visit(sub?: string) {
+    const client = await loadClient()
+    client.setIdTokenProvider(() => (sub ? tokenFor(sub) : null))
+    return client
+  }
+
+  it('opens a new visit on the last copy of the collection', async () => {
+    const first = await visit()
+    expect(first.peekBootstrap()).toBeNull()
+    payload = { ok: true, recipes: [{ id: 'R1' }], ingredients: [], lists: {} }
+    await first.getBootstrap()
+    const second = await visit()
+    expect(second.peekBootstrap()).toEqual({ recipes: [{ id: 'R1' }], ingredients: [], lists: {} })
+  })
+
+  it('keeps the kitchen per account, and forgets it on sign-out', async () => {
+    const mine = await visit('u1')
+    payload = { ok: true, kitchen: kitchen([{ id: 'G1' }]) }
+    await mine.getKitchen()
+    payload = { ok: true, recipes: [], ingredients: [], lists: {} }
+    await mine.getBootstrap()
+    expect((await visit('u2')).peekKitchen()).toBeNull()
+    const again = await visit('u1')
+    expect(again.peekKitchen()).toEqual(kitchen([{ id: 'G1' }]))
+    again.clearReadCache()
+    expect((await visit('u1')).peekKitchen()).toBeNull()
+    expect((await visit('u1')).peekBootstrap()).not.toBeNull() // public, so it stays
+  })
+
+  it('checks a shown copy against the sheet before a write, and sends the write when nothing changed', async () => {
+    const first = await visit('u1')
+    payload = { ok: true, kitchen: kitchen([{ id: 'G1' }]) }
+    await first.getKitchen()
+    const page = await visit('u1')
+    expect(page.peekKitchen()).toEqual(kitchen([{ id: 'G1' }]))
+    calls = 0
+    await page.clearCheckedGrocery()
+    const bodies = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls
+      .slice(-2).map(([, init]) => JSON.parse(init.body as string).action)
+    expect(bodies).toEqual(['kitchen', 'clearChecked'])
+  })
+
+  it('refuses a write computed from a copy the sheet has since changed, and hands the page the fresh one', async () => {
+    const first = await visit('u1')
+    payload = { ok: true, kitchen: kitchen([{ id: 'G1' }]) }
+    await first.getKitchen()
+    const page = await visit('u1')
+    page.peekKitchen()
+    const seen: unknown[] = []
+    page.onFreshKitchen((k) => seen.push(k))
+    payload = { ok: true, kitchen: kitchen([{ id: 'G2' }]) } // someone else changed it
+    calls = 0
+    await expect(page.clearCheckedGrocery()).rejects.toBeInstanceOf(page.OutdatedDataError)
+    expect(calls).toBe(1) // the check read only; the write was not sent
+    expect(seen).toEqual([kitchen([{ id: 'G2' }])])
+    await page.clearCheckedGrocery() // now computed from the fresh kitchen
+    expect(calls).toBe(2)
+  })
+
+  it('does not hold up a write once the shown copy was already replaced on screen', async () => {
+    const first = await visit('u1')
+    payload = { ok: true, kitchen: kitchen([{ id: 'G1' }]) }
+    await first.getKitchen()
+    const page = await visit('u1')
+    page.peekKitchen()
+    payload = { ok: true, kitchen: kitchen([{ id: 'G2' }]) }
+    await page.getKitchen() // the page's own refresh lands first
+    calls = 0
+    await page.clearCheckedGrocery()
+    expect(calls).toBe(1)
   })
 })

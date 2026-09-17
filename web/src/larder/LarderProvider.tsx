@@ -1,6 +1,6 @@
-import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { getKitchen } from '@/api/client'
-import type { GroceryItem, MealPlanEntry, PantryItem } from '@/api/types'
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { getKitchen, onFreshKitchen, peekKitchen } from '@/api/client'
+import type { GroceryItem, Kitchen, MealPlanEntry, PantryItem } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { matchRecipe, type RecipeMatch } from '@/lib/matching'
@@ -12,6 +12,10 @@ import type { RecipeFull } from '@/api/types'
  * Deliberately fetches NOTHING until `authorized` flips, so a signed-out
  * visitor browsing a shared recipe never triggers a request that would only be
  * refused. Signing out clears it again.
+ *
+ * Once signed in, the account's kitchen kept on the device is shown at once and
+ * replaced when the fresh read arrives. A write computed from that copy is only
+ * sent after the copy has been confirmed against the sheet (see the client).
  */
 interface LarderValue {
   pantry: PantryItem[]
@@ -19,9 +23,9 @@ interface LarderValue {
   plan: MealPlanEntry[]
   loading: boolean
   /**
-   * True once the kitchen has been read for the signed-in user. Until then the
-   * shelf is empty only because it hasn't arrived, so nothing may be judged
-   * "missing" against it.
+   * True once the kitchen has been read for the signed-in user, or its copy on
+   * the device shown. Until then the shelf is empty only because it hasn't
+   * arrived, so nothing may be judged "missing" against it.
    */
   ready: boolean
   error: string | null
@@ -45,32 +49,44 @@ export function LarderProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Something is on screen, so a refresh happens in the background.
+  const shownRef = useRef(false)
+
+  const show = useCallback((data: Kitchen) => {
+    setPantry(data.pantry)
+    setGrocery(data.grocery)
+    setPlan(data.plan)
+    setReady(true)
+    shownRef.current = true
+  }, [])
+
   const load = useCallback(async () => {
-    setLoading(true)
+    if (!shownRef.current) setLoading(true)
     setError(null)
     try {
-      const data = await getKitchen()
-      setPantry(data.pantry)
-      setGrocery(data.grocery)
-      setPlan(data.plan)
-      setReady(true)
+      show(await getKitchen())
     } catch (err) {
       setError(String(err))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [show])
 
   useEffect(() => {
     if (!authorized) {
+      shownRef.current = false
       setReady(false)
       setPantry([])
       setGrocery([])
       setPlan([])
       return
     }
+    const copy = peekKitchen()
+    if (copy) show(copy)
+    const unsubscribe = onFreshKitchen(show)
     void load()
-  }, [authorized, load])
+    return unsubscribe
+  }, [authorized, load, show])
 
   const apply = useCallback((next: { pantry: PantryItem[]; grocery: GroceryItem[]; plan: MealPlanEntry[] }) => {
     setPantry(next.pantry)

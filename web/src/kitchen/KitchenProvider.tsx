@@ -1,7 +1,7 @@
-import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getBootstrap } from '@/api/client'
-import type { Ingredient, Lists, RecipeCard, Term } from '@/api/types'
+import { getBootstrap, onFreshBootstrap, peekBootstrap } from '@/api/client'
+import type { Bootstrap, Ingredient, Lists, RecipeCard, Term } from '@/api/types'
 import { buildIngredientIndex, conversionOf, EMPTY_INDEX, ingredientName, type IngredientIndex } from '@/lib/ingredients'
 import type { LangCode } from '@/lib/parse'
 import type { IngredientConversion } from '@/lib/units'
@@ -10,6 +10,9 @@ import type { IngredientConversion } from '@/lib/units'
  * The PUBLIC half of the data: recipe cards, the ingredient catalog and the
  * taxonomy. Loaded unconditionally, so a signed-out visitor following a shared
  * recipe link pays exactly one request and sees a working page.
+ *
+ * A copy kept on the device from the last visit is shown at once, and replaced
+ * when the fresh read arrives (from this provider or anyone else's read).
  *
  * The gated half lives in `LarderProvider`, which nests inside this one because
  * matching a recipe against the pantry needs the conversion columns that only
@@ -52,26 +55,36 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
   const { i18n } = useTranslation()
   const lang = (i18n.resolvedLanguage ?? 'en') as LangCode
 
-  const [recipes, setRecipes] = useState<RecipeCard[]>([])
-  const [ingredients, setIngredients] = useState<Ingredient[]>([])
-  const [lists, setLists] = useState<Lists>(EMPTY_LISTS)
-  const [loading, setLoading] = useState(true)
+  // Read once: the copy kept on the device from the last visit, if any.
+  const [initial] = useState(() => peekBootstrap())
+  const [recipes, setRecipes] = useState<RecipeCard[]>(initial?.recipes ?? [])
+  const [ingredients, setIngredients] = useState<Ingredient[]>(initial?.ingredients ?? [])
+  const [lists, setLists] = useState<Lists>(initial?.lists ?? EMPTY_LISTS)
+  const [loading, setLoading] = useState(!initial)
   const [error, setError] = useState<string | null>(null)
+  // Something is on screen, so a refresh happens in the background.
+  const shownRef = useRef(Boolean(initial))
+
+  const show = useCallback((data: Bootstrap) => {
+    setRecipes(data.recipes)
+    setIngredients(data.ingredients)
+    setLists(data.lists)
+    shownRef.current = true
+  }, [])
+
+  useEffect(() => onFreshBootstrap(show), [show])
 
   const load = useCallback(async () => {
-    setLoading(true)
+    if (!shownRef.current) setLoading(true)
     setError(null)
     try {
-      const data = await getBootstrap()
-      setRecipes(data.recipes)
-      setIngredients(data.ingredients)
-      setLists(data.lists)
+      show(await getBootstrap())
     } catch (err) {
       setError(String(err))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [show])
 
   useEffect(() => { void load() }, [load])
 

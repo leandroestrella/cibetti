@@ -74,19 +74,41 @@ function doPost(e) {
   }))
 }
 
+/** How long a tokeninfo answer is reused, in seconds. An ID token lives about an hour. */
+var TOKEN_CACHE_SECONDS = 300
+
 /**
  * Asks Google whether an ID token is genuine and unexpired; returns its claims,
  * or null when it is not (or the check itself failed).
+ *
+ * The answer is kept in the script cache for a few minutes, keyed by a hash of
+ * the token: every request from a signed-in page carries the same token, and
+ * without the cache each one spends an extra round trip to Google on top of an
+ * Apps Script response that is already slow. Reusing claims is safe because
+ * `evaluateUser` still checks their `exp` and audience on every request. A
+ * refusal is cached briefly too; a failed check is not cached at all.
  * @param {string} idToken
  * @return {Object|null}
  */
 function verifyIdToken_(idToken) {
+  var cache = CacheService.getScriptCache()
+  var key = 'tokeninfo:' + Utilities.base64EncodeWebSafe(
+    Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, idToken),
+  )
+  var hit = cache.get(key)
+  if (hit !== null) return hit === 'invalid' ? null : JSON.parse(hit)
   try {
     var res = UrlFetchApp.fetch(
       'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken),
       { muteHttpExceptions: true },
     )
-    return res.getResponseCode() === 200 ? JSON.parse(res.getContentText()) : null
+    if (res.getResponseCode() !== 200) {
+      cache.put(key, 'invalid', 60)
+      return null
+    }
+    var text = res.getContentText()
+    cache.put(key, text, TOKEN_CACHE_SECONDS)
+    return JSON.parse(text)
   } catch (err) {
     return null
   }

@@ -95,6 +95,7 @@ function fakeApp() {
   const lock = { held: 0, waits: 0 }
   const fetched = []
   const logged = []
+  const cache = new Map()
   const globals = {
     Logger: { log: (m) => logged.push(m) },
     SpreadsheetApp: { getActive: () => ss, newDataValidation: builder, flush: () => {} },
@@ -102,7 +103,18 @@ function fakeApp() {
     LockService: {
       getScriptLock: () => ({ waitLock: () => { lock.waits += 1; lock.held += 1 }, releaseLock: () => { lock.held -= 1 } }),
     },
-    Utilities: { formatDate: (d) => d.toISOString().slice(0, 10) },
+    Utilities: {
+      formatDate: (d) => d.toISOString().slice(0, 10),
+      DigestAlgorithm: { SHA_256: 'sha256' },
+      computeDigest: (alg, text) => [...require('node:crypto').createHash(alg).update(text).digest()],
+      base64EncodeWebSafe: (bytes) => Buffer.from(bytes).toString('base64url'),
+    },
+    CacheService: {
+      getScriptCache: () => ({
+        get: (k) => (cache.has(k) ? cache.get(k) : null),
+        put: (k, v) => { cache.set(k, v) },
+      }),
+    },
     UrlFetchApp: {
       fetch: (url) => {
         fetched.push(url)
@@ -245,6 +257,20 @@ test('doPost verifies the token with tokeninfo, writes under the lock and logs H
   post({ action: 'deletePantry', idToken: 'good', ingredientId: 'salt', item: 'sale' })
   assert.equal(app.sheets.get('Pantry').getLastRow(), 1)
   assert.equal(app.lock.held, 0)
+})
+
+test('doPost asks tokeninfo once per token and reuses the answer', () => {
+  const app = fakeApp()
+  const gas = loadGas(app.globals)
+  gas.setupSheets()
+  app.sheets.get('Users').grid.push(['me@example.com', 'Me', 'en'])
+  const post = (body) => JSON.parse(gas.doPost({ postData: { contents: JSON.stringify(body) } }).text)
+
+  assert.equal(post({ action: 'me', idToken: 'good' }).authorized, true)
+  assert.equal(post({ action: 'kitchen', idToken: 'good' }).ok, true)
+  assert.equal(post({ action: 'me', idToken: 'bad' }).authorized, false)
+  assert.equal(post({ action: 'me', idToken: 'bad' }).authorized, false)
+  assert.deepEqual(app.fetched.map((u) => u.split('=').pop()), ['good', 'bad'])
 })
 
 test('doPost answers a body that is not JSON', () => {
