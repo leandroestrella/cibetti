@@ -289,8 +289,10 @@ export function RecipeEditorPage() {
                     }}
                   />
                   <div className="flex flex-col">
+                    <Button type="button" variant="ghost" size="sm" disabled={i === 0} onClick={() => setStepsDirty(move(steps, i, 0))} aria-label={t('editor.top')}>⤒</Button>
                     <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(move(steps, i, i - 1))} aria-label={t('editor.up')}>↑</Button>
                     <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(move(steps, i, i + 1))} aria-label={t('editor.down')}>↓</Button>
+                    <Button type="button" variant="ghost" size="sm" disabled={i === steps.length - 1} onClick={() => setStepsDirty(move(steps, i, steps.length - 1))} aria-label={t('editor.bottom')}>⤓</Button>
                     <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(steps.filter((s) => s.key !== step.key))} aria-label={t('editor.remove')}>✕</Button>
                   </div>
                 </div>
