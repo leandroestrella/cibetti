@@ -14,6 +14,7 @@ import { QuantityText } from '@/quantity/QuantityText'
 import { formatMinutes } from '@/lib/format'
 import { groceryFromRecipe, type RecipeMatch, type RecipeMatchLine } from '@/lib/matching'
 import { reasonCopyKey } from '@/lib/status'
+import { RecipeImage } from '@/components/RecipeImage'
 
 export function RecipeDetailPage() {
   const { id = '' } = useParams()
@@ -61,6 +62,7 @@ export function RecipeDetailPage() {
   return (
     <article className="space-y-6">
       <header className="space-y-2">
+        <RecipeImage src={recipe.imageUrl} className="aspect-video w-full rounded-lg object-cover" />
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-medium">{recipe.title}</h1>
           {match && <RecipePip status={match.status} />}

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { getRecipe, toggleFavorite } from '@/api/client'
+import { RecipeImage } from '@/components/RecipeImage'
 import type { RecipeCard, RecipeFull } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { hasBackend } from '@/config'
@@ -145,6 +146,7 @@ function RecipeTile({ recipe, status, canWrite }: { recipe: RecipeCard; status: 
         to={`/recipe/${recipe.id}`}
         className="flex h-full flex-col rounded-lg border bg-card p-4 transition-colors hover:bg-accent"
       >
+        <RecipeImage src={recipe.imageUrl} className="-mx-4 -mt-4 mb-3 aspect-video w-[calc(100%+2rem)] max-w-none rounded-t-lg object-cover" />
         <div className="flex items-start justify-between gap-2 pr-6">
           <h2 className="font-medium leading-tight">{recipe.title}</h2>
         </div>
