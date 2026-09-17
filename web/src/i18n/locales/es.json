@@ -230,7 +230,7 @@
     "range": "un rango: uso el número más grande",
     "group": "grupo, p. ej. para la salsa",
     "addLine": "agregar una línea",
-    "paste": "o pega una lista entera",
+    "paste": "o pega una lista entera: un ingrediente por línea, o todos en una línea separados por comas",
     "splitPaste": "separar en líneas",
     "minutes": "minutos",
     "timer": "cuenta regresiva",

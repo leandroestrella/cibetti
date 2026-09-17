@@ -120,8 +120,12 @@ export function RecipeEditorPage() {
     <Input id={idAttr} inputMode="numeric" value={value === null ? '' : String(value)} onChange={(e) => onChange(minutesOf(e.target.value))} />
   )
 
+  // A list still sitting in the paste box counts as lines: saving without
+  // pressing "split into lines" used to drop it silently.
+  const pastedRows = (text: string): LineRow[] =>
+    splitIngredientList(text).map((p) => ({ key: key(), text: p.text, optional: false, group: p.group }))
   const addPasted = () => {
-    const pasted = splitIngredientList(paste).map((p) => ({ key: key(), text: p.text, optional: false, group: p.group }))
+    const pasted = pastedRows(paste)
     if (!pasted.length) return
     setLinesDirty([...lines, ...pasted])
     setPaste('')
@@ -130,16 +134,18 @@ export function RecipeEditorPage() {
   const valid = card.title.trim() !== '' && card.servings > 0 && drafts.every((d) => d.line.item !== '') && steps.every((s) => s.text.trim() !== '')
 
   const save = () => {
+    const pending = pastedRows(paste).map((row, i) => lineFromText(row.text, lang, index, { sort: drafts.length + i + 1, group: row.group }).line)
     const recipe: RecipeFull = {
       ...card,
       title: card.title.trim(),
       tags: tags.split(',').map((x) => x.trim()).filter(Boolean),
-      ingredients: drafts.map((d): RecipeIngredient => d.line),
+      ingredients: [...drafts.map((d): RecipeIngredient => d.line), ...pending],
       steps: steps.map((s, i): RecipeStep => ({
         recipeId: card.id, step: i + 1, text: s.text.trim(), minutes: minutesOf(s.minutes), timer: s.timer, group: s.group.trim(),
       })),
     }
     void run(() => saveRecipe(recipe), (saved) => {
+      setPaste('')
       setDirty(false)
       void reload()
       navigate(`/recipe/${saved.id}`)
@@ -258,7 +264,7 @@ export function RecipeEditorPage() {
         </Button>
         <div className="space-y-1">
           <Label htmlFor="r-paste">{t('editor.paste')}</Label>
-          <textarea id="r-paste" className="border-input bg-background min-h-20 w-full rounded-md border p-2 text-sm" value={paste} onChange={(e) => setPaste(e.target.value)} />
+          <textarea id="r-paste" className="border-input bg-background min-h-20 w-full rounded-md border p-2 text-sm" value={paste} onChange={(e) => { setPaste(e.target.value); setDirty(true) }} />
           <Button type="button" variant="outline" size="sm" disabled={!paste.trim()} onClick={addPasted}>{t('editor.splitPaste')}</Button>
         </div>
       </section>

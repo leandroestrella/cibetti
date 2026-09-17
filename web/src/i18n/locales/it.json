@@ -230,7 +230,7 @@
     "range": "un intervallo: uso il numero più grande",
     "group": "gruppo, es. per il sugo",
     "addLine": "aggiungi una riga",
-    "paste": "oppure incolla una lista intera",
+    "paste": "oppure incolla una lista intera: un ingrediente per riga, o tutti su una riga separati da virgole",
     "splitPaste": "dividi in righe",
     "minutes": "minuti",
     "timer": "conto alla rovescia",

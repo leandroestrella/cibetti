@@ -8,6 +8,7 @@
  */
 import type { RecipeIngredient } from '@/api/types'
 import { resolveIngredient, type IngredientIndex } from './ingredients'
+import { splitPantryText } from './pantry'
 import { formatQuantityText, parseQuantityText, type LangCode, type ParsedItem } from './parse'
 
 /** One line of a pasted ingredient list, with the heading it sat under. */
@@ -22,11 +23,17 @@ const BULLET_RE = /^\s*(?:[-*•·–—▪◦]|\d+[.)]\s)\s*/u
  * Split a pasted ingredient list into lines. Bullets and list numbering are
  * dropped; blank lines are skipped; a line ending in ":" ("for the sauce:") is
  * a heading, and becomes the group of the lines under it.
+ *
+ * A single line is split at its commas instead, like adding to the pantry
+ * ("farina, uova, sale"). With several lines a comma stays inside its line,
+ * where it starts the prep note ("2 onions, finely chopped").
  */
 export function splitIngredientList(text: string): PastedLine[] {
   const out: PastedLine[] = []
   let group = ''
-  for (const rawLine of String(text ?? '').split(/\r?\n/)) {
+  const source = String(text ?? '').trim()
+  const rawLines = /\n/.test(source) ? source.split(/\r?\n/) : splitPantryText(source)
+  for (const rawLine of rawLines) {
     const line = rawLine.replace(BULLET_RE, '').trim()
     if (!line) continue
     if (/:\s*$/.test(line) && !/\d/.test(line)) {

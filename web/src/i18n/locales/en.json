@@ -230,7 +230,7 @@
     "range": "a range: using the larger number",
     "group": "group, e.g. for the sauce",
     "addLine": "add a line",
-    "paste": "or paste a whole list",
+    "paste": "or paste a whole list: one ingredient per line, or all on one line separated by commas",
     "splitPaste": "split into lines",
     "minutes": "minutes",
     "timer": "countdown",
