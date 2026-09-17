@@ -43,7 +43,9 @@
  * @return {GoogleAppsScript.Content.TextOutput}
  */
 function doGet(e) {
-  return json_(handleGet((e && e.parameter) || {}, sheetReader_(SpreadsheetApp.getActive())))
+  // The spreadsheet is opened only when a tab is actually read, so `health`
+  // answers without touching it.
+  return json_(handleGet((e && e.parameter) || {}, sheetReader_(function () { return SpreadsheetApp.getActive() })))
 }
 
 /**
@@ -62,7 +64,7 @@ function doPost(e) {
   var ss = SpreadsheetApp.getActive()
   var now = new Date()
   return json_(handlePost(body, {
-    readTab: sheetReader_(ss),
+    readTab: sheetReader_(function () { return ss }),
     writeTab: function (name, values) { writeTab_(ss, name, values) },
     verifyToken: verifyIdToken_,
     clientId: PropertiesService.getScriptProperties().getProperty('OAUTH_CLIENT_ID') || '',
@@ -125,13 +127,15 @@ function writeTab_(ss, name, values) {
 /**
  * A `readTab(name)` over the live sheet, reading each tab at most once per
  * request. A missing or empty tab reads as `[]`.
- * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
+ * @param {function(): GoogleAppsScript.Spreadsheet.Spreadsheet} openSheet called on the first read
  * @return {function(string): Array<Array<*>>}
  */
-function sheetReader_(ss) {
+function sheetReader_(openSheet) {
   var memo = {}
+  var ss = null
   return function (name) {
     if (!Object.prototype.hasOwnProperty.call(memo, name)) {
+      ss = ss || openSheet()
       var sheet = ss.getSheetByName(name)
       memo[name] = sheet && sheet.getLastRow() > 0 ? sheet.getDataRange().getValues() : []
     }
@@ -194,7 +198,7 @@ function setupSheets() {
  */
 function validateSheet() {
   var ss = SpreadsheetApp.getActive()
-  var problems = validateTabs(sheetReader_(ss))
+  var problems = validateTabs(sheetReader_(function () { return ss }))
   var values = validationTabValues(problems, new Date().toISOString())
   var sheet = ss.getSheetByName(VALIDATION_TAB) || ss.insertSheet(VALIDATION_TAB)
   sheet.clearContents()
