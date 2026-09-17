@@ -2,7 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, 
 import { clearReadCache, fetchMe, setIdTokenProvider, TransientApiError } from '@/api/client'
 import { config, hasBackend } from '@/config'
 import i18n, { LANGUAGES } from '@/i18n'
-import { decodeJwt, forgetToken, readStoredToken, storeToken } from './token'
+import { decodeJwt, forgetToken, readAccount, readStoredToken, storeAccount, storeToken } from './token'
 
 /**
  * Who is using the app.
@@ -16,7 +16,9 @@ import { decodeJwt, forgetToken, readStoredToken, storeToken } from './token'
  *    "sign in" (`startSignIn`).
  *  - a remembered token (see token.ts) is replayed to the backend on load
  *    without touching Google; if the backend refuses it, the visitor silently
- *    drops to signed-out.
+ *    drops to signed-out. When the backend already authorized that account on
+ *    this device, the app opens signed in straight away and the check runs in
+ *    the background, so the kitchen copy kept on the device shows at once.
  *
  * `status` is `signed-in` for anyone Google vouched for; `authorized` says
  * whether the backend found them on the Users tab. Gated pages use both to pick
@@ -119,10 +121,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   /** `restored` marks a token replayed from storage: its failure is silent. */
   const handleCredential = useCallback(async (credential: string, restored: boolean) => {
     tokenRef.current = credential
+    const remembered = restored ? readAccount(credential) : null
     try {
       const claims = decodeJwt(credential)
-      setName(String(claims.given_name ?? claims.name ?? ''))
+      setName(remembered?.name || String(claims.given_name ?? claims.name ?? ''))
       setPicture(String(claims.picture ?? ''))
+      if (remembered) {
+        applyServerLanguage(remembered.language)
+        setAuthorized(true)
+        setStatus('signed-in')
+      }
       const me = await fetchMe()
       if (restored && !me.authorized) {
         dropToAnonymous()
@@ -130,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (me.authorized) {
         storeToken(credential)
+        storeAccount(credential, { name: me.name, language: me.language })
         if (me.name) setName(me.name)
         applyServerLanguage(me.language)
       } else {
@@ -141,6 +150,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       // The backend never answered (not a refusal): a remembered token is still
       // good, so keep it for the next load rather than signing the person out.
+      // An account the backend authorized before stays signed in meanwhile.
+      if (remembered && err instanceof TransientApiError) return
       dropToAnonymous(restored && err instanceof TransientApiError)
       if (!restored) setError(String(err))
     }

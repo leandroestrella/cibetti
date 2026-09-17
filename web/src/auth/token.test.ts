@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { decodeJwt, forgetToken, readStoredToken, storeToken, TOKEN_STORAGE_KEY, tokenUnusable } from './token'
+import { decodeJwt, forgetToken, readAccount, readStoredToken, storeAccount, storeToken, TOKEN_STORAGE_KEY, tokenUnusable } from './token'
 
 const NOW = Date.UTC(2026, 8, 16, 10, 0, 0)
 
@@ -62,5 +62,24 @@ describe('the remembered token', () => {
     expect(readStoredToken(NOW)).toBeNull()
     expect(() => storeToken('x')).not.toThrow()
     expect(() => forgetToken()).not.toThrow()
+  })
+})
+
+describe('the remembered account', () => {
+  const exp = Math.floor(NOW / 1000) + 3600
+
+  it('is returned only for a token of the same account', () => {
+    storeAccount(jwt({ sub: 'u1', exp }), { name: 'Leandro', language: 'it' })
+    expect(readAccount(jwt({ sub: 'u1', exp: exp + 60 }))).toEqual({ name: 'Leandro', language: 'it' })
+    expect(readAccount(jwt({ sub: 'u2', exp }))).toBeNull()
+    expect(readAccount('not a token')).toBeNull()
+  })
+
+  it('is forgotten with the token', () => {
+    const token = jwt({ sub: 'u1', exp })
+    storeToken(token)
+    storeAccount(token, { name: 'Leandro', language: 'it' })
+    forgetToken()
+    expect(readAccount(token)).toBeNull()
   })
 })

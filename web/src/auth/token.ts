@@ -9,9 +9,15 @@
  *    so a restore never succeeds only for the next request to be refused;
  *  - anything unreadable (storage blocked, a mangled token) is treated as "no
  *    session", never as an error.
+ *
+ * Next to the token sits what the backend last said about that account (its
+ * name and language). A restore whose token belongs to the same account opens
+ * signed in at once and checks with the backend in the background, since a
+ * backend answer can take many seconds.
  */
 
 export const TOKEN_STORAGE_KEY = 'cibetti.idToken'
+export const ACCOUNT_STORAGE_KEY = 'cibetti.account'
 
 /** A token must outlive this margin to be worth restoring. */
 const EXPIRY_MARGIN_MS = 60_000
@@ -65,7 +71,47 @@ export function storeToken(token: string): void {
 export function forgetToken(): void {
   try {
     localStorage.removeItem(TOKEN_STORAGE_KEY)
+    localStorage.removeItem(ACCOUNT_STORAGE_KEY)
   } catch {
     // Nothing stored, nothing to remove.
+  }
+}
+
+/** What the backend confirmed about an account, kept for the next restore. */
+export interface RememberedAccount {
+  name: string
+  language: string
+}
+
+function subjectOf(token: string): string {
+  try {
+    const sub = decodeJwt(token).sub
+    return typeof sub === 'string' ? sub : ''
+  } catch {
+    return ''
+  }
+}
+
+/** Remember that the backend authorized the account this token belongs to. */
+export function storeAccount(token: string, account: RememberedAccount): void {
+  const sub = subjectOf(token)
+  if (!sub) return
+  try {
+    localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify({ sub, ...account }))
+  } catch {
+    // Storage blocked: the next restore just waits for the backend.
+  }
+}
+
+/** The remembered account, only when it is the one this token belongs to. */
+export function readAccount(token: string): RememberedAccount | null {
+  const sub = subjectOf(token)
+  if (!sub) return null
+  try {
+    const stored = JSON.parse(localStorage.getItem(ACCOUNT_STORAGE_KEY) ?? 'null') as ({ sub?: unknown } & RememberedAccount) | null
+    if (!stored || stored.sub !== sub) return null
+    return { name: String(stored.name ?? ''), language: String(stored.language ?? '') }
+  } catch {
+    return null
   }
 }

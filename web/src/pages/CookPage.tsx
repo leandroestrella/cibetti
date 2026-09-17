@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { deductPantry, getRecipe, recordCooked } from '@/api/client'
+import { deductPantry, getRecipe, onFreshRecipe, peekRecipe, recordCooked } from '@/api/client'
 import type { RecipeFull } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
@@ -141,12 +141,17 @@ function CookRunner() {
 
   useEffect(() => {
     let cancelled = false
-    void getRecipe(id).then((r) => {
+    const show = (r: RecipeFull | null, first: boolean) => {
       if (cancelled || !r) return
       setRecipe(r)
-      setUsed(Object.fromEntries(r.ingredients.map((l) => [l.lineId, !l.optional])))
-    })
-    return () => { cancelled = true }
+      if (first) setUsed(Object.fromEntries(r.ingredients.map((l) => [l.lineId, !l.optional])))
+    }
+    // The copy kept on the device opens cook mode at once; the fresh read replaces it.
+    const copy = peekRecipe(id)
+    show(copy, true)
+    const unsubscribe = onFreshRecipe(id, (r) => show(r, false))
+    void getRecipe(id).then((r) => show(r, !copy), () => undefined)
+    return () => { cancelled = true; unsubscribe() }
   }, [id])
 
   const last = recipe ? recipe.steps.length + 1 : 1

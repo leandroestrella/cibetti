@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { addGroceryItems, getRecipe, toggleFavorite } from '@/api/client'
+import { addGroceryItems, getRecipe, onFreshRecipe, peekRecipe, toggleFavorite } from '@/api/client'
 import type { RecipeFull } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
@@ -31,15 +31,21 @@ export function RecipeDetailPage() {
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
+    // The copy kept on the device opens the page at once; the fresh read replaces it.
+    const copy = peekRecipe(id)
+    setRecipe(copy)
+    setServings(copy?.servings ?? null)
+    setLoading(!copy)
+    const unsubscribe = onFreshRecipe(id, (result) => { if (!cancelled) setRecipe(result) })
     void getRecipe(id)
       .then((result) => {
         if (cancelled) return
         setRecipe(result)
-        setServings(result?.servings ?? null)
+        if (!copy) setServings(result?.servings ?? null)
       })
+      .catch(() => undefined)
       .finally(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
+    return () => { cancelled = true; unsubscribe() }
   }, [id])
 
   const wanted = servings ?? recipe?.servings ?? 2

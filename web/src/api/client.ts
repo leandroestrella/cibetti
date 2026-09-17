@@ -15,7 +15,18 @@
  * response, so an uncached UI feels broken no matter how fast the sheet is.
  * Georgie shipped without it and its own carry-over notes flag that as the
  * biggest missed win.
+ *
+ * On top of that floor, Google serves some Apps Script web apps erratically: for
+ * stretches of hours the same trivial request takes 1 s or 60 s, or ends in
+ * Google's own "page not found" page, while a second request sent at the same
+ * moment often answers at once. It happens to a one-line test script too, and a
+ * fresh deployment doesn't escape it, so it is not something the backend can
+ * fix. The client copes in two ways: a slow read gets a second attempt in
+ * parallel (`hedged`), and every read is also kept on the device, so a page
+ * opens on the last copy while the fresh one is on its way (`peekBootstrap`,
+ * `peekKitchen`, `peekRecipe`).
  */
+import { decodeJwt } from '@/auth/token'
 import { config, hasBackend } from '@/config'
 import { itemKey, needsDataIds } from '@/lib/ingredients'
 import { roundForStorage, type Quantity } from '@/lib/units'
@@ -32,6 +43,13 @@ type ApiEnvelope<T> = ({ ok: true } & T) | { ok: false; error: string }
 /** Raised when the backend returns `{ ok: false }` or the request fails. */
 export class ApiError extends Error {}
 
+/**
+ * A write was refused before it was sent: the page was showing the copy kept on
+ * the device, and the sheet turned out to have changed since. The page now has
+ * the fresh data, so the person can look again and repeat the change.
+ */
+export class OutdatedDataError extends ApiError {}
+
 /** Supplies the signed-in user's ID token for gated calls. Wired up in Phase 3. */
 let getIdToken: () => string | null = () => null
 
@@ -40,18 +58,22 @@ export function setIdTokenProvider(provider: () => string | null): void {
 }
 
 /**
- * How long one attempt may take. A cold Apps Script can take tens of seconds,
- * so these are generous; reads are also retried (below), so they give up on a
- * stuck attempt sooner than a write, which is never sent twice.
+ * How long one attempt may take. A slow Apps Script answer can take tens of
+ * seconds, so these are generous; reads also get a parallel attempt and retries
+ * (below), while a write is never sent twice.
  */
 const READ_TIMEOUT_MS = 45_000
 const WRITE_TIMEOUT_MS = 45_000
 
 /**
- * Pauses before retrying a read. After the script has been idle, Google spins
- * up a fresh instance per concurrent request: some of those take half a minute
- * and some come back as Google's own "page not found" HTML instead of our JSON.
- * A second try reaches a warm instance.
+ * A read with no answer after this long gets a second attempt alongside the
+ * first; whichever answers first wins. A healthy request answers in 1–2 s.
+ */
+const HEDGE_AFTER_MS = 5_000
+
+/**
+ * Pauses before retrying a read whose attempts all failed, e.g. when both came
+ * back as Google's "page not found" HTML instead of our JSON.
  */
 const RETRY_DELAYS_MS = [1_000, 3_000]
 
@@ -69,12 +91,22 @@ const cache = new Map<string, { value: unknown; expires: number }>()
 /**
  * Cache a read for 30s. Values are cloned on the way IN and on the way OUT, so
  * a caller mutating what it got back can never corrupt the next reader's copy.
+ * Every value fetched is also kept on the device and announced to listeners.
  */
 async function cached<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
   const hit = cache.get(key)
   if (hit && hit.expires > Date.now()) return structuredClone(hit.value) as T
   const value = await fetcher()
+  remember(key, value)
+  settleShown(key, value)
+  announce(key, value)
+  return value
+}
+
+/** Store a value the backend just returned, in memory and on the device. */
+function remember<T>(key: string, value: T): T {
   cache.set(key, { value: structuredClone(value), expires: Date.now() + CACHE_TTL_MS })
+  writeDevice(key, value)
   return value
 }
 
@@ -83,15 +115,151 @@ function invalidate(...keys: string[]): void {
   for (const key of keys) cache.delete(key)
 }
 
-/** Drop everything — on sign-out, so one account never sees another's rows. */
+/**
+ * Drop everything read for the current account — on sign-out, so one account
+ * never sees another's rows. The public copies on the device (recipes and the
+ * catalog) stay; the kitchen copies go.
+ */
 export function clearReadCache(): void {
   cache.clear()
+  shown.clear()
+  if (!hasBackend) return // mock mode keeps nothing on the device
+  forEachDeviceKey((storageKey) => {
+    if (storageKey.startsWith(`${DEVICE_PREFIX}${KEY.kitchen}.`)) localStorage.removeItem(storageKey)
+  })
 }
 
 const KEY = {
   bootstrap: 'bootstrap',
   kitchen: 'kitchen',
   recipe: (id: string) => `recipe:${id}`,
+}
+
+// ---------------------------------------------------------------------------
+// Copies kept on the device
+// ---------------------------------------------------------------------------
+
+const DEVICE_PREFIX = 'cibetti.data.'
+
+/** The signed-in account's Google id, from the token the backend will check. */
+function accountId(): string | null {
+  const token = getIdToken()
+  if (!token) return null
+  try {
+    const sub = decodeJwt(token).sub
+    return typeof sub === 'string' && sub ? sub : null
+  } catch {
+    return null
+  }
+}
+
+/** Where a read lives in `localStorage`; the kitchen is kept per account, and only when signed in. */
+function deviceKey(key: string): string | null {
+  if (key !== KEY.kitchen) return `${DEVICE_PREFIX}${key}`
+  const account = accountId()
+  return account ? `${DEVICE_PREFIX}${key}.${account}` : null
+}
+
+function writeDevice(key: string, value: unknown): void {
+  const storageKey = deviceKey(key)
+  if (!storageKey) return
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(value))
+  } catch {
+    // Storage full or blocked: the page just waits for the network next time.
+  }
+}
+
+function readDevice<T>(key: string): { value: T; json: string } | null {
+  const storageKey = deviceKey(key)
+  if (!storageKey) return null
+  try {
+    const json = localStorage.getItem(storageKey)
+    return json === null ? null : { value: JSON.parse(json) as T, json }
+  } catch {
+    return null
+  }
+}
+
+function forEachDeviceKey(fn: (storageKey: string) => void): void {
+  try {
+    const keys: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k?.startsWith(DEVICE_PREFIX)) keys.push(k)
+    }
+    keys.forEach(fn)
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
+}
+
+/**
+ * Copies handed to a page from the device and not yet compared with the sheet:
+ * what was shown, how to fetch the fresh value, and (once compared) whether the
+ * sheet had changed.
+ */
+interface ShownCopy {
+  json: string
+  refresh: () => Promise<unknown>
+  changed?: boolean
+}
+const shown = new Map<string, ShownCopy>()
+
+/**
+ * The last value kept on the device, for a page to show at once. Null when
+ * there is none, in mock mode, or when memory already has a fresh value (the
+ * normal read returns that without waiting).
+ */
+function peek<T>(key: string, refresh: () => Promise<unknown>): T | null {
+  if (!hasBackend) return null
+  const hit = cache.get(key)
+  if (hit && hit.expires > Date.now()) return structuredClone(hit.value) as T
+  const copy = readDevice<T>(key)
+  if (!copy) return null
+  if (!shown.has(key)) shown.set(key, { json: copy.json, refresh })
+  return copy.value
+}
+
+/** A fresh value arrived: compare it with the copy a page was shown, if any. */
+function settleShown(key: string, value: unknown): void {
+  const entry = shown.get(key)
+  if (!entry) return
+  shown.delete(key)
+  entry.changed = JSON.stringify(value) !== entry.json
+}
+
+/**
+ * Before a write: a copy from the device still unconfirmed when the write
+ * starts may be what the page computed the write from, so it is compared with
+ * the sheet first. If the sheet had changed, the write is refused; listeners
+ * have already received the fresh value, so the page shows it. A copy confirmed
+ * earlier had already been replaced on screen, so it holds nothing up.
+ */
+async function confirmShownData(): Promise<void> {
+  const pending = [...shown.entries()]
+  if (!pending.length) return
+  await Promise.all(pending.map(([, entry]) => entry.refresh().catch(() => undefined)))
+  if (pending.some(([key, entry]) => shown.get(key) === entry)) {
+    throw new OutdatedDataError('could not check the latest data from the sheet; try again')
+  }
+  if (pending.some(([, entry]) => entry.changed)) {
+    throw new OutdatedDataError('the data changed since this page opened; it now shows the latest, check and try again')
+  }
+}
+
+type FreshListener = (value: unknown) => void
+const listeners = new Map<string, Set<FreshListener>>()
+
+function announce(key: string, value: unknown): void {
+  for (const listener of listeners.get(key) ?? []) listener(structuredClone(value))
+}
+
+function subscribe(key: string, listener: FreshListener): () => void {
+  const set = listeners.get(key) ?? new Set<FreshListener>()
+  set.add(listener)
+  listeners.set(key, set)
+  return () => { set.delete(listener) }
 }
 
 // ---------------------------------------------------------------------------
@@ -116,10 +284,11 @@ export class TransientApiError extends ApiError {}
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function attempt<T>(url: string, init: RequestInit, timeoutMs: number): Promise<T> {
+async function attempt<T>(url: string, init: RequestInit, timeoutMs: number, cancel?: AbortSignal): Promise<T> {
   let res: Response
   try {
-    res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
+    const timeout = AbortSignal.timeout(timeoutMs)
+    res = await fetch(url, { ...init, signal: cancel ? AbortSignal.any([timeout, cancel]) : timeout })
   } catch (err) {
     throw new TransientApiError(`request failed: ${String(err)}`)
   }
@@ -133,23 +302,64 @@ async function attempt<T>(url: string, init: RequestInit, timeoutMs: number): Pr
   return unwrap<T>(payload)
 }
 
+/**
+ * One round of a read: an attempt, plus a second one if the first hasn't
+ * answered within `HEDGE_AFTER_MS`. The first answer wins and the other attempt
+ * is cancelled. The round fails on the backend's own refusal, or once every
+ * attempt it started has failed.
+ */
+function hedged<T>(url: string, init: RequestInit): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const controllers: AbortController[] = []
+    let failures = 0
+    let done = false
+    const finish = (winner?: AbortController) => {
+      done = true
+      clearTimeout(timer)
+      for (const c of controllers) if (c !== winner) c.abort()
+    }
+    const launch = () => {
+      const controller = new AbortController()
+      controllers.push(controller)
+      attempt<T>(url, init, READ_TIMEOUT_MS, controller.signal).then(
+        (value) => {
+          if (done) return
+          finish(controller)
+          resolve(value)
+        },
+        (err: unknown) => {
+          if (done) return
+          failures += 1
+          if (!(err instanceof TransientApiError) || failures === controllers.length) {
+            finish()
+            reject(err)
+          }
+        },
+      )
+    }
+    const timer = setTimeout(() => { if (!done) launch() }, HEDGE_AFTER_MS)
+    launch()
+  })
+}
+
 /** Identical reads already on their way: a second caller waits for the first. */
 const inFlight = new Map<string, Promise<unknown>>()
 
 /**
- * Sends a request. Reads are shared while in flight (fewer concurrent requests
- * means fewer cold instances) and retried on a transient failure; writes go
- * exactly once, since a write that timed out may still have been applied.
+ * Sends a request. Reads are shared while in flight, hedged, and retried on a
+ * transient failure; writes go exactly once, since a write that timed out may
+ * still have been applied, and only after the data they were computed from has
+ * been confirmed against the sheet.
  */
 function send<T>(url: string, init: RequestInit, read: boolean): Promise<T> {
-  if (!read) return attempt<T>(url, init, WRITE_TIMEOUT_MS)
+  if (!read) return confirmShownData().then(() => attempt<T>(url, init, WRITE_TIMEOUT_MS))
   const key = `${init.method ?? 'GET'} ${url} ${String(init.body ?? '')}`
   const pending = inFlight.get(key)
   if (pending) return pending as Promise<T>
   const run = (async () => {
     for (let i = 0; ; i++) {
       try {
-        return await attempt<T>(url, init, READ_TIMEOUT_MS)
+        return await hedged<T>(url, init)
       } catch (err) {
         if (!(err instanceof TransientApiError) || i >= RETRY_DELAYS_MS.length) throw err
         await sleep(RETRY_DELAYS_MS[i])
@@ -223,6 +433,36 @@ export async function getKitchen(): Promise<Kitchen> {
     const data = await post<{ kitchen: Kitchen }>({ action: 'kitchen' })
     return data.kitchen
   })
+}
+
+/** The bootstrap kept on the device, to show while `getBootstrap` fetches the fresh one. */
+export function peekBootstrap(): Bootstrap | null {
+  return peek<Bootstrap>(KEY.bootstrap, getBootstrap)
+}
+
+/** A recipe kept on the device, to show while `getRecipe` fetches the fresh one. */
+export function peekRecipe(id: string): RecipeFull | null {
+  return peek<RecipeFull | null>(KEY.recipe(id), () => getRecipe(id))
+}
+
+/** The signed-in account's kitchen kept on the device, to show while `getKitchen` fetches it. */
+export function peekKitchen(): Kitchen | null {
+  return peek<Kitchen>(KEY.kitchen, getKitchen)
+}
+
+/** Called with every fresh bootstrap read from the sheet, whoever asked for it. */
+export function onFreshBootstrap(listener: (value: Bootstrap) => void): () => void {
+  return subscribe(KEY.bootstrap, listener as FreshListener)
+}
+
+/** Called with every fresh kitchen read from the sheet, whoever asked for it. */
+export function onFreshKitchen(listener: (value: Kitchen) => void): () => void {
+  return subscribe(KEY.kitchen, listener as FreshListener)
+}
+
+/** Called with every fresh copy of one recipe read from the sheet, whoever asked for it. */
+export function onFreshRecipe(id: string, listener: (value: RecipeFull | null) => void): () => void {
+  return subscribe(KEY.recipe(id), listener as FreshListener)
 }
 
 /**
@@ -321,7 +561,7 @@ export async function checkGroceryItem(
 
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'checkGrocery', id, bought, pantry })
-  return data.kitchen
+  return remember(KEY.kitchen, data.kitchen)
 }
 
 /** Put something back on the list. Deliberately does NOT un-add it from the pantry. */
@@ -337,7 +577,7 @@ export async function uncheckGroceryItem(id: string): Promise<Kitchen> {
   })
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'uncheckGrocery', id })
-  return data.kitchen
+  return remember(KEY.kitchen, data.kitchen)
 }
 
 /** Empty the basket: drop every checked row. */
@@ -348,7 +588,7 @@ export async function clearCheckedGrocery(): Promise<Kitchen> {
   })
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'clearChecked' })
-  return data.kitchen
+  return remember(KEY.kitchen, data.kitchen)
 }
 
 /** Write one pantry row — used by the shelf editor and by cook-mode deduction. */
@@ -362,7 +602,7 @@ export async function savePantryItem(item: PantryItem): Promise<Kitchen> {
   })
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'savePantry', item })
-  return data.kitchen
+  return remember(KEY.kitchen, data.kitchen)
 }
 
 /**
@@ -384,7 +624,7 @@ export async function deductPantry(
   })
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'deductPantry', patches })
-  return data.kitchen
+  return remember(KEY.kitchen, data.kitchen)
 }
 
 /** Remove a pantry row entirely. */
@@ -396,7 +636,7 @@ export async function deletePantryItem(ingredientId: string | null, item: string
   })
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'deletePantry', ingredientId, item })
-  return data.kitchen
+  return remember(KEY.kitchen, data.kitchen)
 }
 
 // ---------------------------------------------------------------------------
@@ -530,7 +770,7 @@ export async function savePlanEntry(entry: MealPlanEntry): Promise<Kitchen> {
   })
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'savePlanEntry', entry })
-  return data.kitchen
+  return remember(KEY.kitchen, data.kitchen)
 }
 
 /** Take a meal off the plan. */
@@ -541,7 +781,7 @@ export async function deletePlanEntry(date: string, slot: string): Promise<Kitch
   })
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'deletePlanEntry', date, slot })
-  return data.kitchen
+  return remember(KEY.kitchen, data.kitchen)
 }
 
 /**
@@ -562,7 +802,9 @@ export async function recordCooked(
     return { recipe: clone(recipe), kitchen: clone(mockKitchen(store)) }
   })
   invalidate(KEY.kitchen, KEY.bootstrap, KEY.recipe(recipeId))
-  return post<{ recipe: RecipeFull; kitchen: Kitchen }>({ action: 'recordCooked', recipeId, ...plan })
+  const data = await post<{ recipe: RecipeFull; kitchen: Kitchen }>({ action: 'recordCooked', recipeId, ...plan })
+  remember(KEY.kitchen, data.kitchen)
+  return data
 }
 
 // ---------------------------------------------------------------------------
