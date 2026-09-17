@@ -13,6 +13,7 @@ import { QuantityText } from '@/quantity/QuantityText'
 import { formatClock, formatMinutes, todayIso } from '@/lib/format'
 import { deductForCook, matchRecipe } from '@/lib/matching'
 import * as T from '@/lib/timers'
+import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 // ---------------------------------------------------------------------------
 // Timers: owned by this route only, so leaving cook mode ends them.
@@ -170,7 +171,7 @@ function CookRunner() {
 
   const [touchX, setTouchX] = useState<number | null>(null)
 
-  if (!recipe) return <p className="py-12 text-center text-sm text-muted-foreground">{t('common.loading')}</p>
+  if (!recipe) return <LoadingAvatar />
 
   const servings = Number(params.get('servings')) > 0 ? Number(params.get('servings')) : recipe.servings
   const leave = () => {

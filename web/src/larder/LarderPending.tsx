@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { useLarder } from './LarderProvider'
+import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 /**
  * What a kitchen page shows before the kitchen has been read: "one moment", or,
@@ -11,7 +12,7 @@ export function LarderPending() {
   const { t } = useTranslation()
   const { error, loading, reload } = useLarder()
   if (!error || loading) {
-    return <p className="py-12 text-center text-sm text-muted-foreground">{t('common.loading')}</p>
+    return <LoadingAvatar />
   }
   return (
     <div className="py-12 text-center">

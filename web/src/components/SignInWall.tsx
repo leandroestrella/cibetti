@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/AuthProvider'
 import { Button } from '@/components/ui/button'
 import { Mascot } from '@/components/Mascot'
+import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 /**
  * Gated pages self-gate with this rather than redirecting, so a shared link
@@ -15,7 +16,7 @@ export function SignInWall() {
   const { status, configured, signOut } = useAuth()
 
   if (status === 'loading') {
-    return <p className="py-12 text-center text-sm text-muted-foreground">{t('common.loading')}</p>
+    return <LoadingAvatar />
   }
 
   const notAllowed = status === 'signed-in'

@@ -6,7 +6,8 @@ import { Mascot } from '@/components/Mascot'
  * The shared "loading" visual: the mascot with a speech bubble above it (a
  * bordered box plus a CSS two-triangle tail, which — unlike a rotated bordered
  * square — leaves a clean rim at the tip). Used wherever a page is waiting on
- * data instead of a plain skeleton.
+ * data or a save instead of a plain skeleton or a line of text. The mascot is
+ * the animated gif at lightbox size, as georgie and linkulino show it.
  */
 export function LoadingAvatar() {
   const { t } = useTranslation()
@@ -21,7 +22,7 @@ export function LoadingAvatar() {
           <div className="absolute top-0 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[9px] border-t-[11px] border-x-transparent border-t-white" />
         </div>
       </div>
-      <Mascot className="w-24 sm:w-32" />
+      <Mascot large className="w-64 max-w-[80vw] sm:w-80" />
     </div>
   )
 }

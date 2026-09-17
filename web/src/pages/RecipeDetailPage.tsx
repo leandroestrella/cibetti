@@ -15,6 +15,7 @@ import { formatMinutes } from '@/lib/format'
 import { groceryFromRecipe, type RecipeMatch, type RecipeMatchLine } from '@/lib/matching'
 import { reasonCopyKey } from '@/lib/status'
 import { RecipeImage } from '@/components/RecipeImage'
+import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 export function RecipeDetailPage() {
   const { id = '' } = useParams()
@@ -22,6 +23,7 @@ export function RecipeDetailPage() {
   const { authorized } = useAuth()
   const { lists, termOf } = useKitchen()
   const { matchFor, reload, ready } = useLarder()
+  const { run: favorite } = useWriteAction()
 
   const [recipe, setRecipe] = useState<RecipeFull | null>(null)
   const [loading, setLoading] = useState(true)
@@ -47,7 +49,7 @@ export function RecipeDetailPage() {
     [recipe, authorized, ready, wanted, matchFor],
   )
 
-  if (loading) return <p className="py-12 text-center text-sm text-muted-foreground">{t('common.loading')}</p>
+  if (loading) return <LoadingAvatar />
   if (!recipe) {
     return (
       <div className="py-12 text-center">
@@ -74,7 +76,7 @@ export function RecipeDetailPage() {
             <Button
               size="sm" variant="ghost" aria-pressed={recipe.favorite}
               aria-label={recipe.favorite ? t('recipes.unfavorite') : t('recipes.favorite')}
-              onClick={() => void toggleFavorite(recipe.id).then((r) => setRecipe(r))}
+              onClick={() => void favorite(() => toggleFavorite(recipe.id), setRecipe)}
             >
               {recipe.favorite ? '★' : '☆'}
             </Button>

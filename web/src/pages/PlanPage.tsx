@@ -21,6 +21,7 @@ import { QuantityText } from '@/quantity/QuantityText'
 import { todayIso } from '@/lib/format'
 import { normalizeName } from '@/lib/ingredients'
 import { addDays, previewPlanList, weekDays, weekKey } from '@/lib/plan'
+import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 const selectClass = 'border-input bg-background h-9 w-full rounded-md border px-3 text-sm'
 const STATUSES: MealStatus[] = ['planned', 'cooked', 'skipped']
@@ -269,7 +270,7 @@ function GenerateDialog({ days, onClose }: { days: string[]; onClose: () => void
           <DialogDescription>{t('plan.generateHint')}</DialogDescription>
         </DialogHeader>
         {!preview ? (
-          <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+          <LoadingAvatar />
         ) : preview.drafts.length === 0 ? (
           <p className="text-sm">{t('plan.nothingToBuy')}</p>
         ) : (
