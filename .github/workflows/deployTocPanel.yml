@@ -31,17 +31,9 @@ jobs:
         working-directory: web
 
       # Without VITE_API_URL the client falls back to mock mode (see
-      # web/src/api/client.ts) and ships an app running on fixtures.
-      #
-      # Right now that is CORRECT and deliberate: the Apps Script backend does
-      # not exist yet, so there is no URL to point at. Rather than fail the
-      # build, we shout about it — every single run says so in the job summary,
-      # which is why this cannot quietly become the permanent state.
-      #
-      # TODO(phase-3): once the backend is deployed and the secrets are set,
-      # turn both branches below into `exit 1`. That is the guard georgie and
-      # linkulino both carry, and the accident it prevents is a real one — an
-      # emptied secret silently replacing the live site with fake data.
+      # web/src/api/client.ts) and would ship an app running on sample data.
+      # Locally that is the point; on the live site it would silently replace
+      # the real kitchen with fixtures, so an empty secret fails the deploy.
       - name: Check backend config
         env:
           # Passed as env rather than interpolated into the script: `${{ }}` is
@@ -51,14 +43,12 @@ jobs:
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
         run: |
           if [ -z "$VITE_API_URL" ]; then
-            echo "::warning::VITE_API_URL is not set — deploying in MOCK MODE (fixtures, not a real sheet)."
-            echo "### 🦉 deployed in mock mode" >> "$GITHUB_STEP_SUMMARY"
-            echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "\`VITE_API_URL\` is not set, so this build runs on the fixtures in \`web/src/api/mock.ts\`." >> "$GITHUB_STEP_SUMMARY"
-            echo "Nothing on the live site is real data. Set the secret once the Apps Script backend exists." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::VITE_API_URL is not set: the build would run in mock mode on sample data."
+            exit 1
           fi
           if [ -z "$VITE_GOOGLE_CLIENT_ID" ]; then
-            echo "::warning::VITE_GOOGLE_CLIENT_ID is not set — sign-in is disabled in this build."
+            echo "::error::VITE_GOOGLE_CLIENT_ID is not set: nobody could sign in."
+            exit 1
           fi
 
       - name: Build SPA
@@ -95,7 +85,7 @@ jobs:
           # delete side of its sync, so anything placed on the server by hand
           # must be listed here or the next deploy will see it as "removed from
           # source" and delete it. `backup/` and `private/` are the spreadsheet
-          # backup cron and its output (phase 6); they are listed now so the
+          # backup cron and its output; they are listed now so the
           # first deploy after they exist cannot wipe them. Re-listing the
           # action's own defaults too, since setting `exclude` at all replaces
           # them rather than adding to them.

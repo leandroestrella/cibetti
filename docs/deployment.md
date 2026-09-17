@@ -92,7 +92,7 @@ neither `VITE_*` value is really secret: the client id is public by design, and 
 
 ### the mock-mode guard
 
-a build with no `VITE_API_URL` doesn't fail: it runs in **mock mode**, on the sample data in `web/src/api/mock.ts`. that's what you want locally with no backend, and never what you want on the live site. the workflow's "check backend config" step warns and writes a note in the run summary when either `VITE_*` secret is empty. once your production backend is live and the secrets are set, change both warnings in that step to `exit 1`, so an emptied secret can't quietly replace the real app with sample data.
+a build with no `VITE_API_URL` doesn't fail on its own: it runs in **mock mode**, on the sample data in `web/src/api/mock.ts`. that's what you want locally with no backend, and never what you want on the live site. so the workflow's "check backend config" step stops the deploy when either `VITE_*` secret is empty, and an emptied secret can't quietly replace the real app with sample data.
 
 ### files on the server the deploy must not touch
 
