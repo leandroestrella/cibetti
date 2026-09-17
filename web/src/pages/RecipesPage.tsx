@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { RecipePip } from '@/quantity/StatusPip'
 import { formatMinutes } from '@/lib/format'
+import { LoadingAvatar } from '@/components/LoadingAvatar'
 import {
   cardStatus, filterAndSort, filtersFromParams, filtersToParams, type CardStatus, type CollectionFilters, type SortKey,
 } from '@/lib/collection'
@@ -110,6 +111,7 @@ export function RecipesPage() {
         <Button asChild size="sm"><Link to="/recipe/new">{t('editor.add')}</Link></Button>,
         adminSlot,
       )}
+      {loading && recipes.length === 0 && <LoadingAvatar />}
       <p className="mb-4 text-sm text-muted-foreground">
         {loading ? t('common.loading') : t('recipes.count', { count: shown.length })}
       </p>

@@ -16,6 +16,7 @@ import { QuantityText } from '@/quantity/QuantityText'
 import { resolveIngredient } from '@/lib/ingredients'
 import { LANG_CODES, type LangCode } from '@/lib/parse'
 import { lineFromText, lineToText, splitIngredientList, suggestTimer, durationMinutes } from '@/lib/recipeDraft'
+import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 const selectClass = 'border-input bg-background h-9 w-full rounded-md border px-3 text-sm'
 const DIFFICULTIES: Difficulty[] = ['', 'easy', 'medium', 'hard']
@@ -111,7 +112,7 @@ export function RecipeEditorPage() {
   )
 
   if (!authorized) return <SignInWall />
-  if (!card) return <p className="py-12 text-center text-sm text-muted-foreground">{t('common.loading')}</p>
+  if (!card) return <LoadingAvatar />
 
   const update = (patch: Partial<RecipeFull>) => { setCard({ ...card, ...patch }); setDirty(true) }
   const setLinesDirty = (next: LineRow[]) => { setLines(next); setDirty(true) }
