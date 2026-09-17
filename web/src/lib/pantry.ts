@@ -42,6 +42,19 @@ export function draftFromText(text: string, index: IngredientIndex, lang?: LangC
   return { ingredientId: resolution.id, item, qty, confidence: resolution.confidence }
 }
 
+/**
+ * Split what was typed into one item per comma or line. A comma between two
+ * digits is a decimal comma ("1,5 kg farina") and stays inside its item.
+ */
+export function splitPantryText(text: string): string[] {
+  return String(text ?? '').split(/\r?\n|,(?!\d)|(?<!\d),/).map((part) => part.trim()).filter(Boolean)
+}
+
+/** Every item typed, understood; unreadable parts are dropped. */
+export function draftsFromText(text: string, index: IngredientIndex, lang?: LangCode): PantryDraft[] {
+  return splitPantryText(text).map((part) => draftFromText(part, index, lang)).filter((d): d is PantryDraft => d !== null)
+}
+
 /** The row already on the shelf for the same ingredient (or the same ad-hoc name). */
 export function findExisting(draft: { ingredientId: string | null; item: string }, pantry: PantryItem[]): PantryItem | null {
   const key = itemKey(draft.ingredientId, draft.item)

@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { QuantityText } from '@/quantity/QuantityText'
-import { draftFromText, findExisting, mergeChoice, newPantryRow, quantityFromText, quantityToText } from '@/lib/pantry'
+import { draftFromText, draftsFromText, findExisting, mergeChoice, newPantryRow, quantityFromText, quantityToText } from '@/lib/pantry'
 import type { Quantity } from '@/lib/units'
 
 const fieldClass = 'border-input bg-background h-9 w-full rounded-md border px-3 text-sm'
@@ -33,7 +33,9 @@ function LocationSelect({ value, onChange, id }: { value: string; onChange: (v: 
 }
 
 /**
- * Add something to the shelf with one typed line. An ingredient that is
+ * Add something to the shelf with one typed line, or several items at once
+ * separated by commas. With several, the ones already on the shelf are left as
+ * they are (listed, not saved) and the rest are added one by one. An ingredient that is
  * already there offers "add to it" (when the units can be reconciled) or
  * "replace it"; a name cibetti doesn't know is added as it is.
  */
@@ -50,7 +52,9 @@ export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenC
   // can't be found (it would be saved twice), so nothing is saved yet.
   const waiting = catalogLoading || !ready
 
-  const draft = useMemo(() => draftFromText(text, index, lang), [text, index, lang])
+  const drafts = useMemo(() => draftsFromText(text, index, lang), [text, index, lang])
+  const many = drafts.length > 1
+  const draft = useMemo(() => (many ? null : draftFromText(text, index, lang)), [many, text, index, lang])
   const existing = draft ? findExisting(draft, pantry) : null
   const choice = draft && existing ? mergeChoice(existing.qty, draft.qty, conversionOf(existing.ingredientId)) : null
 
@@ -63,6 +67,14 @@ export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenC
   const save = (qty: Quantity, row: PantryItem) =>
     void run(() => savePantryItem({ ...row, qty }), apply).then((ok) => { if (ok) close() })
 
+  const fresh = many ? drafts.filter((d) => !findExisting(d, pantry)) : []
+  const saveMany = () =>
+    void run(async () => {
+      let kitchen = null
+      for (const d of fresh) kitchen = await savePantryItem(newPantryRow(d, location))
+      return kitchen
+    }, (kitchen) => { if (kitchen) apply(kitchen) }).then((ok) => { if (ok) close() })
+
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
       <DialogContent>
@@ -74,10 +86,24 @@ export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenC
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!waiting && draft && !existing) save(draft.qty, newPantryRow(draft, location))
+            if (waiting) return
+            if (many) { if (fresh.length) saveMany() }
+            else if (draft && !existing) save(draft.qty, newPantryRow(draft, location))
           }}
         >
           <Input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={t('pantry.addPlaceholder')} />
+          {many && (
+            <ul className="max-h-48 space-y-0.5 overflow-y-auto text-sm text-muted-foreground">
+              {drafts.map((d, i) => (
+                <li key={i}>
+                  <QuantityText qty={d.qty} /> · {nameOf(d.ingredientId, d.item)}
+                  {findExisting(d, pantry)
+                    ? <span className="ml-2 text-xs">{t('pantry.alreadySkipped')}</span>
+                    : !d.ingredientId && <span className="ml-2 text-xs">{t('pantry.adHoc')}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
           {draft && (
             <p className="text-sm text-muted-foreground">
               <QuantityText qty={draft.qty} /> · {nameOf(draft.ingredientId, draft.item)}
@@ -111,7 +137,11 @@ export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenC
           {error && <p className="text-destructive text-sm">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={close}>{t('common.cancel')}</Button>
-            {!existing && <Button type="submit" disabled={busy || waiting || !draft}>{waiting ? t('common.loading') : t('pantry.add')}</Button>}
+            {!existing && (
+              <Button type="submit" disabled={busy || waiting || (many ? !fresh.length : !draft)}>
+                {waiting ? t('common.loading') : many ? t('pantry.addMany', { count: fresh.length }) : t('pantry.add')}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

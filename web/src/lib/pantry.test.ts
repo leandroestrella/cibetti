@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { MOCK_GROCERY, MOCK_INGREDIENTS, MOCK_PANTRY } from '@/api/mock'
 import { buildIngredientIndex } from './ingredients'
 import {
-  draftFromText, findExisting, isRunningOut, mergeChoice, newPantryRow, openSiblings, quantityFromText, quantityToText,
-  restockSuggestions,
+  draftFromText, draftsFromText, findExisting, isRunningOut, mergeChoice, newPantryRow, openSiblings, quantityFromText, quantityToText,
+  restockSuggestions, splitPantryText,
 } from './pantry'
 
 const index = buildIngredientIndex(MOCK_INGREDIENTS)
@@ -121,5 +121,18 @@ describe('quantityFromText / quantityToText: the edit fields', () => {
         expect(quantityFromText(quantityToText(q, lang), lang), `${lang} ${quantityToText(q, lang)}`).toEqual(q)
       }
     }
+  })
+})
+
+describe('splitPantryText / draftsFromText: several items at once', () => {
+  it('splits on commas and lines, keeping decimal commas', () => {
+    expect(splitPantryText('1,5 kg farina, 2 uova,sale\npepe nero, ')).toEqual(['1,5 kg farina', '2 uova', 'sale', 'pepe nero'])
+    expect(splitPantryText('')).toEqual([])
+  })
+
+  it('reads every item of a long comma-separated list', () => {
+    const drafts = draftsFromText('peperoncino, pepe nero, curcuma, origano, paprika dolce', index, 'it')
+    expect(drafts.map((d) => d.item)).toEqual(['peperoncino', 'pepe nero', 'curcuma', 'origano', 'paprika dolce'])
+    expect(drafts.every((d) => d.qty.unit === 'qb')).toBe(true)
   })
 })
