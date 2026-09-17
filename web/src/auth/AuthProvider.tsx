@@ -1,5 +1,5 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { clearReadCache, fetchMe, setIdTokenProvider } from '@/api/client'
+import { clearReadCache, fetchMe, setIdTokenProvider, TransientApiError } from '@/api/client'
 import { config, hasBackend } from '@/config'
 import i18n, { LANGUAGES } from '@/i18n'
 import { decodeJwt, forgetToken, readStoredToken, storeToken } from './token'
@@ -49,10 +49,11 @@ const AuthContext = createContext<AuthValue | null>(null)
 const GSI_SRC = 'https://accounts.google.com/gsi/client'
 
 /**
- * `loading` must never outlive a real request: above the client's own 45 s
- * fetch timeout, so a slow but legitimate restore is not cut short.
+ * `loading` must never outlive a real request: above a read's worst case in the
+ * client (three 30 s attempts with pauses between), so a slow but legitimate
+ * restore on a cold backend is not cut short.
  */
-const LOADING_BACKSTOP_MS = 50_000
+const LOADING_BACKSTOP_MS = 100_000
 
 /** Loads the Google Identity Services script once. */
 function loadGsi(): Promise<void> {
@@ -104,9 +105,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIdTokenProvider(() => tokenRef.current)
   }, [])
 
-  const dropToAnonymous = useCallback(() => {
+  /** `keepToken` leaves a remembered sign-in for the next load to try again. */
+  const dropToAnonymous = useCallback((keepToken = false) => {
     tokenRef.current = null
-    forgetToken()
+    if (!keepToken) forgetToken()
     clearReadCache()
     setName('')
     setPicture('')
@@ -137,7 +139,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(null)
       setStatus('signed-in')
     } catch (err) {
-      dropToAnonymous()
+      // The backend never answered (not a refusal): a remembered token is still
+      // good, so keep it for the next load rather than signing the person out.
+      dropToAnonymous(restored && err instanceof TransientApiError)
       if (!restored) setError(String(err))
     }
   }, [dropToAnonymous])
@@ -164,7 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Backstop: whatever goes wrong, `loading` cannot hang the app.
   useEffect(() => {
     if (status !== 'loading' || !hasBackend) return
-    const id = setTimeout(dropToAnonymous, LOADING_BACKSTOP_MS)
+    const id = setTimeout(() => dropToAnonymous(true), LOADING_BACKSTOP_MS)
     return () => clearTimeout(id)
   }, [status, dropToAnonymous])
 
@@ -194,7 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     window.google?.accounts.id.disableAutoSelect()
     setError(null)
-    dropToAnonymous()
+    dropToAnonymous(false)
   }, [dropToAnonymous])
 
   const renderButton = useCallback((el: HTMLElement | null) => {

@@ -40,10 +40,23 @@ export function setIdTokenProvider(provider: () => string | null): void {
 }
 
 /**
- * Apps Script cold starts are slow enough that the browser's default would give
- * up first. 45s is generous on purpose; the UI shows a spinner throughout.
+ * How long one attempt may take. A cold Apps Script can take tens of seconds,
+ * so these are generous; reads are also retried (below), so they give up on a
+ * stuck attempt sooner than a write, which is never sent twice.
  */
-const FETCH_TIMEOUT_MS = 45_000
+const READ_TIMEOUT_MS = 30_000
+const WRITE_TIMEOUT_MS = 45_000
+
+/**
+ * Pauses before retrying a read. After the script has been idle, Google spins
+ * up a fresh instance per concurrent request: some of those take half a minute
+ * and some come back as Google's own "page not found" HTML instead of our JSON.
+ * A second try reaches a warm instance.
+ */
+const RETRY_DELAYS_MS = [1_000, 3_000]
+
+/** POST actions that only read, and so are safe to send again. */
+const READ_ACTIONS = new Set(['me', 'kitchen', 'history', 'validate'])
 
 // ---------------------------------------------------------------------------
 // Read cache
@@ -94,28 +107,74 @@ function unwrap<T>(payload: ApiEnvelope<T>): T {
   return rest as T
 }
 
+/**
+ * The request never got an answer from our backend: a network error, a timeout,
+ * or Google answering in our place. As opposed to an `ok: false`, which is the
+ * backend's real answer and is never retried.
+ */
+export class TransientApiError extends ApiError {}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function attempt<T>(url: string, init: RequestInit, timeoutMs: number): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
+  } catch (err) {
+    throw new TransientApiError(`request failed: ${String(err)}`)
+  }
+  if (!res.ok) throw new TransientApiError(`${res.status} ${res.statusText}`)
+  let payload: ApiEnvelope<T>
+  try {
+    payload = (await res.json()) as ApiEnvelope<T>
+  } catch {
+    throw new TransientApiError('the response was not JSON')
+  }
+  return unwrap<T>(payload)
+}
+
+/** Identical reads already on their way: a second caller waits for the first. */
+const inFlight = new Map<string, Promise<unknown>>()
+
+/**
+ * Sends a request. Reads are shared while in flight (fewer concurrent requests
+ * means fewer cold instances) and retried on a transient failure; writes go
+ * exactly once, since a write that timed out may still have been applied.
+ */
+function send<T>(url: string, init: RequestInit, read: boolean): Promise<T> {
+  if (!read) return attempt<T>(url, init, WRITE_TIMEOUT_MS)
+  const key = `${init.method ?? 'GET'} ${url} ${String(init.body ?? '')}`
+  const pending = inFlight.get(key)
+  if (pending) return pending as Promise<T>
+  const run = (async () => {
+    for (let i = 0; ; i++) {
+      try {
+        return await attempt<T>(url, init, READ_TIMEOUT_MS)
+      } catch (err) {
+        if (!(err instanceof TransientApiError) || i >= RETRY_DELAYS_MS.length) throw err
+        await sleep(RETRY_DELAYS_MS[i])
+      }
+    }
+  })().finally(() => inFlight.delete(key))
+  inFlight.set(key, run)
+  return run
+}
+
 async function get<T>(action: string, params: Record<string, string> = {}): Promise<T> {
   const query = new URLSearchParams({ action, ...params })
   const token = getIdToken()
   if (token) query.set('idToken', token)
-  const res = await fetch(`${config.apiUrl}?${query.toString()}`, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  })
-  if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`)
-  return unwrap<T>((await res.json()) as ApiEnvelope<T>)
+  return send<T>(`${config.apiUrl}?${query.toString()}`, {}, true)
 }
 
 async function post<T>(body: Record<string, unknown>): Promise<T> {
   const token = getIdToken()
-  const res = await fetch(config.apiUrl, {
+  return send<T>(config.apiUrl, {
     method: 'POST',
     // text/plain avoids the CORS preflight Apps Script cannot answer.
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(token ? { ...body, idToken: token } : body),
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  })
-  if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`)
-  return unwrap<T>((await res.json()) as ApiEnvelope<T>)
+  }, READ_ACTIONS.has(String(body.action)))
 }
 
 // ---------------------------------------------------------------------------

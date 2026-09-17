@@ -169,3 +169,69 @@ describe('writes', () => {
     expect(calls).toBe(3) // the write, then a genuinely fresh read
   })
 })
+
+describe('a cold backend', () => {
+  // After the script has been idle, Google answers some requests with its own
+  // "page not found" HTML, or takes long enough to time out.
+  const notFound = { ok: false, status: 404, statusText: 'Not Found', json: async () => { throw new SyntaxError('not JSON') } } as unknown as Response
+  const html = { ok: true, status: 200, statusText: 'OK', json: async () => { throw new SyntaxError('not JSON') } } as unknown as Response
+  const answer = (body: unknown) => ({ ok: true, status: 200, statusText: 'OK', json: async () => body }) as Response
+
+  function respondWith(...responses: Array<Response | Error>) {
+    const fetchMock = vi.fn(async () => {
+      const next = responses.shift() ?? answer({ ok: true })
+      if (next instanceof Error) throw next
+      return next
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('retries a read that Google answered in our place, until the backend answers', async () => {
+    const { fetchMe } = await loadClient()
+    const fetchMock = respondWith(notFound, html, answer({ ok: true, authorized: true, name: 'Leandro', language: 'it', reason: '' }))
+    const me = fetchMe()
+    await vi.runAllTimersAsync()
+    await expect(me).resolves.toMatchObject({ authorized: true, name: 'Leandro' })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('gives up after three attempts with an error that says it was transient', async () => {
+    const { fetchMe, TransientApiError } = await loadClient()
+    respondWith(notFound, new TypeError('network down'), notFound)
+    const me = fetchMe().catch((err: unknown) => err)
+    await vi.runAllTimersAsync()
+    expect(await me).toBeInstanceOf(TransientApiError)
+  })
+
+  it('never retries the backend saying no', async () => {
+    const { getKitchen, TransientApiError, ApiError } = await loadClient()
+    const fetchMock = respondWith(answer({ ok: false, error: 'not authorized: not on the allowlist' }))
+    const err = await getKitchen().catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err).not.toBeInstanceOf(TransientApiError)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends a write exactly once, even when it may not have arrived', async () => {
+    const { savePantryItem, TransientApiError } = await loadClient()
+    const fetchMock = respondWith(notFound)
+    const err = await savePantryItem({
+      ingredientId: 'salt', item: 'sale', qty: { amount: 1, unit: 'kg' }, location: '', opened: '', bestBefore: '',
+      lastBought: '', lowThreshold: null, needsReview: false, notes: '',
+    }).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(TransientApiError)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('shares one request between callers asking the same thing at once', async () => {
+    const { fetchMe } = await loadClient()
+    const fetchMock = respondWith(answer({ ok: true, authorized: false, name: '', language: '', reason: 'sign-in required' }))
+    const [a, b] = await Promise.all([fetchMe(), fetchMe()])
+    expect(a).toEqual(b)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
