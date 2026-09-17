@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { hasBackend } from '@/config'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
+import { LarderPending } from '@/larder/LarderPending'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
@@ -60,7 +61,7 @@ export function TodayPage() {
 
   if (!authorized) return <SignInWall />
   // Nothing about tonight can be said before the kitchen has been read.
-  if (!ready) return <p className="py-12 text-center text-sm text-muted-foreground">{t('common.loading')}</p>
+  if (!ready) return <LarderPending />
 
   return (
     <div className="space-y-6">

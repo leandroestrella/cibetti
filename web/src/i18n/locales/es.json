@@ -25,7 +25,9 @@
     "search": "buscar",
     "all": "todo",
     "back": "atrás",
-    "of": "de"
+    "of": "de",
+    "loadFailed": "no pude llegar a la cocina. quizás solo se está despertando.",
+    "retry": "reintentar"
   },
   "demo": {
     "banner": "estás viendo datos de ejemplo — nada de esto es tu cocina"

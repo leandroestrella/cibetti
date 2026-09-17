@@ -7,6 +7,7 @@ import type { MealPlanEntry, MealStatus, RecipeFull } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
+import { LarderPending } from '@/larder/LarderPending'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
 import { SignInWall } from '@/components/SignInWall'
@@ -33,7 +34,7 @@ export function PlanPage() {
   const { t, i18n } = useTranslation()
   const { authorized } = useAuth()
   const { lists, termOf, recipes } = useKitchen()
-  const { plan } = useLarder()
+  const { plan, ready } = useLarder()
   const slot = useSubHeaderContainer()
   const adminSlot = useAdminSlotContainer()
   const today = todayIso()
@@ -47,6 +48,7 @@ export function PlanPage() {
   const lastPlanned = [...plan].sort((a, b) => b.date.localeCompare(a.date))[0]
 
   if (!authorized) return <SignInWall />
+  if (!ready) return <LarderPending />
 
   const dayLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(i18n.resolvedLanguage, { weekday: 'long', day: 'numeric', month: 'short' })
   const titleOf = (e: MealPlanEntry) => (e.recipeId ? recipes.find((r) => r.id === e.recipeId)?.title ?? e.title : e.title)

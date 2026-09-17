@@ -25,7 +25,9 @@
     "search": "search",
     "all": "all",
     "back": "back",
-    "of": "of"
+    "of": "of",
+    "loadFailed": "couldn't reach the kitchen. it may just be waking up.",
+    "retry": "try again"
   },
   "demo": {
     "banner": "you're looking at sample data — nothing here is your kitchen"
