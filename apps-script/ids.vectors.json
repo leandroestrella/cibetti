@@ -1,0 +1,101 @@
+{
+  "_comment": "Shared by apps-script/ids.test.js and web/src/api/ids.test.ts. Both implementations must pass every row; add a row here rather than to either test file.",
+  "threeOf": [
+    { "text": "Spaghetti alla carbonara", "expected": "SPA" },
+    { "text": "Il risotto ai funghi", "expected": "RIS" },
+    { "text": "La ribollita", "expected": "RIB" },
+    { "text": "L'insalata di farro", "expected": "INS" },
+    { "text": "Los ñoquis del 29", "expected": "NOQ" },
+    { "text": "Crème brûlée", "expected": "CRE" },
+    { "text": "7 layer dip", "expected": "7LA" },
+    { "text": "Fo", "expected": "FOX" },
+    { "text": "The", "expected": "XXX" },
+    { "text": "", "expected": "XXX" }
+  ],
+  "recipeId": [
+    {
+      "case": "next serial within the course",
+      "title": "Risotto ai funghi", "course": "primi",
+      "courseCodes": { "primi": "PRI", "dolci": "DOL" },
+      "existing": ["PRI-CAR-001", "PRI-RIS-002", "DOL-TIR-001"],
+      "expected": "PRI-RIS-003"
+    },
+    {
+      "case": "article stripped from the title",
+      "title": "La ribollita", "course": "primi",
+      "courseCodes": { "primi": "PRI" },
+      "existing": [],
+      "expected": "PRI-RIB-001"
+    },
+    {
+      "case": "accents stripped from the title",
+      "title": "Crème caramel", "course": "dolci",
+      "courseCodes": { "dolci": "DOL" },
+      "existing": ["DOL-TIR-004"],
+      "expected": "DOL-CRE-005"
+    },
+    {
+      "case": "no course",
+      "title": "Frittata", "course": "",
+      "courseCodes": { "primi": "PRI" },
+      "existing": ["PRI-CAR-001"],
+      "expected": "MIS-FRI-001"
+    },
+    {
+      "case": "course without a code",
+      "title": "Pâté de campagne", "course": "street food",
+      "courseCodes": { "primi": "PRI" },
+      "existing": ["MIS-XXX-007"],
+      "expected": "MIS-PAT-008"
+    },
+    {
+      "case": "course matched case-insensitively, code upper-cased",
+      "title": "Tiramisù", "course": "Dolci",
+      "courseCodes": { "dolci": "dol" },
+      "existing": [],
+      "expected": "DOL-TIR-001"
+    },
+    {
+      "case": "malformed code falls back to MIS",
+      "title": "Panna cotta", "course": "dolci",
+      "courseCodes": { "dolci": "DOLCE" },
+      "existing": [],
+      "expected": "MIS-PAN-001"
+    },
+    {
+      "case": "serial rollover past 999",
+      "title": "Tortellini in brodo", "course": "primi",
+      "courseCodes": { "primi": "PRI" },
+      "existing": ["PRI-POM-999", "not-an-id", ""],
+      "expected": "PRI-TOR-1000"
+    }
+  ],
+  "groceryId": [
+    {
+      "case": "next serial that day",
+      "day": "2026-08-22",
+      "existing": ["G-20260822-0001", "G-20260822-0006", "G-20260821-0042"],
+      "expected": "G-20260822-0007"
+    },
+    {
+      "case": "first row of a new day",
+      "day": "2026-08-23",
+      "existing": ["G-20260822-0006"],
+      "expected": "G-20260823-0001"
+    },
+    {
+      "case": "serial rollover past 9999",
+      "day": "2026-08-23",
+      "existing": ["G-20260823-9999"],
+      "expected": "G-20260823-10000"
+    }
+  ],
+  "ingredientId": [
+    { "case": "plain", "name": "Olive oil", "existing": [], "expected": "olive-oil" },
+    { "case": "apostrophe and articles kept", "name": "olio d’oliva", "existing": [], "expected": "olio-d-oliva" },
+    { "case": "accents", "name": "  Crème fraîche ", "existing": [], "expected": "creme-fraiche" },
+    { "case": "ñ", "name": "Jalapeño", "existing": [], "expected": "jalapeno" },
+    { "case": "collision", "name": "onion", "existing": ["onion", "onion-2"], "expected": "onion-3" },
+    { "case": "nothing usable", "name": "!!!", "existing": [], "expected": "ingredient" }
+  ]
+}

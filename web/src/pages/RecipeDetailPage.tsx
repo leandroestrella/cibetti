@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { addGroceryItems, getRecipe } from '@/api/client'
+import { addGroceryItems, getRecipe, toggleFavorite } from '@/api/client'
 import type { RecipeFull } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
+import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { Button } from '@/components/ui/button'
 import { LinePip, RecipePip } from '@/quantity/StatusPip'
 import { QuantityText } from '@/quantity/QuantityText'
@@ -62,6 +63,24 @@ export function RecipeDetailPage() {
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-medium">{recipe.title}</h1>
           {match && <RecipePip status={match.status} />}
+          {/* Said even when the recipe already reads "missing": both are true. */}
+          {match && match.unknownCount > 0 && match.status !== 'unsure' && (
+            <span className="text-xs text-muted-foreground">{t('recipe.unknownCount', { count: match.unknownCount })}</span>
+          )}
+          {authorized && (
+            <Button
+              size="sm" variant="ghost" aria-pressed={recipe.favorite}
+              aria-label={recipe.favorite ? t('recipes.unfavorite') : t('recipes.favorite')}
+              onClick={() => void toggleFavorite(recipe.id).then((r) => setRecipe(r))}
+            >
+              {recipe.favorite ? '★' : '☆'}
+            </Button>
+          )}
+          {authorized && (
+            <Button asChild size="sm" variant="ghost" className="ml-auto">
+              <Link to={`/recipe/${recipe.id}/edit`}>{t('editor.edit')}</Link>
+            </Button>
+          )}
         </div>
         {recipe.summary && <p className="text-muted-foreground">{recipe.summary}</p>}
         <Timings recipe={recipe} />
@@ -71,7 +90,18 @@ export function RecipeDetailPage() {
         {recipe.course && (
           <p className="text-xs text-muted-foreground">{termOf(lists.courses, recipe.course)}</p>
         )}
+        <p className="text-xs text-muted-foreground">
+          {recipe.timesCooked > 0
+            ? t('recipe.cooked', { count: recipe.timesCooked, date: recipe.lastCooked })
+            : t('recipe.neverCooked')}
+        </p>
       </header>
+
+      {authorized && recipe.steps.length > 0 && (
+        <Button asChild size="lg" className="w-full sm:w-auto">
+          <Link to={`/cook/${recipe.id}?servings=${wanted}`}>🍳 {t('cook.cook')}</Link>
+        </Button>
+      )}
 
       <ServingsScaler
         base={recipe.servings}
@@ -235,6 +265,7 @@ function MissingPanel({
               <LinePip status={line.status} reason={line.reason} />
               <span>{line.name}</span>
               <span className="text-xs">— {t(reasonCopyKey(line.reason) || 'status.unknown')}</span>
+              {!line.ingredientId && <ThisIsButton word={line.name} />}
             </li>
           ))}
         </ul>
@@ -255,7 +286,10 @@ function ShortfallLine({ line }: { line: RecipeMatchLine }) {
   return (
     <li className="flex items-baseline gap-2">
       <LinePip status={line.status} reason={line.reason} />
-      <span className="flex-1">{line.name}</span>
+      <span className="flex-1">
+        {line.name}
+        {!line.ingredientId && <span className="ml-2"><ThisIsButton word={line.name} /></span>}
+      </span>
       <span className="tabular-nums text-muted-foreground">
         <QuantityText qty={line.short ?? line.need} />
       </span>

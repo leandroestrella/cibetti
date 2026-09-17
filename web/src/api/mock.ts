@@ -14,7 +14,7 @@
  *  - the grocery list is half-checked, as it would be mid-shop.
  */
 import type {
-  Bootstrap, GroceryItem, Ingredient, Kitchen, Lists, MealPlanEntry,
+  Bootstrap, GroceryItem, HistoryEntry, Ingredient, Kitchen, Lists, MealPlanEntry,
   PantryItem, RecipeCard, RecipeFull, RecipeIngredient, RecipeStep,
 } from './types'
 import type { LangCode } from '@/lib/parse'
@@ -511,8 +511,8 @@ export interface MockStore {
   pantry: PantryItem[]
   grocery: GroceryItem[]
   plan: MealPlanEntry[]
-  /** Bumped to mint grocery ids within a session. */
-  serial: number
+  /** What this session's writes changed, oldest first, as the History tab records it. */
+  history: HistoryEntry[]
 }
 
 /** A fresh deep copy, so a session's writes never leak into the next one. */
@@ -524,13 +524,14 @@ export function freshMockStore(): MockStore {
     pantry: MOCK_PANTRY,
     grocery: MOCK_GROCERY,
     plan: MOCK_PLAN,
-    serial: 100,
+    history: [],
   })
 }
 
 export function mockBootstrap(store: MockStore): Bootstrap {
   return {
-    recipes: store.recipes.filter((r) => !r.archived).map(toCard),
+    // Archived recipes come along, flagged: the collection hides them by default.
+    recipes: store.recipes.map(toCard),
     ingredients: store.ingredients.filter((i) => !i.archived),
     lists: store.lists,
   }

@@ -22,6 +22,12 @@ const RecipeDetailPage = lazy(() =>
 )
 const PantryPage = lazy(() => import('@/pages/PantryPage').then((m) => ({ default: m.PantryPage })))
 const GroceryPage = lazy(() => import('@/pages/GroceryPage').then((m) => ({ default: m.GroceryPage })))
+const RecipeEditorPage = lazy(() => import('@/pages/RecipeEditorPage').then((m) => ({ default: m.RecipeEditorPage })))
+const CookPage = lazy(() => import('@/pages/CookPage').then((m) => ({ default: m.CookPage })))
+const TodayPage = lazy(() => import('@/pages/TodayPage').then((m) => ({ default: m.TodayPage })))
+const HistoryPage = lazy(() => import('@/pages/HistoryPage').then((m) => ({ default: m.HistoryPage })))
+const PlanPage = lazy(() => import('@/pages/PlanPage').then((m) => ({ default: m.PlanPage })))
+const IngredientsPage = lazy(() => import('@/pages/IngredientsPage').then((m) => ({ default: m.IngredientsPage })))
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })))
 
 /** A header nav glyph: a literal emoji link with a tooltip, as in both siblings. */
@@ -32,7 +38,7 @@ function NavGlyph({ to, glyph, label }: { to: string; glyph: string; label: stri
         <Link
           to={to}
           aria-label={label}
-          className="hover:bg-accent rounded-md p-2 text-lg leading-none"
+          className="hover:bg-accent rounded-md p-1.5 text-lg leading-none sm:p-2"
         >
           {glyph}
         </Link>
@@ -88,10 +94,15 @@ function Layout({ children }: { children: ReactNode }) {
               </p>
             </Link>
           </div>
-          <div className="flex items-center gap-1">
+          {/* Eight glyphs: tighter on a phone so the wordmark keeps its room. */}
+          <div className="flex shrink-0 items-center sm:gap-1">
             <LanguageSwitcher />
+            <NavGlyph to="/today" glyph="🍳" label={t('nav.today')} />
             <NavGlyph to="/pantry" glyph="🧺" label={t('nav.pantry')} />
             <NavGlyph to="/grocery" glyph="🛒" label={t('nav.grocery')} />
+            <NavGlyph to="/plan" glyph="📅" label={t('nav.plan')} />
+            <NavGlyph to="/ingredients" glyph="🥕" label={t('nav.ingredients')} />
+            <NavGlyph to="/history" glyph="🕘" label={t('nav.history')} />
             {/* privacy notice for this site, in the visitor's language */}
             <Tooltip>
               <TooltipTrigger asChild>
@@ -100,7 +111,7 @@ function Layout({ children }: { children: ReactNode }) {
                   target="_blank"
                   rel="noreferrer"
                   aria-label={t('nav.privacy')}
-                  className="hover:bg-accent rounded-md p-2 text-lg leading-none"
+                  className="hover:bg-accent rounded-md p-1.5 text-lg leading-none sm:p-2"
                 >
                   🛡️
                 </a>
@@ -116,8 +127,9 @@ function Layout({ children }: { children: ReactNode }) {
           <div ref={setAdminSlot} className="flex items-center gap-2" />
           <AuthBar />
         </div>
-        {/* Pages portal the rest of their sticky toolbar here. */}
-        <div ref={setSlot} />
+        {/* Pages portal the rest of their sticky toolbar here, inside the same
+            centered column as the rows above, so it lines up with the content. */}
+        <div ref={setSlot} className="mx-auto w-full max-w-2xl px-4 empty:hidden" />
       </header>
 
       <AdminSlotContext value={adminSlot}>
@@ -210,19 +222,36 @@ export default function App() {
 
   return (
     <TooltipProvider delayDuration={200}>
+      <Routes>
+        {/* Cook mode replaces the app chrome entirely: full screen, its own timers. */}
+        <Route path="/cook/:id" element={<Suspense fallback={<LoadingAvatar />}><CookPage /></Suspense>} />
+        <Route path="*" element={<AppShell demo={demo} />} />
+      </Routes>
+    </TooltipProvider>
+  )
+}
+
+function AppShell({ demo }: { demo: boolean }) {
+  return (
       <Layout>
         {demo && <DemoBanner />}
         <Suspense fallback={<LoadingAvatar />}>
           <Routes>
             <Route path="/" element={<RecipesPage />} />
+            {/* /recipe/new must come before /recipe/:id, or "new" reads as an id. */}
+            <Route path="/recipe/new" element={<RecipeEditorPage />} />
             <Route path="/recipe/:id" element={<RecipeDetailPage />} />
+            <Route path="/recipe/:id/edit" element={<RecipeEditorPage key="edit" />} />
             <Route path="/pantry" element={<PantryPage />} />
             <Route path="/grocery" element={<GroceryPage />} />
+            <Route path="/ingredients" element={<IngredientsPage />} />
+            <Route path="/plan" element={<PlanPage />} />
+            <Route path="/today" element={<TodayPage />} />
+            <Route path="/history" element={<HistoryPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </Layout>
-    </TooltipProvider>
   )
 }

@@ -1,0 +1,14 @@
+# Only push the Apps Script sources + manifest. Everything else stays local.
+**/**
+
+!appsscript.json
+!Code.js
+!api.js
+!ids.js
+!seed.js
+!setup.js
+!sheets.js
+!auth.js
+!history.js
+!writes.js
+!validate.js

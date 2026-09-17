@@ -33,6 +33,12 @@ interface KitchenValue {
   /** Where an aisle sits in the walk round the shop. */
   aisleRank: (aisle: string) => number
   reload: () => Promise<void>
+  /**
+   * Put a saved ingredient straight into the catalog (and so into the index),
+   * so a taught alias or a filled conversion changes every match at once
+   * instead of after the next reload.
+   */
+  upsertIngredient: (ingredient: Ingredient) => void
 }
 
 const EMPTY_LISTS: Lists = {
@@ -69,6 +75,13 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { void load() }, [load])
 
+  const upsertIngredient = useCallback((ingredient: Ingredient) => {
+    setIngredients((current) => {
+      const others = current.filter((i) => i.id !== ingredient.id)
+      return ingredient.archived ? others : [...others, ingredient]
+    })
+  }, [])
+
   // Rebuilding the index is the expensive part of every match, so it is built
   // once per catalog rather than once per recipe card.
   const index = useMemo(
@@ -92,7 +105,8 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
     aisleOf: (category) => lists.categoryToAisle[category] ?? '',
     aisleRank: (aisle) => lists.aisleOrder[aisle] ?? Number.MAX_SAFE_INTEGER,
     reload: load,
-  }), [recipes, ingredients, lists, index, loading, error, lang, load])
+    upsertIngredient,
+  }), [recipes, ingredients, lists, index, loading, error, lang, load, upsertIngredient])
 
   return <KitchenContext value={value}>{children}</KitchenContext>
 }

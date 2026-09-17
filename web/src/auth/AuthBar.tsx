@@ -1,28 +1,67 @@
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
 import { useAuth } from './AuthProvider'
 
 /**
- * Sign-in control for the header.
- *
- * Phase 1 has no Google Identity Services wiring yet, so this reports the state
- * the app is actually in rather than showing a button that cannot work. Phase 3
- * replaces the body with the real GIS button and the signed-in identity block,
- * exactly as in linkulino and georgie — the slot it occupies in the header is
- * already the right one.
+ * Renders Google's own button and clears it on unmount. Keeping it in its own
+ * component (with a `key` per AuthBar branch) makes sure the button Google
+ * injects is discarded after sign-in instead of lingering in a reused node.
+ */
+export function GoogleButton() {
+  const { renderButton } = useAuth()
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    renderButton(el)
+    return () => {
+      if (el) el.innerHTML = ''
+    }
+  }, [renderButton])
+  return <div ref={ref} />
+}
+
+/**
+ * Sign-in control for the header. A plain "sign in" button until the visitor
+ * clicks it (Google's script loads only then), Google's button once it is
+ * ready, and the identity block once signed in. Cosmetic only: the backend
+ * checks every gated request itself.
  */
 export function AuthBar() {
   const { t } = useTranslation()
-  const { status, demo } = useAuth()
+  const { status, name, picture, authorized, demo, configured, googleReady, googleLoading, error, startSignIn, signOut } = useAuth()
 
-  if (demo) {
+  if (demo) return <span className="text-muted-foreground text-xs">{t('auth.demo')}</span>
+  if (!configured) return <span className="text-muted-foreground hidden text-xs sm:inline">{t('auth.notConfigured')}</span>
+  if (status === 'loading') return <span className="text-muted-foreground text-xs">{t('common.loading')}</span>
+
+  if (status === 'signed-in') {
     return (
-      <span className="text-muted-foreground text-xs">{t('auth.demo')}</span>
+      <div key="signed-in" className="flex min-w-0 items-center gap-2">
+        <div className="min-w-0 text-right leading-tight">
+          <div className="truncate text-sm">{name}</div>
+          {!authorized && <div className="text-muted-foreground text-xs">{t('auth.notAuthorized')}</div>}
+        </div>
+        {picture && (
+          <img src={picture} alt="" className="size-7 shrink-0 rounded-full" referrerPolicy="no-referrer" />
+        )}
+        <Button variant="outline" size="sm" className="shrink-0" onClick={signOut}>
+          {t('auth.signOut')}
+        </Button>
+      </div>
     )
   }
 
-  if (status === 'loading') {
-    return <span className="text-muted-foreground text-xs">{t('common.loading')}</span>
-  }
-
-  return <span className="text-muted-foreground hidden text-xs sm:inline">{t('auth.notConfigured')}</span>
+  return (
+    <div key="anonymous" className="flex min-w-0 flex-col items-end gap-1">
+      {googleReady ? (
+        <GoogleButton />
+      ) : (
+        <Button variant="outline" size="sm" className="shrink-0" onClick={startSignIn} disabled={googleLoading}>
+          {googleLoading ? t('auth.signingIn') : t('auth.signIn')}
+        </Button>
+      )}
+      {error && <span className="text-destructive text-xs">{t('auth.restoreFailed')}</span>}
+    </div>
+  )
 }

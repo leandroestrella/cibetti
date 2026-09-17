@@ -1,0 +1,163 @@
+{
+  "ok": true,
+  "recipe": {
+    "id": "PRI-PAS-001",
+    "title": "pasta al pomodoro",
+    "course": "primi",
+    "cuisine": "italian",
+    "servings": 2,
+    "prepMin": 5,
+    "cookMin": 15,
+    "restMin": null,
+    "totalMin": 20,
+    "difficulty": "easy",
+    "tags": [
+      "quick",
+      "vegetarian"
+    ],
+    "language": "it",
+    "source": "",
+    "sourceUrl": "",
+    "imageUrl": "",
+    "summary": "la prova del nove di qualsiasi cucina.",
+    "notes": "",
+    "ingredientIds": [
+      "pasta",
+      "passata",
+      "garlic",
+      "olive-oil",
+      "basil",
+      "salt"
+    ],
+    "timesCooked": 0,
+    "lastCooked": "",
+    "favorite": true,
+    "archived": false,
+    "ingredients": [
+      {
+        "lineId": "PRI-PAS-001#1",
+        "recipeId": "PRI-PAS-001",
+        "sort": 1,
+        "ingredientId": "pasta",
+        "item": "spaghetti",
+        "qty": {
+          "amount": 320,
+          "unit": "g"
+        },
+        "prepNote": "",
+        "optional": false,
+        "group": ""
+      },
+      {
+        "lineId": "PRI-PAS-001#2",
+        "recipeId": "PRI-PAS-001",
+        "sort": 2,
+        "ingredientId": "passata",
+        "item": "passata di pomodoro",
+        "qty": {
+          "amount": 500,
+          "unit": "ml"
+        },
+        "prepNote": "",
+        "optional": false,
+        "group": ""
+      },
+      {
+        "lineId": "PRI-PAS-001#3",
+        "recipeId": "PRI-PAS-001",
+        "sort": 3,
+        "ingredientId": "garlic",
+        "item": "aglio",
+        "qty": {
+          "amount": 1,
+          "unit": "pcs"
+        },
+        "prepNote": "schiacciato",
+        "optional": false,
+        "group": ""
+      },
+      {
+        "lineId": "PRI-PAS-001#4",
+        "recipeId": "PRI-PAS-001",
+        "sort": 4,
+        "ingredientId": "olive-oil",
+        "item": "olio extravergine",
+        "qty": {
+          "amount": 3,
+          "unit": "tbsp"
+        },
+        "prepNote": "",
+        "optional": false,
+        "group": ""
+      },
+      {
+        "lineId": "PRI-PAS-001#5",
+        "recipeId": "PRI-PAS-001",
+        "sort": 5,
+        "ingredientId": "basil",
+        "item": "basilico",
+        "qty": {
+          "amount": null,
+          "unit": "qb"
+        },
+        "prepNote": "",
+        "optional": false,
+        "group": ""
+      },
+      {
+        "lineId": "PRI-PAS-001#6",
+        "recipeId": "PRI-PAS-001",
+        "sort": 6,
+        "ingredientId": "salt",
+        "item": "sale",
+        "qty": {
+          "amount": null,
+          "unit": "qb"
+        },
+        "prepNote": "",
+        "optional": false,
+        "group": ""
+      },
+      {
+        "lineId": "PRI-PAS-001#7",
+        "recipeId": "PRI-PAS-001",
+        "sort": 7,
+        "ingredientId": null,
+        "item": "ricotta salata",
+        "qty": {
+          "amount": 40,
+          "unit": "g"
+        },
+        "prepNote": "",
+        "optional": true,
+        "group": "per servire"
+      }
+    ],
+    "steps": [
+      {
+        "recipeId": "PRI-PAS-001",
+        "step": 1,
+        "text": "Scalda l’olio con l’aglio schiacciato.",
+        "minutes": null,
+        "timer": false,
+        "group": ""
+      },
+      {
+        "recipeId": "PRI-PAS-001",
+        "step": 2,
+        "text": "Aggiungi la passata e cuoci il sugo.",
+        "minutes": 15,
+        "timer": true,
+        "group": ""
+      },
+      {
+        "recipeId": "PRI-PAS-001",
+        "step": 3,
+        "text": "Scola la pasta al dente e mantecala nel sugo con il basilico.",
+        "minutes": null,
+        "timer": false,
+        "group": ""
+      }
+    ]
+  }
+}

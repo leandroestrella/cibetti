@@ -11,11 +11,10 @@ The mascot is the civetta: an owl-person in a tweed jacket and quilted cooking g
 | `assets/cibetti.jpeg` | yes | the original 1024×1024 still on white, kept for reference — nothing links to it |
 | `assets/cibetti.png` | yes | 640px transparent still, not shown anywhere; the largest clean cutout if one is ever needed |
 | `web/public/og-image.png` | yes | 1200×630 link-preview card on white: the owl plus the name and English tagline in Geist, referenced by the `og:image` tag in `web/index.html` as `https://cibetti.leandroestrella.com/og-image.png` |
-| `web/public/cibetti-icon.png` | yes | 192px transparent crop of the head: the favicon |
 | `web/public/apple-touch-icon.png` | yes | 180px crop of the head on white (iOS fills transparency with black) |
 | `scripts/mascot/` | yes | the scripts that produce all of the above |
 
-`web/src/components/Mascot.tsx` is the only component that references the avatar files; pages pick the size with a width class and pass `large` for the lightbox. The favicon links are in `web/index.html`.
+`web/src/components/Mascot.tsx` is the only component that references the avatar files; pages pick the size with a width class and pass `large` for the lightbox. The favicon links are in `web/index.html`: the browser-tab favicon is the 🦉 emoji drawn as an inline SVG, and the apple-touch icon is the head crop above.
 
 The owl emoji (🦉) is still used as a small inline glyph for "can't tell" in the recipe status and for pantry rows that need review. Those are status icons, not the mascot, so they stay as text.
 
@@ -40,7 +39,7 @@ The owl emoji (🦉) is still used as a small inline glyph for "can't tell" in t
    ```bash
    /tmp/mascot-venv/bin/python scripts/mascot/export.py still wip/<your-still>.jpeg
    ```
-   This writes `assets/cibetti.png`, `web/public/cibetti-sm.png`, `web/public/cibetti-icon.png`, `web/public/apple-touch-icon.png` and `web/public/og-image.png`.
+   This writes `assets/cibetti.png`, `web/public/cibetti-sm.png`, `web/public/apple-touch-icon.png` and `web/public/og-image.png`.
    The preview card reads the Geist font from `web/node_modules`, so run `npm install` in `web/` first. If the English tagline in `web/src/i18n/locales/en.json` changes, update `OG_TAGLINE` in the script and the `og:description` tag to match.
 
 4. **Animation.** Extract frames, build the GIF, shrink it, and copy it for the READMEs:

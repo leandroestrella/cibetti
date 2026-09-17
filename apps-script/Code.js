@@ -1,0 +1,271 @@
+/**
+ * Cibetti — Apps Script web app (bound to the kitchen spreadsheet).
+ *
+ * The ONLY file that touches SpreadsheetApp. Everything it does with the values
+ * it reads is pure logic in the other files, unit-tested in Node:
+ *   - api.js     the public reads and the response envelope
+ *   - sheets.js  the column contract and row ↔ object mapping
+ *   - setup.js   the tab layout setupSheets builds
+ *   - seed.js    the unit table, Lists taxonomy and starter ingredients
+ *   - ids.js     recipe, grocery and ingredient id minting
+ *   - writes.js  sign-in gating, the kitchen read and every write
+ *   - auth.js    allowlist decisions on verified token claims
+ *   - history.js the before → after text written to the History tab
+ *   - validate.js the sheet check validateSheet reports
+ *
+ * Endpoints:
+ *   GET  (public — recipes are shared by link)
+ *        ?action=health | bootstrap | recipe&id=PRI-RIS-043 | lists
+ *   POST (JSON body sent as text/plain, so browsers skip the CORS preflight
+ *        Apps Script cannot answer; carries the Google ID token as `idToken`)
+ *        me | kitchen | history | validate | savePantry | deletePantry | deductPantry | addGrocery | checkGrocery |
+ *        uncheckGrocery | clearChecked | saveIngredient | archiveIngredient |
+ *        saveRecipe | archiveRecipe | toggleFavorite | savePlanEntry |
+ *        deletePlanEntry | recordCooked
+ *
+ * Run `setupSheets` once from the editor's Run menu on a new sheet (it also
+ * grants the spreadsheet scope). Re-running it is safe: it adds missing tabs
+ * and columns and never clears or overwrites data.
+ *
+ * Run `validateSheet` from the Run menu after editing the sheet by hand: it
+ * rewrites the Validation tab with every problem it finds and changes nothing
+ * else.
+ *
+ * Scopes: `spreadsheets.currentonly` (the script only ever opens the sheet it
+ * is bound to) and `script.external_request` (the tokeninfo call that checks a
+ * sign-in token). Script Property `OAUTH_CLIENT_ID` must hold the web client id;
+ * without it every gated request is refused.
+ */
+
+/**
+ * GET entry point.
+ * @param {GoogleAppsScript.Events.DoGet} e
+ * @return {GoogleAppsScript.Content.TextOutput}
+ */
+function doGet(e) {
+  return json_(handleGet((e && e.parameter) || {}, sheetReader_(SpreadsheetApp.getActive())))
+}
+
+/**
+ * POST entry point. Every action except `me` requires a signed-in user on the
+ * Users tab; writes run under the script lock.
+ * @param {GoogleAppsScript.Events.DoPost} e
+ * @return {GoogleAppsScript.Content.TextOutput}
+ */
+function doPost(e) {
+  var body
+  try {
+    body = JSON.parse((e && e.postData && e.postData.contents) || '{}')
+  } catch (err) {
+    return json_({ ok: false, error: 'request body is not JSON' })
+  }
+  var ss = SpreadsheetApp.getActive()
+  var now = new Date()
+  return json_(handlePost(body, {
+    readTab: sheetReader_(ss),
+    writeTab: function (name, values) { writeTab_(ss, name, values) },
+    verifyToken: verifyIdToken_,
+    clientId: PropertiesService.getScriptProperties().getProperty('OAUTH_CLIENT_ID') || '',
+    now: now,
+    today: Utilities.formatDate(now, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd'),
+    withLock: withScriptLock_,
+  }))
+}
+
+/**
+ * Asks Google whether an ID token is genuine and unexpired; returns its claims,
+ * or null when it is not (or the check itself failed).
+ * @param {string} idToken
+ * @return {Object|null}
+ */
+function verifyIdToken_(idToken) {
+  try {
+    var res = UrlFetchApp.fetch(
+      'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken),
+      { muteHttpExceptions: true },
+    )
+    return res.getResponseCode() === 200 ? JSON.parse(res.getContentText()) : null
+  } catch (err) {
+    return null
+  }
+}
+
+/**
+ * Runs `fn` holding the script lock, so two writes never interleave.
+ * @param {function(): *} fn
+ * @return {*}
+ */
+function withScriptLock_(fn) {
+  var lock = LockService.getScriptLock()
+  lock.waitLock(30000)
+  try {
+    return fn()
+  } finally {
+    lock.releaseLock()
+  }
+}
+
+/**
+ * Replaces a tab's values (header first). Rows the new values no longer reach
+ * are cleared, not deleted, so formats and dropdowns stay in place.
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
+ * @param {string} name
+ * @param {Array<Array<*>>} values
+ */
+function writeTab_(ss, name, values) {
+  var sheet = ss.getSheetByName(name) || ss.insertSheet(name)
+  var cols = values[0].length
+  var oldRows = sheet.getLastRow()
+  if (sheet.getMaxColumns() < cols) sheet.insertColumnsAfter(sheet.getMaxColumns(), cols - sheet.getMaxColumns())
+  if (sheet.getMaxRows() < values.length) sheet.insertRowsAfter(sheet.getMaxRows(), values.length - sheet.getMaxRows())
+  sheet.getRange(1, 1, values.length, cols).setValues(values)
+  if (oldRows > values.length) sheet.getRange(values.length + 1, 1, oldRows - values.length, cols).clearContent()
+}
+
+/**
+ * A `readTab(name)` over the live sheet, reading each tab at most once per
+ * request. A missing or empty tab reads as `[]`.
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
+ * @return {function(string): Array<Array<*>>}
+ */
+function sheetReader_(ss) {
+  var memo = {}
+  return function (name) {
+    if (!Object.prototype.hasOwnProperty.call(memo, name)) {
+      var sheet = ss.getSheetByName(name)
+      memo[name] = sheet && sheet.getLastRow() > 0 ? sheet.getDataRange().getValues() : []
+    }
+    return memo[name]
+  }
+}
+
+/**
+ * @param {Object} data
+ * @return {GoogleAppsScript.Content.TextOutput}
+ */
+function json_(data) {
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON)
+}
+
+// ---------------------------------------------------------------------------
+// Setup
+// ---------------------------------------------------------------------------
+
+/**
+ * Builds or repairs every tab: header rows, frozen headers, plain-text date
+ * columns, checkboxes and dropdowns, and seeds Lists and Ingredients when they
+ * have no rows yet. Safe to re-run.
+ */
+function setupSheets() {
+  var ss = SpreadsheetApp.getActive()
+  setupUnitsTab()
+  var sheets = {}
+  for (var i = 0; i < TABS.length; i++) sheets[TABS[i]] = ensureTab_(ss, TABS[i])
+  sheets[UNITS_TAB] = ss.getSheetByName(UNITS_TAB)
+
+  seedIfEmpty_(sheets.Lists, seedListsRows)
+  seedIfEmpty_(sheets.Ingredients, seedIngredientsRows)
+
+  var text = textColumns()
+  for (var t = 0; t < text.length; t++) {
+    columnBody_(sheets[text[t].tab], text[t].column).setNumberFormat('@')
+  }
+  var checkbox = SpreadsheetApp.newDataValidation().requireCheckbox().build()
+  var boxes = checkboxColumns()
+  for (var c = 0; c < boxes.length; c++) {
+    columnBody_(sheets[boxes[c].tab], boxes[c].column).setDataValidation(checkbox)
+  }
+  var rules = validations()
+  for (var v = 0; v < rules.length; v++) {
+    var rule = rules[v]
+    var builder = SpreadsheetApp.newDataValidation()
+    builder = rule.range
+      ? builder.requireValueInRange(columnBody_(sheets[rule.range.tab], rule.range.column), true)
+      : builder.requireValueInList(rule.values, true)
+    columnBody_(sheets[rule.tab], rule.column).setDataValidation(builder.setAllowInvalid(true).build())
+  }
+  SpreadsheetApp.flush()
+}
+
+/**
+ * Checks the sheet for drift from hand edits and writes the findings to the
+ * Validation tab (rewritten on every run) and the execution log. Report only:
+ * it never fixes or deletes anything.
+ */
+function validateSheet() {
+  var ss = SpreadsheetApp.getActive()
+  var problems = validateTabs(sheetReader_(ss))
+  var values = validationTabValues(problems, new Date().toISOString())
+  var sheet = ss.getSheetByName(VALIDATION_TAB) || ss.insertSheet(VALIDATION_TAB)
+  sheet.clearContents()
+  sheet.getRange(1, 1, values.length, values[0].length).setValues(values)
+  sheet.getRange(1, 1, 1, values[0].length).setFontWeight('bold')
+  sheet.setFrozenRows(1)
+  for (var i = 0; i < problems.length; i++) {
+    var p = problems[i]
+    Logger.log(p.tab + (p.row ? ' row ' + p.row : '') + ': ' + p.problem + ' → ' + p.fix)
+  }
+  Logger.log(problems.length ? problems.length + ' problem(s); see the Validation tab' : 'no problems found')
+}
+
+/**
+ * Rewrites the Units tab from the unit table in code. It exists as a dropdown
+ * source and a human lookup; nothing ever reads it back, so hand edits there
+ * are simply overwritten on the next run.
+ */
+function setupUnitsTab() {
+  var ss = SpreadsheetApp.getActive()
+  var sheet = ss.getSheetByName(UNITS_TAB) || ss.insertSheet(UNITS_TAB)
+  var values = unitsTabValues()
+  sheet.clearContents()
+  sheet.getRange(1, 1, values.length, values[0].length).setValues(values)
+  sheet.getRange(1, 1, 1, values[0].length).setFontWeight('bold')
+  sheet.setFrozenRows(1)
+}
+
+/**
+ * Returns the tab, creating it with its full header row, or appending any
+ * headers it is missing after the existing ones.
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
+ * @param {string} tab
+ * @return {GoogleAppsScript.Spreadsheet.Sheet}
+ */
+function ensureTab_(ss, tab) {
+  var sheet = ss.getSheetByName(tab) || ss.insertSheet(tab)
+  var lastCol = sheet.getLastColumn()
+  var existing = lastCol > 0 ? sheet.getRange(1, 1, 1, lastCol).getValues()[0] : []
+  var add = missingHeaders(tab, existing)
+  if (add.length) {
+    var needed = lastCol + add.length
+    if (sheet.getMaxColumns() < needed) sheet.insertColumnsAfter(sheet.getMaxColumns(), needed - sheet.getMaxColumns())
+    sheet.getRange(1, lastCol + 1, 1, add.length).setValues([add])
+  }
+  sheet.getRange(1, 1, 1, sheet.getLastColumn()).setFontWeight('bold')
+  sheet.setFrozenRows(1)
+  return sheet
+}
+
+/**
+ * Writes seed rows into a tab that has a header row and nothing else.
+ * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet
+ * @param {function(Array<*>): Array<Array<*>>} rowsFor builds rows for a header row
+ */
+function seedIfEmpty_(sheet, rowsFor) {
+  if (sheet.getLastRow() > 1) return
+  var header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
+  var rows = rowsFor(header)
+  if (rows.length) sheet.getRange(2, 1, rows.length, header.length).setValues(rows)
+}
+
+/**
+ * Every cell below the header in the column with this header name.
+ * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet
+ * @param {string} header
+ * @return {GoogleAppsScript.Spreadsheet.Range}
+ */
+function columnBody_(sheet, header) {
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
+  var col = indexHeaders(headers)[header]
+  if (col === undefined) throw new Error(sheet.getName() + ' has no column ' + header)
+  return sheet.getRange(2, col + 1, Math.max(sheet.getMaxRows() - 1, 1), 1)
+}

@@ -210,10 +210,9 @@ export interface HistoryEntry {
   changes: string
 }
 
-/** Who the backend thinks you are. */
+/** Who the backend thinks you are. Never carries the email: that stays on the server. */
 export interface Me {
   authorized: boolean
-  email: string
   name: string
   language: LangCode | ''
   reason: string

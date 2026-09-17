@@ -17,11 +17,13 @@
  * biggest missed win.
  */
 import { config, hasBackend } from '@/config'
-import { itemKey } from '@/lib/ingredients'
+import { itemKey, needsDataIds } from '@/lib/ingredients'
 import { roundForStorage, type Quantity } from '@/lib/units'
 import type {
-  Bootstrap, GroceryItem, GrocerySource, Kitchen, Me, PantryItem, RecipeFull,
+  Bootstrap, GroceryItem, GrocerySource, HistoryEntry, Ingredient, Kitchen, MealPlanEntry, Me, PantryItem, RecipeFull,
 } from './types'
+import { historyEntry } from '@/lib/history'
+import { mintGroceryId, mintIngredientId, mintRecipeId } from './ids'
 import { freshMockStore, mockBootstrap, mockKitchen, type MockStore } from './mock'
 
 /** Shape of every backend JSON response. */
@@ -38,10 +40,23 @@ export function setIdTokenProvider(provider: () => string | null): void {
 }
 
 /**
- * Apps Script cold starts are slow enough that the browser's default would give
- * up first. 45s is generous on purpose; the UI shows a spinner throughout.
+ * How long one attempt may take. A cold Apps Script can take tens of seconds,
+ * so these are generous; reads are also retried (below), so they give up on a
+ * stuck attempt sooner than a write, which is never sent twice.
  */
-const FETCH_TIMEOUT_MS = 45_000
+const READ_TIMEOUT_MS = 30_000
+const WRITE_TIMEOUT_MS = 45_000
+
+/**
+ * Pauses before retrying a read. After the script has been idle, Google spins
+ * up a fresh instance per concurrent request: some of those take half a minute
+ * and some come back as Google's own "page not found" HTML instead of our JSON.
+ * A second try reaches a warm instance.
+ */
+const RETRY_DELAYS_MS = [1_000, 3_000]
+
+/** POST actions that only read, and so are safe to send again. */
+const READ_ACTIONS = new Set(['me', 'kitchen', 'history', 'validate'])
 
 // ---------------------------------------------------------------------------
 // Read cache
@@ -92,28 +107,74 @@ function unwrap<T>(payload: ApiEnvelope<T>): T {
   return rest as T
 }
 
+/**
+ * The request never got an answer from our backend: a network error, a timeout,
+ * or Google answering in our place. As opposed to an `ok: false`, which is the
+ * backend's real answer and is never retried.
+ */
+export class TransientApiError extends ApiError {}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function attempt<T>(url: string, init: RequestInit, timeoutMs: number): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
+  } catch (err) {
+    throw new TransientApiError(`request failed: ${String(err)}`)
+  }
+  if (!res.ok) throw new TransientApiError(`${res.status} ${res.statusText}`)
+  let payload: ApiEnvelope<T>
+  try {
+    payload = (await res.json()) as ApiEnvelope<T>
+  } catch {
+    throw new TransientApiError('the response was not JSON')
+  }
+  return unwrap<T>(payload)
+}
+
+/** Identical reads already on their way: a second caller waits for the first. */
+const inFlight = new Map<string, Promise<unknown>>()
+
+/**
+ * Sends a request. Reads are shared while in flight (fewer concurrent requests
+ * means fewer cold instances) and retried on a transient failure; writes go
+ * exactly once, since a write that timed out may still have been applied.
+ */
+function send<T>(url: string, init: RequestInit, read: boolean): Promise<T> {
+  if (!read) return attempt<T>(url, init, WRITE_TIMEOUT_MS)
+  const key = `${init.method ?? 'GET'} ${url} ${String(init.body ?? '')}`
+  const pending = inFlight.get(key)
+  if (pending) return pending as Promise<T>
+  const run = (async () => {
+    for (let i = 0; ; i++) {
+      try {
+        return await attempt<T>(url, init, READ_TIMEOUT_MS)
+      } catch (err) {
+        if (!(err instanceof TransientApiError) || i >= RETRY_DELAYS_MS.length) throw err
+        await sleep(RETRY_DELAYS_MS[i])
+      }
+    }
+  })().finally(() => inFlight.delete(key))
+  inFlight.set(key, run)
+  return run
+}
+
 async function get<T>(action: string, params: Record<string, string> = {}): Promise<T> {
   const query = new URLSearchParams({ action, ...params })
   const token = getIdToken()
   if (token) query.set('idToken', token)
-  const res = await fetch(`${config.apiUrl}?${query.toString()}`, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  })
-  if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`)
-  return unwrap<T>((await res.json()) as ApiEnvelope<T>)
+  return send<T>(`${config.apiUrl}?${query.toString()}`, {}, true)
 }
 
 async function post<T>(body: Record<string, unknown>): Promise<T> {
   const token = getIdToken()
-  const res = await fetch(config.apiUrl, {
+  return send<T>(config.apiUrl, {
     method: 'POST',
     // text/plain avoids the CORS preflight Apps Script cannot answer.
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(token ? { ...body, idToken: token } : body),
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  })
-  if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`)
-  return unwrap<T>((await res.json()) as ApiEnvelope<T>)
+  }, READ_ACTIONS.has(String(body.action)))
 }
 
 // ---------------------------------------------------------------------------
@@ -131,10 +192,9 @@ export function resetMockStore(): void {
 const clone = <T,>(value: T): T => structuredClone(value)
 
 function nextGroceryId(): string {
-  store.serial += 1
   const today = new Date()
-  const stamp = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`
-  return `G-${stamp}-${String(store.serial).padStart(4, '0')}`
+  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  return mintGroceryId(day, store.grocery.map((g) => g.id))
 }
 
 // ---------------------------------------------------------------------------
@@ -172,7 +232,7 @@ export async function getKitchen(): Promise<Kitchen> {
  */
 export async function fetchMe(): Promise<Me> {
   if (!hasBackend) {
-    return { authorized: true, email: 'dev@local', name: 'you', language: '', reason: 'mock mode' }
+    return { authorized: true, name: 'you', language: '', reason: 'mock mode' }
   }
   return post<Me>({ action: 'me' })
 }
@@ -192,7 +252,7 @@ export interface NewGroceryLine {
 
 /** Add lines to the shopping list, merging into open rows for the same thing. */
 export async function addGroceryItems(lines: NewGroceryLine[]): Promise<GroceryItem[]> {
-  if (!hasBackend) {
+  if (!hasBackend) return mockWrite(() => {
     const added: GroceryItem[] = []
     for (const line of lines) {
       const key = itemKey(line.ingredientId, line.item)
@@ -223,7 +283,7 @@ export async function addGroceryItems(lines: NewGroceryLine[]): Promise<GroceryI
       added.push(clone(row))
     }
     return added
-  }
+  })
 
   invalidate(KEY.kitchen)
   const data = await post<{ items: GroceryItem[] }>({ action: 'addGrocery', lines })
@@ -236,7 +296,7 @@ export async function checkGroceryItem(
   bought: Quantity,
   pantry: { ingredientId: string | null; item: string; qty: Quantity; lastBought?: string; needsReview?: boolean },
 ): Promise<Kitchen> {
-  if (!hasBackend) {
+  if (!hasBackend) return mockWrite(() => {
     const row = store.grocery.find((g) => g.id === id)
     if (row) {
       row.checked = true
@@ -257,7 +317,7 @@ export async function checkGroceryItem(
       })
     }
     return clone(mockKitchen(store))
-  }
+  })
 
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'checkGrocery', id, bought, pantry })
@@ -266,7 +326,7 @@ export async function checkGroceryItem(
 
 /** Put something back on the list. Deliberately does NOT un-add it from the pantry. */
 export async function uncheckGroceryItem(id: string): Promise<Kitchen> {
-  if (!hasBackend) {
+  if (!hasBackend) return mockWrite(() => {
     const row = store.grocery.find((g) => g.id === id)
     if (row) {
       row.checked = false
@@ -274,7 +334,7 @@ export async function uncheckGroceryItem(id: string): Promise<Kitchen> {
       row.boughtQty = null
     }
     return clone(mockKitchen(store))
-  }
+  })
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'uncheckGrocery', id })
   return data.kitchen
@@ -282,10 +342,10 @@ export async function uncheckGroceryItem(id: string): Promise<Kitchen> {
 
 /** Empty the basket: drop every checked row. */
 export async function clearCheckedGrocery(): Promise<Kitchen> {
-  if (!hasBackend) {
+  if (!hasBackend) return mockWrite(() => {
     store.grocery = store.grocery.filter((g) => !g.checked)
     return clone(mockKitchen(store))
-  }
+  })
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'clearChecked' })
   return data.kitchen
@@ -293,26 +353,320 @@ export async function clearCheckedGrocery(): Promise<Kitchen> {
 
 /** Write one pantry row — used by the shelf editor and by cook-mode deduction. */
 export async function savePantryItem(item: PantryItem): Promise<Kitchen> {
-  if (!hasBackend) {
+  if (!hasBackend) return mockWrite(() => {
     const key = itemKey(item.ingredientId, item.item)
     const idx = store.pantry.findIndex((p) => itemKey(p.ingredientId, p.item) === key)
     if (idx >= 0) store.pantry[idx] = clone(item)
     else store.pantry.push(clone(item))
     return clone(mockKitchen(store))
-  }
+  })
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'savePantry', item })
   return data.kitchen
 }
 
+/**
+ * Cook mode's deduction: new quantities for rows already on the shelf, written
+ * together in one request (all or nothing). Nothing but the quantity changes.
+ */
+export async function deductPantry(
+  patches: Array<{ ingredientId: string | null; item: string; qty: Quantity }>,
+): Promise<Kitchen> {
+  if (!hasBackend) return mockWrite(() => {
+    const rows = patches.map((p) => {
+      const key = itemKey(p.ingredientId, p.item)
+      const row = store.pantry.find((r) => itemKey(r.ingredientId, r.item) === key)
+      if (!row) throw new ApiError(`no pantry row for ${p.ingredientId ?? p.item}`)
+      return { row, qty: p.qty }
+    })
+    for (const { row, qty } of rows) row.qty = { ...qty }
+    return clone(mockKitchen(store))
+  })
+  invalidate(KEY.kitchen)
+  const data = await post<{ kitchen: Kitchen }>({ action: 'deductPantry', patches })
+  return data.kitchen
+}
+
 /** Remove a pantry row entirely. */
 export async function deletePantryItem(ingredientId: string | null, item: string): Promise<Kitchen> {
-  if (!hasBackend) {
+  if (!hasBackend) return mockWrite(() => {
     const key = itemKey(ingredientId, item)
     store.pantry = store.pantry.filter((p) => itemKey(p.ingredientId, p.item) !== key)
     return clone(mockKitchen(store))
-  }
+  })
   invalidate(KEY.kitchen)
   const data = await post<{ kitchen: Kitchen }>({ action: 'deletePantry', ingredientId, item })
   return data.kitchen
+}
+
+// ---------------------------------------------------------------------------
+// Catalog, recipes and the plan
+// ---------------------------------------------------------------------------
+
+/** Today as ISO `YYYY-MM-DD`, in local time. */
+function localToday(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/**
+ * Create or update a catalog ingredient. An empty `id` creates one, with a slug
+ * minted from the English name; adding an alias is just saving with a longer
+ * `aliases` list.
+ */
+export async function saveIngredient(ingredient: Ingredient): Promise<Ingredient> {
+  if (!hasBackend) return mockWrite(() => {
+    const aisle = store.lists.categoryToAisle[ingredient.category] ?? ''
+    const aliases = [...new Set(ingredient.aliases.map((a) => a.trim()).filter(Boolean))]
+    if (!ingredient.id) {
+      const created: Ingredient = {
+        ...clone(ingredient), aliases, aisle, archived: false,
+        id: mintIngredientId(ingredient.names.en, store.ingredients.map((i) => i.id)),
+      }
+      store.ingredients.push(created)
+      return clone(created)
+    }
+    const idx = store.ingredients.findIndex((i) => i.id === ingredient.id)
+    if (idx === -1) throw new ApiError(`no ingredient ${ingredient.id}`)
+    store.ingredients[idx] = { ...clone(ingredient), aliases, aisle, archived: store.ingredients[idx].archived }
+    return clone(store.ingredients[idx])
+  })
+  invalidate(KEY.bootstrap)
+  const data = await post<{ ingredient: Ingredient }>({ action: 'saveIngredient', ingredient })
+  return data.ingredient
+}
+
+/** Hide an ingredient from the catalog (or bring it back). Recipes that use it keep working. */
+export async function archiveIngredient(id: string, archived = true): Promise<Ingredient> {
+  if (!hasBackend) return mockWrite(() => {
+    const ing = store.ingredients.find((i) => i.id === id)
+    if (!ing) throw new ApiError(`no ingredient ${id}`)
+    ing.archived = archived
+    return clone(ing)
+  })
+  invalidate(KEY.bootstrap)
+  const data = await post<{ ingredient: Ingredient }>({ action: 'archiveIngredient', id, archived })
+  return data.ingredient
+}
+
+/**
+ * Create or update a recipe with its lines and steps, replaced together. An
+ * empty `id` mints an Artusi number. Cook counts, favorite and archived are
+ * kept from the stored recipe: they have their own calls.
+ */
+export async function saveRecipe(recipe: RecipeFull): Promise<RecipeFull> {
+  if (!hasBackend) return mockWrite(() => {
+    const existing = recipe.id ? store.recipes.find((r) => r.id === recipe.id) : undefined
+    if (recipe.id && !existing) throw new ApiError(`no recipe ${recipe.id}`)
+    const id = recipe.id || mintRecipeId(recipe.title, recipe.course, store.lists.courseCodes, store.recipes.map((r) => r.id))
+    const ingredients = recipe.ingredients.map((l, i) => ({ ...clone(l), recipeId: id, sort: i + 1, lineId: `${id}#${i + 1}` }))
+    const steps = recipe.steps.map((s, i) => ({ ...clone(s), recipeId: id, step: i + 1 }))
+    const parts = [recipe.prepMin, recipe.cookMin, recipe.restMin].filter((n): n is number => n !== null)
+    const saved: RecipeFull = {
+      ...clone(recipe),
+      id,
+      ingredients,
+      steps,
+      totalMin: parts.length ? parts.reduce((a, b) => a + b, 0) : null,
+      ingredientIds: [...new Set(ingredients.map((l) => l.ingredientId).filter((x): x is string => Boolean(x)))],
+      timesCooked: existing?.timesCooked ?? 0,
+      lastCooked: existing?.lastCooked ?? '',
+      favorite: existing?.favorite ?? false,
+      archived: existing?.archived ?? false,
+    }
+    if (existing) store.recipes[store.recipes.indexOf(existing)] = saved
+    else store.recipes.push(saved)
+    return clone(saved)
+  })
+  invalidate(KEY.bootstrap, KEY.recipe(recipe.id))
+  const data = await post<{ recipe: RecipeFull }>({ action: 'saveRecipe', recipe })
+  invalidate(KEY.recipe(data.recipe.id))
+  return data.recipe
+}
+
+function mockRecipe(id: string): RecipeFull {
+  const recipe = store.recipes.find((r) => r.id === id)
+  if (!recipe) throw new ApiError(`no recipe ${id}`)
+  return recipe
+}
+
+/** Hide a recipe from the collection (or bring it back). Its link keeps opening. */
+export async function archiveRecipe(id: string, archived = true): Promise<RecipeFull> {
+  if (!hasBackend) return mockWrite(() => {
+    mockRecipe(id).archived = archived
+    return clone(mockRecipe(id))
+  })
+  invalidate(KEY.bootstrap, KEY.recipe(id))
+  const data = await post<{ recipe: RecipeFull }>({ action: 'archiveRecipe', id, archived })
+  return data.recipe
+}
+
+/** Star or unstar a recipe; without `favorite`, flips it. */
+export async function toggleFavorite(id: string, favorite?: boolean): Promise<RecipeFull> {
+  if (!hasBackend) return mockWrite(() => {
+    const recipe = mockRecipe(id)
+    recipe.favorite = favorite ?? !recipe.favorite
+    return clone(recipe)
+  })
+  invalidate(KEY.bootstrap, KEY.recipe(id))
+  const data = await post<{ recipe: RecipeFull }>({ action: 'toggleFavorite', id, favorite })
+  return data.recipe
+}
+
+/** Plan a meal, keyed by (date, slot): saving the same slot again replaces it. */
+export async function savePlanEntry(entry: MealPlanEntry): Promise<Kitchen> {
+  if (!hasBackend) return mockWrite(() => {
+    const recipe = entry.recipeId ? mockRecipe(entry.recipeId) : null
+    const idx = store.plan.findIndex((p) => p.date === entry.date && p.slot === entry.slot)
+    const saved: MealPlanEntry = {
+      ...clone(entry),
+      title: entry.title || recipe?.title || '',
+      addedBy: idx >= 0 ? store.plan[idx].addedBy : 'you',
+    }
+    if (idx >= 0) store.plan[idx] = saved
+    else store.plan.push(saved)
+    store.plan.sort((a, b) => (a.date === b.date ? a.slot.localeCompare(b.slot) : a.date.localeCompare(b.date)))
+    return clone(mockKitchen(store))
+  })
+  invalidate(KEY.kitchen)
+  const data = await post<{ kitchen: Kitchen }>({ action: 'savePlanEntry', entry })
+  return data.kitchen
+}
+
+/** Take a meal off the plan. */
+export async function deletePlanEntry(date: string, slot: string): Promise<Kitchen> {
+  if (!hasBackend) return mockWrite(() => {
+    store.plan = store.plan.filter((p) => !(p.date === date && p.slot === slot))
+    return clone(mockKitchen(store))
+  })
+  invalidate(KEY.kitchen)
+  const data = await post<{ kitchen: Kitchen }>({ action: 'deletePlanEntry', date, slot })
+  return data.kitchen
+}
+
+/**
+ * Count a cook and date it today; with a plan date and slot, mark that meal
+ * cooked. Taking ingredients out of the pantry is separate and opt-in
+ * (`savePantryItem` per line).
+ */
+export async function recordCooked(
+  recipeId: string,
+  plan?: { date: string; slot: string },
+): Promise<{ recipe: RecipeFull; kitchen: Kitchen }> {
+  if (!hasBackend) return mockWrite(() => {
+    const recipe = mockRecipe(recipeId)
+    recipe.timesCooked += 1
+    recipe.lastCooked = localToday()
+    const entry = plan && store.plan.find((p) => p.date === plan.date && p.slot === plan.slot)
+    if (entry) entry.status = 'cooked'
+    return { recipe: clone(recipe), kitchen: clone(mockKitchen(store)) }
+  })
+  invalidate(KEY.kitchen, KEY.bootstrap, KEY.recipe(recipeId))
+  return post<{ recipe: RecipeFull; kitchen: Kitchen }>({ action: 'recordCooked', recipeId, ...plan })
+}
+
+// ---------------------------------------------------------------------------
+// Mock History: every mock write is logged the way the backend logs real ones
+// ---------------------------------------------------------------------------
+
+type Snapshot = Pick<MockStore, 'pantry' | 'grocery' | 'plan' | 'ingredients' | 'recipes'>
+
+/** A recipe as History shows it: lines and steps flattened to text. */
+function recipeForHistory(r: RecipeFull): object {
+  return {
+    ...r,
+    ingredients: r.ingredients.map((l) => `${l.qty.amount === null ? '' : `${l.qty.amount} `}${l.qty.unit} ${l.item}`),
+    steps: r.steps.map((s) => s.text),
+  }
+}
+
+/**
+ * Runs a mock write and records what it changed, entity by entity, by
+ * comparing the store before and after — so the activity page works in mock
+ * mode without every write describing itself.
+ */
+function mockWrite<T>(fn: () => T): T {
+  const before: Snapshot = clone({
+    pantry: store.pantry, grocery: store.grocery, plan: store.plan, ingredients: store.ingredients, recipes: store.recipes,
+  })
+  try {
+    return fn()
+  } finally {
+    const timestamp = new Date().toISOString()
+    const log = (entity: HistoryEntry['entity'], entityId: string, label: string, a: object | undefined, b: object | undefined, action?: string) => {
+      const entry = historyEntry({ timestamp, actor: 'you', action, entity, entityId, label, before: a ?? null, after: b ?? null })
+      if (entry) store.history.push(entry)
+    }
+    const diff = <R,>(entity: HistoryEntry['entity'], was: R[], now: R[], key: (r: R) => string, label: (r: R) => string, shape: (r: R) => object = (r) => r as object, actionOf?: (a: R, b: R) => string | undefined) => {
+      const old = new Map(was.map((r) => [key(r), r]))
+      const cur = new Map(now.map((r) => [key(r), r]))
+      for (const [k, r] of cur) {
+        const prev = old.get(k)
+        log(entity, k, label(r), prev && shape(prev), shape(r), prev && actionOf ? actionOf(prev, r) : undefined)
+      }
+      for (const [k, r] of old) if (!cur.has(k)) log(entity, k, label(r), shape(r), undefined)
+    }
+    diff('pantry', before.pantry, store.pantry, (p) => itemKey(p.ingredientId, p.item).replace(/^~/, ''), (p) => p.item, undefined,
+      (a, b) => (a.qty.unit !== b.qty.unit ? 'overwrite' : undefined))
+    diff('grocery', before.grocery, store.grocery, (g) => g.id, (g) => g.item, undefined,
+      (a, b) => (a.checked !== b.checked ? (b.checked ? 'check' : 'uncheck') : undefined))
+    diff('plan', before.plan, store.plan, (e) => `${e.date} ${e.slot}`, (e) => e.title)
+    diff('ingredient', before.ingredients, store.ingredients, (i) => i.id, (i) => i.names.en, undefined,
+      (a, b) => (a.archived !== b.archived ? (b.archived ? 'archive' : 'unarchive') : undefined))
+    diff('recipe', before.recipes, store.recipes, (r) => r.id, (r) => r.title, recipeForHistory,
+      (a, b) => (a.timesCooked !== b.timesCooked ? 'cooked' : a.archived !== b.archived ? (b.archived ? 'archive' : 'unarchive') : a.favorite !== b.favorite ? 'favorite' : undefined))
+  }
+}
+
+/** One page of the activity log, newest first. */
+export interface HistoryPage {
+  entries: HistoryEntry[]
+  total: number
+  actors: string[]
+}
+
+/** The activity log: every change anyone made, newest first, filterable. */
+export async function getHistory(query: { offset?: number; limit?: number; entity?: string; actor?: string } = {}): Promise<HistoryPage> {
+  if (!hasBackend) {
+    const all = [...store.history].reverse()
+    const filtered = all.filter((e) => (!query.entity || e.entity === query.entity) && (!query.actor || e.actor === query.actor))
+    const offset = query.offset ?? 0
+    return clone({
+      entries: filtered.slice(offset, offset + (query.limit ?? 50)),
+      total: filtered.length,
+      actors: [...new Set(all.map((e) => e.actor))].sort(),
+    })
+  }
+  const data = await post<HistoryPage>({ action: 'history', ...query })
+  return data
+}
+
+/** One finding of the sheet check: where, what, and what to do about it. */
+export interface SheetProblem {
+  tab: string
+  /** The sheet row number (header is row 1), or '' for a whole-ingredient finding. */
+  row: number | ''
+  problem: string
+  fix: string
+  /** 'error': inconsistent data. 'data': consistent, but missing a conversion. */
+  kind: 'error' | 'data'
+}
+
+export interface SheetCheck {
+  problems: SheetProblem[]
+  /** Ingredients in use with no grams per piece or per ml. */
+  needsData: string[]
+}
+
+/**
+ * The backend's sheet check, the same one `validateSheet` writes to the
+ * Validation tab. Mock data is written by the app, so it only has conversion gaps.
+ */
+export async function getSheetCheck(): Promise<SheetCheck> {
+  if (!hasBackend) {
+    const used = [...store.recipes.flatMap((r) => r.ingredients.map((l) => l.ingredientId)), ...store.pantry.map((p) => p.ingredientId)]
+    return { problems: [], needsData: [...needsDataIds(store.ingredients, used)] }
+  }
+  const data = await post<SheetCheck>({ action: 'validate' })
+  return { problems: data.problems, needsData: data.needsData }
 }

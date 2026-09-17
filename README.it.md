@@ -8,8 +8,6 @@ una web app per il ciclo quotidiano del cibo — salvare ricette, sapere cosa c'
 
 **cibetti** suona come un cognome, ed è voluto. sotto ci sta il *cibo*, e ci sta la *civetta* — l'uccello che la tradizione italiana ha eletto a osservatrice che sa. l'app porta quindi il nome di una persona che potrebbe essere una civetta, o di una civetta che potrebbe essere una persona. in ogni caso sa cosa c'è nella tua cucina, si ricorda cosa continui a rimandare, e ha le sue opinioni.
 
-> 🚧 **in costruzione.** questo readme descrive cibetti così com'è stata progettata. il codice è in scrittura.
-
 ## come funziona?
 
 ricette, ingredienti, dispensa e lista della spesa vivono tutti in un unico foglio google. una web app statica li legge attraverso un backend google apps script collegato a quel foglio. le ricette sono pubbliche — condividi il link di una e si apre per chiunque. la tua cucina no: dispensa, lista della spesa e menù settimanale, insieme a ogni scrittura, vengono verificati contro un token google e una lista di autorizzati prima che il backend tocchi una cella.
@@ -60,10 +58,12 @@ assets/       materiale di brand
 
 ## crea la tua istanza
 
+questi sono i passi in breve; [docs/deployment.md](docs/deployment.md) li spiega uno per uno, con un modo per verificare che abbiano funzionato.
+
 cibetti è un template per chiunque cucini con le proprie ricette e preferisca non tenersi la lista della spesa in testa:
 
-1. copia il template del foglio google — `Ingredients` (il catalogo trilingue), `Recipes`, `RecipeIngredients`, `RecipeSteps`, `Pantry`, `Grocery`, `MealPlan` e `Lists` (categorie, reparti, portate, tag). la struttura esatta delle colonne è in [docs/sheet-setup.md](docs/sheet-setup.md), e `setupSheets` costruisce ogni scheda al posto tuo dall'editor apps script. tieni il foglio **privato** — l'app lo legge attraverso il backend, quindi non serve mai condividerlo con un link
-2. crea uno script apps script collegato al foglio (Estensioni → Apps Script), copia il suo script id in `apps-script/.clasp.json` (vedi `.clasp.example.json`), poi `cd apps-script`, `npm install`, `npx clasp login`, `npm run push` — serve attivare una volta l'api di apps script su [script.google.com/home/usersettings](https://script.google.com/home/usersettings). pubblicalo come web app ("esegui come: me", "chi ha accesso: chiunque") ed esegui `setupSheets` una volta dal menu Esegui dell'editor per concedere gli ambiti, passando dalla schermata di consenso — le funzioni che finiscono con `_` sono private di apps script e non compaiono in quel menu
+1. crea un foglio google — cibetti usa `Ingredients` (il catalogo trilingue), `Recipes`, `RecipeIngredients`, `RecipeSteps`, `Pantry`, `Grocery`, `MealPlan` e `Lists` (categorie, reparti, portate, tag). la struttura esatta delle colonne è in [docs/sheet-setup.md](docs/sheet-setup.md), e `setupSheets` costruisce ogni scheda al posto tuo dall'editor apps script (punto 2). tieni il foglio **privato** — l'app lo legge attraverso il backend, quindi non serve mai condividerlo con un link
+2. crea uno script apps script collegato al foglio (Estensioni → Apps Script), copia il suo script id in `apps-script/.clasp.json` (vedi `.clasp.example.json`), poi `cd apps-script`, `npm install`, `npm run login`, `npm run push` — serve attivare una volta l'api di apps script su [script.google.com/home/usersettings](https://script.google.com/home/usersettings). pubblicalo con `npm run deploy` (il manifest imposta già "esegui come: me" e "chi ha accesso: chiunque") ed esegui `setupSheets` una volta dal menu Esegui dell'editor per concedere gli ambiti, passando dalla schermata di consenso — le funzioni che finiscono con `_` sono private di apps script e non compaiono in quel menu
 3. crea un client id oauth di google (applicazione web) per il pulsante di accesso; aggiungi l'origine del tuo sito alle sue origini javascript autorizzate
 4. compila la scheda `Users` (`Email`, `Name`, una riga per ogni persona autorizzata a scrivere) e aggiungi una proprietà di script `OAUTH_CLIENT_ID` (Impostazioni progetto → Proprietà script) con il client id del punto 3, così il backend può verificare i token di accesso
 5. copia `web/.env.example` in `web/.env.local` e compila `VITE_API_URL` (il tuo url `/exec`) e `VITE_GOOGLE_CLIENT_ID` — sono entrambi pubblici, quindi possono stare anche nei secret del repository github per l'action di deploy
@@ -93,7 +93,7 @@ il motore delle quantità — l'interpretazione del testo, la conversione tra un
 cd web && npm test
 ```
 
-lo è anche la logica del backend (mappatura riga↔oggetto, generazione degli id, decisioni di autorizzazione), in node, senza bisogno di un account google:
+lo è anche la logica del backend (mappatura riga↔oggetto, generazione degli id, decisioni di autorizzazione, ogni scrittura, il controllo del foglio), in node, senza bisogno di un account google:
 
 ```bash
 cd apps-script && npm test

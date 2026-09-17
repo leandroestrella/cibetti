@@ -32,17 +32,21 @@ export function normalizeName(text: string | null | undefined): string {
 
 export interface IngredientIndex {
   byId: Map<string, Ingredient>
+  /** Names or aliases written on more than one ingredient: never resolved, only reported. */
+  ambiguous: Map<string, string[]>
   /** normalizeName(any name or alias, any language) → ingredient id. */
   byKey: Map<string, string>
   /** Naive inflections, consulted only after every exact key has missed. */
   byInflection: Map<string, string>
 }
 
-export type ResolveConfidence = 'exact' | 'alias' | 'inflected' | 'none'
+export type ResolveConfidence = 'exact' | 'alias' | 'inflected' | 'ambiguous' | 'none'
 
 export interface Resolution {
   id: string | null
   confidence: ResolveConfidence
+  /** For `ambiguous`: every ingredient the name belongs to. Surfaced, never picked. */
+  candidates?: string[]
 }
 
 /**
@@ -80,28 +84,43 @@ export function buildIngredientIndex(ingredients: Ingredient[]): IngredientIndex
   const byKey = new Map<string, string>()
   const byInflection = new Map<string, string>()
 
+  const owners = new Map<string, Set<string>>()
   const addKey = (map: Map<string, string>, key: string, id: string) => {
     if (!key) return
-    // First writer wins, so catalog order is a stable tie-break.
     if (!map.has(key)) map.set(key, id)
+  }
+  const claim = (key: string, id: string) => {
+    if (!key) return
+    const set = owners.get(key) ?? new Set<string>()
+    set.add(id)
+    owners.set(key, set)
   }
 
   for (const ing of ingredients) {
     byId.set(ing.id, ing)
-    addKey(byKey, normalizeName(ing.id), ing.id)
-    for (const lang of LANG_CODES) addKey(byKey, normalizeName(ing.names[lang]), ing.id)
-    for (const alias of ing.aliases) addKey(byKey, normalizeName(alias), ing.id)
+    claim(normalizeName(ing.id), ing.id)
+    for (const lang of LANG_CODES) claim(normalizeName(ing.names[lang]), ing.id)
+    for (const alias of ing.aliases) claim(normalizeName(alias), ing.id)
+  }
+
+  // A word two ingredients both claim is refused, not settled by catalog
+  // order: guessing puts the wrong jar on the list. It is reported instead,
+  // so someone can fix the catalog.
+  const ambiguous = new Map<string, string[]>()
+  for (const [key, ids] of owners) {
+    if (ids.size > 1) ambiguous.set(key, [...ids])
+    else addKey(byKey, key, [...ids][0])
   }
 
   // Inflections in a second pass, so a real name in one language can never be
   // shadowed by a guessed plural of another.
   for (const [key, id] of byKey) {
     for (const guess of inflectionsOf(key)) {
-      if (!byKey.has(guess)) addKey(byInflection, guess, id)
+      if (!byKey.has(guess) && !ambiguous.has(guess)) addKey(byInflection, guess, id)
     }
   }
 
-  return { byId, byKey, byInflection }
+  return { byId, byKey, byInflection, ambiguous }
 }
 
 /** An empty index, for the loading state and for tests. */
@@ -118,6 +137,9 @@ export function resolveIngredient(name: string, index: IngredientIndex): Resolut
 
   const exact = index.byKey.get(key)
   if (exact) return { id: exact, confidence: 'exact' }
+
+  const clash = index.ambiguous.get(key)
+  if (clash) return { id: null, confidence: 'ambiguous', candidates: clash }
 
   const inflected = index.byInflection.get(key)
   if (inflected) return { id: inflected, confidence: 'inflected' }
@@ -173,4 +195,65 @@ export function ingredientName(ing: Ingredient, lang: LangCode): string {
 /** True when an ingredient is missing the data that would answer `unknown` questions. */
 export function lacksConversionData(ing: Ingredient): boolean {
   return ing.gramsPerPiece === null && ing.gramsPerMl === null
+}
+
+/**
+ * The names and aliases of `ing` that already belong to a different ingredient,
+ * for the editor's warning. A clash would make both unresolvable.
+ */
+export function nameConflicts(ing: Ingredient, index: IngredientIndex): Array<{ word: string; otherId: string }> {
+  const out: Array<{ word: string; otherId: string }> = []
+  const seen = new Set<string>()
+  for (const word of [...LANG_CODES.map((l) => ing.names[l]), ...ing.aliases]) {
+    const key = normalizeName(word)
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    const owner = index.byKey.get(key)
+    if (owner && owner !== ing.id) out.push({ word, otherId: owner })
+    for (const other of index.ambiguous.get(key) ?? []) {
+      if (other !== ing.id) out.push({ word, otherId: other })
+    }
+  }
+  return out
+}
+
+/**
+ * The ingredient with `word` learned as an alias, or null when it already
+ * answers to that word. The linker's one write.
+ */
+export function withAlias(ing: Ingredient, word: string): Ingredient | null {
+  const key = normalizeName(word)
+  if (!key) return null
+  const known = [...LANG_CODES.map((l) => ing.names[l]), ...ing.aliases, ing.id].some((w) => normalizeName(w) === key)
+  return known ? null : { ...ing, aliases: [...ing.aliases, word.trim()] }
+}
+
+/**
+ * Ingredients worth one number on the catalog: used by a recipe or held in the
+ * pantry, not a staple, with neither grams per piece nor grams per ml. These are the ones
+ * that turn a comparison across units into "can't tell".
+ */
+export function needsDataIds(
+  ingredients: Ingredient[],
+  usedIds: Iterable<string | null>,
+): Set<string> {
+  const used = new Set<string>()
+  for (const id of usedIds) if (id) used.add(id)
+  // Staples are assumed present and measured "to taste": a weight would change nothing.
+  return new Set(ingredients.filter((i) => used.has(i.id) && !i.staple && lacksConversionData(i)).map((i) => i.id))
+}
+
+/** Case- and accent-insensitive search across every name and alias. */
+export function ingredientMatchesQuery(ing: Ingredient, query: string): boolean {
+  const q = normalizeName(query)
+  if (!q) return true
+  return [ing.id, ...LANG_CODES.map((l) => ing.names[l]), ...ing.aliases].some((w) => normalizeName(w).includes(q))
+}
+
+/** An empty ingredient for the editor, optionally named after the word that prompted it. */
+export function blankIngredient(name = ''): Ingredient {
+  return {
+    id: '', names: { en: name.trim(), it: '', es: '' }, aliases: [], category: '', aisle: '',
+    defaultUnit: 'g', gramsPerPiece: null, gramsPerMl: null, staple: false, notes: '', archived: false,
+  }
 }
