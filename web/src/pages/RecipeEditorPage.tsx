@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { useWriteAction } from '@/hooks/useWriteAction'
+import { RecipeImageField } from '@/components/RecipeImageField'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -208,7 +209,13 @@ export function RecipeEditorPage() {
         </div>
         <div className="space-y-1"><Label htmlFor="r-source">{t('editor.source')}</Label><Input id="r-source" value={card.source} onChange={(e) => update({ source: e.target.value })} /></div>
         <div className="space-y-1"><Label htmlFor="r-source-url">{t('editor.sourceUrl')}</Label><Input id="r-source-url" type="url" value={card.sourceUrl} onChange={(e) => update({ sourceUrl: e.target.value })} /></div>
-        <div className="space-y-1 sm:col-span-2"><Label htmlFor="r-image">{t('editor.imageUrl')}</Label><Input id="r-image" type="url" value={card.imageUrl} onChange={(e) => update({ imageUrl: e.target.value })} /></div>
+        <RecipeImageField
+          recipeId={isNew ? '' : card.id}
+          value={card.imageUrl}
+          onChange={(imageUrl) => update({ imageUrl })}
+          // Stored photos are already on the sheet, so this is not an unsaved edit.
+          onStored={(imageUrl) => setCard({ ...card, imageUrl })}
+        />
         <div className="space-y-1 sm:col-span-2"><Label htmlFor="r-summary">{t('editor.summary')}</Label><Input id="r-summary" value={card.summary} onChange={(e) => update({ summary: e.target.value })} /></div>
         <div className="space-y-1 sm:col-span-2"><Label htmlFor="r-notes">{t('editor.notes')}</Label><Input id="r-notes" value={card.notes} onChange={(e) => update({ notes: e.target.value })} /></div>
       </section>

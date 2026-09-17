@@ -34,6 +34,7 @@ flowchart LR
 - 📅 **planifica la semana** — asignas recetas a los días y generas una sola lista para todo. los dos platos que quieren cebolla producen una línea con el total, no dos líneas que comprarías por separado
 - 🍳 **modo cocina** — los pasos, a pantalla completa, con sus temporizadores, y al final un "saca esto de la cocina" opcional que resta lo que has usado. nunca resta lo que no sabe medir, y nunca deja que una fila de la despensa baje de cero
 - 🥕 **un catálogo de ingredientes trilingüe** — cada ingrediente lleva su nombre en inglés, italiano y español más todos los sinónimos que le enseñes, así una receta escrita en italiano encaja con una despensa llevada en inglés. cibetti nunca adivina un parecido; pregunta una vez, aprende la palabra, y a partir de ahí la conoce en los tres idiomas
+- 📷 **una foto que se queda** — sácala con el móvil, elígela del dispositivo, o pega un enlace y pulsa "guarda una copia": la imagen acaba en tu propio hosting, con el nombre de la receta, y sigue viéndose años después de que la página donde la encontraste haya desaparecido
 - 🕘 **un registro de actividad** — cada cambio anotado con quién, cuándo, y qué era exactamente antes
 - 🌍 **interfaz en english, italiano y español** — las recetas se quedan en el idioma en que las escribiste; nadie debería traducir tres veces la letra de su abuela
 
@@ -53,6 +54,7 @@ flowchart LR
 web/          la spa (vite + react)
 apps-script/  la api de backend (sincronizada con clasp)
 docs/         guías de mantenimiento (hoja, unidades, ids de recetas, traducciones, despliegue)
+cpanel/       el receptor de fotos, para el hosting del propio sitio
 assets/       material de marca
 ```
 

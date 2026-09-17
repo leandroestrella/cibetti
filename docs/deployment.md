@@ -98,6 +98,26 @@ a build with no `VITE_API_URL` doesn't fail on its own: it runs in **mock mode**
 
 the ftp action syncs `web/dist/` and deletes whatever isn't in it, except the paths under `exclude`. `private/` and `backup/` are listed there for the spreadsheet backups kept on the server; anything else you put on the server by hand needs adding to that list, or the next deploy removes it.
 
+## recipe photos on your own host
+
+a recipe's photo can be a link to any site, and that's all the app needs. the
+three buttons in the recipe editor — camera, upload, and "save a copy" of the
+link — do something more: they put the picture in `recipe-images/` on this
+site's own hosting, so the recipe stops depending on a page that may vanish.
+
+that needs a small php receiver in the docroot and two script properties;
+[cpanel/README.md](../cpanel/README.md) is the whole setup, and it is optional —
+without it those three buttons refuse with "image hosting is not configured" and
+nothing else changes.
+
+two things not to lose sight of:
+
+- `upload-image.php` and `recipe-images/**` are in the deploy's `exclude` list.
+  they live on the server and not in the build, so without that the next deploy
+  deletes them.
+- the secret is per site. don't reuse the one another app on the same hosting
+  account uses.
+
 ## local development against a sheet
 
 put the **development** `/exec` url and the client id in `web/.env.local` and run `npm run dev`. with `VITE_API_URL` empty you get mock mode instead. `npm test` always runs in mock mode whatever `.env.local` says (see `web/vitest.config.ts`), so tests never write to a real sheet.

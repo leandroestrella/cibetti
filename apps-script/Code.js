@@ -20,8 +20,8 @@
  *        Apps Script cannot answer; carries the Google ID token as `idToken`)
  *        me | kitchen | history | validate | savePantry | deletePantry | deductPantry | addGrocery | checkGrocery |
  *        uncheckGrocery | clearChecked | saveIngredient | archiveIngredient |
- *        saveRecipe | archiveRecipe | toggleFavorite | savePlanEntry |
- *        deletePlanEntry | recordCooked
+ *        saveRecipe | archiveRecipe | toggleFavorite | saveRecipeImage |
+ *        savePlanEntry | deletePlanEntry | recordCooked
  *
  * Run `setupSheets` once from the editor's Run menu on a new sheet (it also
  * grants the spreadsheet scope). Re-running it is safe: it adds missing tabs
@@ -33,8 +33,10 @@
  *
  * Scopes: `spreadsheets.currentonly` (the script only ever opens the sheet it
  * is bound to) and `script.external_request` (the tokeninfo call that checks a
- * sign-in token). Script Property `OAUTH_CLIENT_ID` must hold the web client id;
- * without it every gated request is refused.
+ * sign-in token, and the recipe-image upload). Script Property
+ * `OAUTH_CLIENT_ID` must hold the web client id; without it every gated request
+ * is refused. `IMAGE_UPLOAD_URL` and `IMAGE_UPLOAD_SECRET` point at the image
+ * host (see cpanel/README.md); without them only `saveRecipeImage` is refused.
  */
 
 /**
@@ -71,6 +73,8 @@ function doPost(e) {
     now: now,
     today: Utilities.formatDate(now, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd'),
     withLock: withScriptLock_,
+    fetchImage: fetchImage_,
+    uploadImage: uploadImage_,
   }))
 }
 
@@ -112,6 +116,75 @@ function verifyIdToken_(idToken) {
   } catch (err) {
     return null
   }
+}
+
+/**
+ * Fetches an image link so its bytes can be stored on the app's own host.
+ * Returns what `prepareRecipeImage_` needs to judge it — the status, the type
+ * the other host claims, the size, and the bytes as base64. A request that
+ * cannot be made at all is reported as status 0 rather than thrown, so the
+ * caller answers with one message for every kind of bad link.
+ * @param {string} url
+ * @return {{status: number, contentType: string, bytes: number, image: string}}
+ */
+function fetchImage_(url) {
+  try {
+    var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true })
+    var blob = res.getBlob()
+    var bytes = blob.getBytes()
+    return {
+      status: res.getResponseCode(),
+      contentType: blob.getContentType() || '',
+      bytes: bytes.length,
+      image: Utilities.base64Encode(bytes),
+    }
+  } catch (err) {
+    return { status: 0, contentType: '', bytes: 0, image: '' }
+  }
+}
+
+/**
+ * Stores one image on the app's own host, named after the recipe, and returns
+ * the url it is served at. The host is a small PHP receiver in the site's
+ * docroot (cpanel/upload-image.php) that trusts this script through a shared
+ * secret; both it and the endpoint come from Script Properties, so a sheet
+ * without them simply cannot save images.
+ * @param {string} id the recipe id, which becomes the filename
+ * @param {string} image base64 bytes
+ * @param {string} contentType
+ * @return {{ok: boolean, url: string, error: string}}
+ */
+function uploadImage_(id, image, contentType) {
+  var props = PropertiesService.getScriptProperties()
+  var endpoint = props.getProperty('IMAGE_UPLOAD_URL')
+  var secret = props.getProperty('IMAGE_UPLOAD_SECRET')
+  if (!endpoint || !secret) {
+    return { ok: false, url: '', error: 'image hosting is not configured (IMAGE_UPLOAD_URL / IMAGE_UPLOAD_SECRET)' }
+  }
+  var blob = Utilities.newBlob(Utilities.base64Decode(image), contentType, id)
+  var res
+  try {
+    res = UrlFetchApp.fetch(endpoint, {
+      method: 'post',
+      headers: { 'X-Upload-Secret': secret },
+      payload: { id: id, file: blob },
+      muteHttpExceptions: true,
+    })
+  } catch (err) {
+    return { ok: false, url: '', error: 'the image host could not be reached' }
+  }
+  var text = res.getContentText()
+  if (res.getResponseCode() !== 200) {
+    return { ok: false, url: '', error: 'HTTP ' + res.getResponseCode() + ': ' + text.slice(0, 200) }
+  }
+  var out = null
+  try {
+    out = JSON.parse(text)
+  } catch (err) {
+    return { ok: false, url: '', error: 'the image host did not answer with JSON' }
+  }
+  if (!out || !out.ok || !out.url) return { ok: false, url: '', error: (out && out.error) || 'unknown' }
+  return { ok: true, url: out.url, error: '' }
 }
 
 /**

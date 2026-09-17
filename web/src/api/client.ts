@@ -753,6 +753,30 @@ export async function toggleFavorite(id: string, favorite?: boolean): Promise<Re
   return data.recipe
 }
 
+/**
+ * Put a recipe's photo on the app's own host: either bytes from the camera or
+ * the device (`image`, base64 — see `fileToUpload`), or a copy of a picture
+ * hosted elsewhere (`url`), which the backend fetches itself, so the other
+ * site's CORS rules never come into it. Returns the recipe with its stored
+ * `imageUrl`, already saved on the sheet.
+ *
+ * Mock mode has no host, so it keeps the picked photo as a data URL: the app
+ * behaves the same, and nothing leaves the device.
+ */
+export async function saveRecipeImage(
+  id: string,
+  source: { url: string } | { image: string; contentType: string },
+): Promise<RecipeFull> {
+  if (!hasBackend) return mockWrite(() => {
+    const recipe = mockRecipe(id)
+    recipe.imageUrl = 'url' in source ? source.url : `data:${source.contentType};base64,${source.image}`
+    return clone(recipe)
+  })
+  invalidate(KEY.bootstrap, KEY.recipe(id))
+  const data = await post<{ recipe: RecipeFull }>({ action: 'saveRecipeImage', id, ...source })
+  return data.recipe
+}
+
 /** Plan a meal, keyed by (date, slot): saving the same slot again replaces it. */
 export async function savePlanEntry(entry: MealPlanEntry): Promise<Kitchen> {
   if (!hasBackend) return mockWrite(() => {

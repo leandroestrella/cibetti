@@ -85,13 +85,18 @@ jobs:
           # delete side of its sync, so anything placed on the server by hand
           # must be listed here or the next deploy will see it as "removed from
           # source" and delete it. `backup/` and `private/` are the spreadsheet
-          # backup cron and its output; they are listed now so the
-          # first deploy after they exist cannot wipe them. Re-listing the
-          # action's own defaults too, since setting `exclude` at all replaces
-          # them rather than adding to them.
+          # backup cron and its output; `upload-image.php` and `recipe-images/`
+          # are the recipe photo receiver and the photos themselves (see
+          # cpanel/README.md) — losing those would blank the image of every
+          # recipe that has one. They are listed now so the first deploy after
+          # they exist cannot wipe them. Re-listing the action's own defaults
+          # too, since setting `exclude` at all replaces them rather than adding
+          # to them.
           exclude: |
             **/.git*
             **/.git*/**
             **/node_modules/**
             **/private/**
             **/backup/**
+            upload-image.php
+            **/recipe-images/**
