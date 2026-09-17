@@ -8,11 +8,11 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { useWriteAction } from '@/hooks/useWriteAction'
+import { FieldHint, FieldLabel } from '@/components/FieldHint'
 import { RecipeImageField } from '@/components/RecipeImageField'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { QuantityText } from '@/quantity/QuantityText'
 import { resolveIngredient } from '@/lib/ingredients'
 import { LANG_CODES, type LangCode } from '@/lib/parse'
@@ -165,50 +165,50 @@ export function RecipeEditorPage() {
 
       <section className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1 sm:col-span-2">
-          <Label htmlFor="r-title">{t('editor.title')}</Label>
+          <FieldLabel htmlFor="r-title" hint={t('editor.hint_title')}>{t('editor.title')}</FieldLabel>
           <Input id="r-title" value={card.title} onChange={(e) => update({ title: e.target.value })} required />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="r-lang">{t('editor.language')}</Label>
+          <FieldLabel htmlFor="r-lang" hint={t('editor.hint_language')}>{t('editor.language')}</FieldLabel>
           <select id="r-lang" className={selectClass} value={card.language} onChange={(e) => update({ language: e.target.value as LangCode })}>
             {LANG_CODES.map((l) => <option key={l} value={l}>{t(`editor.lang_${l}`)}</option>)}
           </select>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="r-servings">{t('recipe.servings')}</Label>
+          <FieldLabel htmlFor="r-servings" hint={t('editor.hint_servings')}>{t('recipe.servings')}</FieldLabel>
           {numberField(card.servings, (n) => update({ servings: n ?? 0 }), 'r-servings')}
         </div>
         <div className="space-y-1">
-          <Label htmlFor="r-course">{t('editor.course')}</Label>
+          <FieldLabel htmlFor="r-course" hint={t('editor.hint_course')}>{t('editor.course')}</FieldLabel>
           <select id="r-course" className={selectClass} value={card.course} onChange={(e) => update({ course: e.target.value })}>
             <option value="">—</option>
             {lists.courses.map((c) => <option key={c.name} value={c.name}>{termOf(lists.courses, c.name)}</option>)}
           </select>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="r-cuisine">{t('editor.cuisine')}</Label>
+          <FieldLabel htmlFor="r-cuisine" hint={t('editor.hint_cuisine')}>{t('editor.cuisine')}</FieldLabel>
           <select id="r-cuisine" className={selectClass} value={card.cuisine} onChange={(e) => update({ cuisine: e.target.value })}>
             <option value="">—</option>
             {lists.cuisines.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
         <div className="grid grid-cols-3 gap-2 sm:col-span-2">
-          <div className="space-y-1"><Label htmlFor="r-prep">{t('recipe.prep')}</Label>{numberField(card.prepMin, (n) => update({ prepMin: n }), 'r-prep')}</div>
-          <div className="space-y-1"><Label htmlFor="r-cook">{t('recipe.cook')}</Label>{numberField(card.cookMin, (n) => update({ cookMin: n }), 'r-cook')}</div>
-          <div className="space-y-1"><Label htmlFor="r-rest">{t('recipe.rest')}</Label>{numberField(card.restMin, (n) => update({ restMin: n }), 'r-rest')}</div>
+          <div className="space-y-1"><FieldLabel htmlFor="r-prep" hint={t('editor.hint_prep')}>{t('recipe.prep')}</FieldLabel>{numberField(card.prepMin, (n) => update({ prepMin: n }), 'r-prep')}</div>
+          <div className="space-y-1"><FieldLabel htmlFor="r-cook" hint={t('editor.hint_cook')}>{t('recipe.cook')}</FieldLabel>{numberField(card.cookMin, (n) => update({ cookMin: n }), 'r-cook')}</div>
+          <div className="space-y-1"><FieldLabel htmlFor="r-rest" hint={t('editor.hint_rest')}>{t('recipe.rest')}</FieldLabel>{numberField(card.restMin, (n) => update({ restMin: n }), 'r-rest')}</div>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="r-difficulty">{t('editor.difficulty')}</Label>
+          <FieldLabel htmlFor="r-difficulty" hint={t('editor.hint_difficulty')}>{t('editor.difficulty')}</FieldLabel>
           <select id="r-difficulty" className={selectClass} value={card.difficulty} onChange={(e) => update({ difficulty: e.target.value as Difficulty })}>
             {DIFFICULTIES.map((d) => <option key={d} value={d}>{d ? t(`editor.difficulty_${d}`) : '—'}</option>)}
           </select>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="r-tags">{t('editor.tags')}</Label>
+          <FieldLabel htmlFor="r-tags" hint={t('editor.hint_tags')}>{t('editor.tags')}</FieldLabel>
           <Input id="r-tags" value={tags} onChange={(e) => { setTags(e.target.value); setDirty(true) }} placeholder={lists.tags.map((x) => x.name).slice(0, 3).join(', ')} />
         </div>
-        <div className="space-y-1"><Label htmlFor="r-source">{t('editor.source')}</Label><Input id="r-source" value={card.source} onChange={(e) => update({ source: e.target.value })} /></div>
-        <div className="space-y-1"><Label htmlFor="r-source-url">{t('editor.sourceUrl')}</Label><Input id="r-source-url" type="url" value={card.sourceUrl} onChange={(e) => update({ sourceUrl: e.target.value })} /></div>
+        <div className="space-y-1"><FieldLabel htmlFor="r-source" hint={t('editor.hint_source')}>{t('editor.source')}</FieldLabel><Input id="r-source" value={card.source} onChange={(e) => update({ source: e.target.value })} /></div>
+        <div className="space-y-1"><FieldLabel htmlFor="r-source-url" hint={t('editor.hint_sourceUrl')}>{t('editor.sourceUrl')}</FieldLabel><Input id="r-source-url" type="url" value={card.sourceUrl} onChange={(e) => update({ sourceUrl: e.target.value })} /></div>
         <RecipeImageField
           recipeId={isNew ? '' : card.id}
           value={card.imageUrl}
@@ -216,12 +216,12 @@ export function RecipeEditorPage() {
           // Stored photos are already on the sheet, so this is not an unsaved edit.
           onStored={(imageUrl) => setCard({ ...card, imageUrl })}
         />
-        <div className="space-y-1 sm:col-span-2"><Label htmlFor="r-summary">{t('editor.summary')}</Label><Input id="r-summary" value={card.summary} onChange={(e) => update({ summary: e.target.value })} /></div>
-        <div className="space-y-1 sm:col-span-2"><Label htmlFor="r-notes">{t('editor.notes')}</Label><Input id="r-notes" value={card.notes} onChange={(e) => update({ notes: e.target.value })} /></div>
+        <div className="space-y-1 sm:col-span-2"><FieldLabel htmlFor="r-summary" hint={t('editor.hint_summary')}>{t('editor.summary')}</FieldLabel><Input id="r-summary" value={card.summary} onChange={(e) => update({ summary: e.target.value })} /></div>
+        <div className="space-y-1 sm:col-span-2"><FieldLabel htmlFor="r-notes" hint={t('editor.hint_notes')}>{t('editor.notes')}</FieldLabel><Input id="r-notes" value={card.notes} onChange={(e) => update({ notes: e.target.value })} /></div>
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">{t('recipe.ingredients')}</h2>
+        <h2 className="flex items-center gap-1.5 text-sm font-medium">{t('recipe.ingredients')}<FieldHint text={t('editor.hint_lines')} /></h2>
         <p className="text-xs text-muted-foreground">{t('editor.linesHint')}</p>
         <ul className="space-y-2">
           {drafts.map(({ row, line, parsed }, i) => {
@@ -271,14 +271,14 @@ export function RecipeEditorPage() {
           {t('editor.addLine')}
         </Button>
         <div className="space-y-1">
-          <Label htmlFor="r-paste">{t('editor.paste')}</Label>
+          <FieldLabel htmlFor="r-paste" hint={t('editor.hint_paste')}>{t('editor.paste')}</FieldLabel>
           <textarea id="r-paste" className="border-input bg-background min-h-20 w-full rounded-md border p-2 text-sm" value={paste} onChange={(e) => { setPaste(e.target.value); setDirty(true) }} />
           <Button type="button" variant="outline" size="sm" disabled={!paste.trim()} onClick={addPasted}>{t('editor.splitPaste')}</Button>
         </div>
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">{t('recipe.steps')}</h2>
+        <h2 className="flex items-center gap-1.5 text-sm font-medium">{t('recipe.steps')}<FieldHint text={t('editor.hint_steps')} /></h2>
         <ol className="space-y-2">
           {steps.map((step, i) => {
             const suggested = suggestTimer(step.text)

@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { saveRecipeImage } from '@/api/client'
 import { RecipeImage } from '@/components/RecipeImage'
 import { Button } from '@/components/ui/button'
+import { FieldLabel } from '@/components/FieldHint'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { fileToUpload } from '@/lib/image'
 
@@ -58,7 +58,7 @@ export function RecipeImageField({
 
   return (
     <div className="space-y-1 sm:col-span-2">
-      <Label htmlFor="r-image">{t('editor.imageUrl')}</Label>
+      <FieldLabel htmlFor="r-image" hint={t('editor.hint_imageUrl')}>{t('editor.imageUrl')}</FieldLabel>
       <Input id="r-image" type="url" value={value} onChange={(e) => onChange(e.target.value)} />
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {camera && (

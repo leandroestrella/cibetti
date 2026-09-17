@@ -127,7 +127,13 @@
     "remove": "togli",
     "removeConfirm": "lo togliamo dallo scaffale?",
     "reviewWhy": "cibetti non è riuscita a sommare l’ultima spesa o l’ultima cottura a quello che c’era, quindi ha sostituito la quantità. controlla che corrisponda allo scaffale.",
-    "looksRight": "va bene così"
+    "looksRight": "va bene così",
+    "hint_quantity": "quanto ce n’è sullo scaffale, scritto come lo diresti: 300 g, 2 barattoli, un po’.",
+    "hint_location": "lo scaffale, il frigo o il congelatore in cui sta. serve a raggruppare la dispensa, nient’altro.",
+    "hint_opened": "il giorno in cui l’hai aperto. lascialo vuoto finché è sigillato.",
+    "hint_bestBefore": "la data sulla confezione. cibetti lo dice quando è passata.",
+    "hint_lowThreshold": "a questa quantità o meno conta come in esaurimento, e tanto ne torna in lista. vuoto vuol dire mai.",
+    "hint_notes": "qualcosa su questo in particolare: la marca, quale scaffale, chi l’ha comprato."
   },
   "grocery": {
     "title": "lista",
@@ -152,7 +158,8 @@
     "gotIt": "preso",
     "clear": "svuota",
     "clearConfirm_one": "togliere {{count}} cosa dal carrello?",
-    "clearConfirm_other": "togliere {{count}} cose dal carrello?"
+    "clearConfirm_other": "togliere {{count}} cose dal carrello?",
+    "hint_bought": "quello che è arrivato davvero a casa: la confezione può essere più grande di quanto chiesto. è ciò che finisce sullo scaffale."
   },
   "auth": {
     "demo": "dati di esempio",
@@ -196,7 +203,17 @@
     "thisIsHint": "scegli l’ingrediente, e cibetti conoscerà la parola da ora in poi",
     "newFrom": "nuovo ingrediente \"{{word}}\"",
     "sheetProblems_one": "il controllo del foglio ha trovato {{count}} problema: esegui validateSheet dall'editor di script per vedere dove",
-    "sheetProblems_other": "il controllo del foglio ha trovato {{count}} problemi: esegui validateSheet dall'editor di script per vedere dove"
+    "sheetProblems_other": "il controllo del foglio ha trovato {{count}} problemi: esegui validateSheet dall'editor di script per vedere dove",
+    "hint_name_en": "il nome inglese, al singolare. è quello che serve a cibetti: l’id dell’ingrediente nasce da lì.",
+    "hint_name_it": "il nome italiano, al singolare. è così che una ricetta italiana trova questo ingrediente.",
+    "hint_name_es": "il nome spagnolo, al singolare. è così che una ricetta spagnola trova questo ingrediente.",
+    "hint_aliases": "ogni altra parola per la stessa cosa — plurali, dialetto, una marca — separate da virgole. cibetti le riconosce leggendo una ricetta.",
+    "hint_category": "che tipo di alimento è. decide il reparto in cui finisce nella lista della spesa.",
+    "hint_defaultUnit": "come lo misuri di solito: grammi per la farina, pezzi per le uova. una riga di ricetta dice comunque la sua.",
+    "hint_gramsPerPiece": "quanto pesa uno: una cipolla circa 150. è così che \"2 cipolle\" si confronta con \"300 g\".",
+    "hint_gramsPerMl": "quanto pesa un ml: acqua 1, olio circa 0,9, miele circa 1,4. è così che un cucchiaio si confronta con un peso.",
+    "hint_staple": "qualcosa che hai sempre. cibetti lo dà per presente e non lo mette in lista.",
+    "hint_notes": "quello che vale la pena ricordare: una marca, dove lo compri."
   },
   "editor": {
     "add": "nuova ricetta",
@@ -245,7 +262,25 @@
     "suggestTimer": "sembra un timer",
     "addStep": "aggiungi un passaggio",
     "archiveConfirm": "nascondere questa ricetta? il suo link continua a funzionare",
-    "discard": "uscire senza salvare?"
+    "discard": "uscire senza salvare?",
+    "hint_title": "come chiami il piatto. il numero qui accanto nasce da questo e dalla portata.",
+    "hint_language": "la lingua in cui sono scritte le righe degli ingredienti: è così che vengono lette le quantità. l’interfaccia resta nella tua.",
+    "hint_servings": "per quante persone bastano le quantità qui sotto. tutto il resto si adatta a questo numero.",
+    "hint_course": "primo, secondo, dolce… dà anche le prime tre lettere al numero della ricetta.",
+    "hint_cuisine": "da dove viene il piatto: italiana, thai, messicana.",
+    "hint_prep": "minuti di tagliare, mescolare e tutto il resto, prima del fuoco.",
+    "hint_cook": "minuti sul fuoco o in forno.",
+    "hint_rest": "minuti di attesa: lievitazione, marinatura, raffreddamento.",
+    "hint_difficulty": "quanto può andare storto, non quanto tempo ci vuole.",
+    "hint_tags": "parole tue, separate da virgole: infrasettimanale, vegano, congelatore.",
+    "hint_source": "da dove arriva: una persona, un libro, un sito.",
+    "hint_sourceUrl": "l’indirizzo completo dell’originale, se è online.",
+    "hint_imageUrl": "un link a una foto. i pulsanti qui sotto ne tengono invece una copia sull’host di cibetti.",
+    "hint_summary": "una riga sul piatto, mostrata sotto il titolo nell’elenco.",
+    "hint_notes": "tutto il resto che vale la pena ricordare: sostituzioni, cos’è andato storto l’ultima volta.",
+    "hint_lines": "\"facoltativo\" segna quello che si può lasciare fuori. un gruppo divide l’elenco in parti: per il sugo, per la base.",
+    "hint_steps": "i minuti sono quanto dura il passaggio; \"conto alla rovescia\" offre un timer mentre cucini. il gruppo divide i passaggi come fa con gli ingredienti.",
+    "hint_paste": "un ingrediente per riga, o tutti su una riga separati da virgole. una riga che finisce con i due punti dà il nome al gruppo delle righe che seguono."
   },
   "plan": {
     "previous": "settimana prima",
@@ -275,7 +310,13 @@
     "unknowns_one": "{{count}} riga che cibetti non sa valutare va in lista per sicurezza",
     "unknowns_other": "{{count}} righe che cibetti non sa valutare vanno in lista per sicurezza",
     "addToList_one": "aggiungi {{count}} riga",
-    "addToList_other": "aggiungi {{count}} righe"
+    "addToList_other": "aggiungi {{count}} righe",
+    "hint_freeText": "per un pasto senza ricetta: avanzi, pizza fuori, cena dalla mamma.",
+    "hint_servings": "per quante persone cucini quel giorno; la lista della settimana si adatta. vuoto tiene quelle della ricetta.",
+    "hint_status": "cucinato conta la cottura e la data di oggi. saltato tiene il pasto senza contarlo.",
+    "hint_note": "qualcosa su questo pasto: chi viene, cosa tirare fuori dal congelatore.",
+    "hint_moveTo": "il giorno in cui sposti il pasto. se lì c’è già qualcosa, i due si scambiano.",
+    "hint_slot": "quale pasto della giornata: pranzo, cena…"
   },
   "cook": {
     "cook": "cucina",

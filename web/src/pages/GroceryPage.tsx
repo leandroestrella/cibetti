@@ -12,6 +12,7 @@ import { useWriteAction } from '@/hooks/useWriteAction'
 import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
 import { SignInWall } from '@/components/SignInWall'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
+import { FieldLabel } from '@/components/FieldHint'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -231,10 +232,10 @@ function BoughtDialog({
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (bought) onConfirm(bought) }}>
-          <label className="block space-y-1 text-sm">
-            <span>{t('grocery.bought')}</span>
-            <Input autoFocus inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!bought} />
-          </label>
+          <div className="space-y-1">
+            <FieldLabel htmlFor="grocery-bought" hint={t('grocery.hint_bought')}>{t('grocery.bought')}</FieldLabel>
+            <Input id="grocery-bought" autoFocus inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!bought} />
+          </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onCancel}>{t('common.cancel')}</Button>
             <Button type="submit" size="lg" disabled={busy || !bought}>{t('grocery.gotIt')}</Button>

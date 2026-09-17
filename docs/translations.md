@@ -24,6 +24,7 @@ edit the value in all three locale files. keys are grouped by area (`nav`, `pant
 - **lowercase.** the interface is lowercase throughout; keep translations lowercase unless the language needs a capital.
 - **second person, short.** the app talks to you, and a phone screen is narrow.
 - **the owl** (`owl.*`) says one true thing at a time. keep it dry, never cute.
+- **field hints** (`hint_*`) are the "?" beside a form field: one sentence on what goes in that field, and what the app does with it. they live in the same area as the label they explain, so `editor.title` is explained by `editor.hint_title`.
 
 ## adding a language
 
