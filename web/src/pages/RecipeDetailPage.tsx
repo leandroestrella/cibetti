@@ -7,8 +7,10 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
+import { trackReadFailed } from '@/lib/analytics'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { Button } from '@/components/ui/button'
+import { RetryNotice } from '@/components/RetryNotice'
 import { LinePip, RecipePip } from '@/quantity/StatusPip'
 import { QuantityText } from '@/quantity/QuantityText'
 import { formatMinutes } from '@/lib/format'
@@ -27,20 +29,31 @@ export function RecipeDetailPage() {
 
   const [recipe, setRecipe] = useState<RecipeFull | null>(null)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [servings, setServings] = useState<number | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
+    setFailed(false)
     void getRecipe(id)
       .then((result) => {
         if (cancelled) return
         setRecipe(result)
         setServings(result?.servings ?? null)
       })
+      // A cold backend can time out even after the client's retries. Show a
+      // retry state instead of the misleading "no such recipe" page, and record
+      // the slow read as data rather than letting it escape as an uncaught error.
+      .catch((err) => {
+        if (cancelled) return
+        setFailed(true)
+        trackReadFailed('detail', id, err)
+      })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [id])
+  }, [id, reloadKey])
 
   const wanted = servings ?? recipe?.servings ?? 2
   const match = useMemo(
@@ -50,6 +63,7 @@ export function RecipeDetailPage() {
   )
 
   if (loading) return <LoadingAvatar />
+  if (failed) return <RetryNotice onRetry={() => setReloadKey((k) => k + 1)} />
   if (!recipe) {
     return (
       <div className="py-12 text-center">
