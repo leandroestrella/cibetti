@@ -119,7 +119,7 @@ function useWakeLock() {
  */
 export function CookPage() {
   const { authorized } = useAuth()
-  if (!authorized) return <div className="mx-auto max-w-2xl px-4"><SignInWall /></div>
+  if (!authorized) return <div className="mx-auto max-w-6xl px-4 sm:px-6"><SignInWall /></div>
   return (
     <CookProvider>
       <CookRunner />
@@ -215,7 +215,7 @@ function CookRunner() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
         {page === 0 && <MiseEnPlace recipe={recipe} servings={servings} used={used} setUsed={setUsed} />}
         {page > 0 && page < last && <Step recipe={recipe} index={page - 1} />}
         {page === last && <FinishSheet recipe={recipe} servings={servings} used={used} />}

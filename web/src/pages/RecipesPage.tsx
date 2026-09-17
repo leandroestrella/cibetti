@@ -123,7 +123,7 @@ export function RecipesPage() {
         </p>
       )}
 
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((recipe) => (
           <li key={recipe.id}>
             <RecipeTile recipe={recipe} status={statusOf(recipe)} canWrite={authorized} />
