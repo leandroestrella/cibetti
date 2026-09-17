@@ -67,6 +67,10 @@ export function RecipeEditorPage() {
 
   const [base, setBase] = useState<RecipeFull | null>(isNew ? emptyRecipe((i18n.resolvedLanguage ?? 'en') as LangCode) : null)
   const [card, setCard] = useState<RecipeFull | null>(base)
+  // The row "add a line" / "add a step" just created. It takes the focus, so
+  // typing goes into it instead of pressing the still-focused button again
+  // (a space on a focused button clicks it).
+  const [added, setAdded] = useState<number | null>(null)
   const [lines, setLines] = useState<LineRow[]>([])
   const [steps, setSteps] = useState<StepRow[]>([])
   const [paste, setPaste] = useState('')
@@ -213,6 +217,7 @@ export function RecipeEditorPage() {
                 <div className="flex gap-1">
                   <Input
                     aria-label={t('editor.line', { n: i + 1 })}
+                    autoFocus={row.key === added}
                     value={row.text}
                     onChange={(e) => setLinesDirty(lines.map((r) => (r.key === row.key ? { ...r, text: e.target.value } : r)))}
                   />
@@ -244,7 +249,11 @@ export function RecipeEditorPage() {
             )
           })}
         </ul>
-        <Button type="button" variant="outline" size="sm" onClick={() => setLinesDirty([...lines, { key: key(), text: '', optional: false, group: lines.at(-1)?.group ?? '' }])}>
+        <Button type="button" variant="outline" size="sm" onClick={() => {
+          const k = key()
+          setAdded(k)
+          setLinesDirty([...lines, { key: k, text: '', optional: false, group: lines.at(-1)?.group ?? '' }])
+        }}>
           {t('editor.addLine')}
         </Button>
         <div className="space-y-1">
@@ -264,6 +273,7 @@ export function RecipeEditorPage() {
                 <div className="flex gap-1">
                   <textarea
                     aria-label={t('recipe.step', { n: i + 1 })}
+                    autoFocus={step.key === added}
                     className="border-input bg-background min-h-16 w-full rounded-md border p-2 text-sm"
                     value={step.text}
                     onChange={(e) => {
@@ -298,7 +308,11 @@ export function RecipeEditorPage() {
             )
           })}
         </ol>
-        <Button type="button" variant="outline" size="sm" onClick={() => setStepsDirty([...steps, { key: key(), text: '', minutes: '', timer: false, group: steps.at(-1)?.group ?? '' }])}>
+        <Button type="button" variant="outline" size="sm" onClick={() => {
+          const k = key()
+          setAdded(k)
+          setStepsDirty([...steps, { key: k, text: '', minutes: '', timer: false, group: steps.at(-1)?.group ?? '' }])
+        }}>
           {t('editor.addStep')}
         </Button>
       </section>

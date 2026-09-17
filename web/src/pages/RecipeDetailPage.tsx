@@ -20,7 +20,7 @@ export function RecipeDetailPage() {
   const { t } = useTranslation()
   const { authorized } = useAuth()
   const { lists, termOf } = useKitchen()
-  const { matchFor, reload } = useLarder()
+  const { matchFor, reload, ready } = useLarder()
 
   const [recipe, setRecipe] = useState<RecipeFull | null>(null)
   const [loading, setLoading] = useState(true)
@@ -41,8 +41,9 @@ export function RecipeDetailPage() {
 
   const wanted = servings ?? recipe?.servings ?? 2
   const match = useMemo(
-    () => (recipe && authorized ? matchFor(recipe, wanted) : null),
-    [recipe, authorized, wanted, matchFor],
+    // No verdict before the pantry has arrived: an empty shelf would read "missing".
+    () => (recipe && authorized && ready ? matchFor(recipe, wanted) : null),
+    [recipe, authorized, ready, wanted, matchFor],
   )
 
   if (loading) return <p className="py-12 text-center text-sm text-muted-foreground">{t('common.loading')}</p>

@@ -30,7 +30,7 @@ const SORTS: SortKey[] = ['az', 'quickest', 'recent', 'forgotten']
 export function RecipesPage() {
   const { t } = useTranslation()
   const { recipes, lists, loading, termOf, index } = useKitchen()
-  const { pantry } = useLarder()
+  const { pantry, ready } = useLarder()
   const { authorized } = useAuth()
   const slot = useSubHeaderContainer()
   const adminSlot = useAdminSlotContainer()
@@ -54,8 +54,8 @@ export function RecipesPage() {
   }, [recipes, authorized])
 
   const statuses = useMemo(
-    () => new Map(authorized ? recipes.map((r) => [r.id, cardStatus(r, full[r.id], pantry, index)] as const) : []),
-    [authorized, recipes, full, pantry, index],
+    () => new Map(authorized && ready ? recipes.map((r) => [r.id, cardStatus(r, full[r.id], pantry, index)] as const) : []),
+    [authorized, ready, recipes, full, pantry, index],
   )
   const statusOf = useMemo(() => (card: RecipeCard): CardStatus | null => statuses.get(card.id) ?? null, [statuses])
 

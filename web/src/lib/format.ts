@@ -16,9 +16,23 @@ const UNIT_LABEL: Record<LangCode, Partial<Record<UnitCode, string>>> = {
   es: { tsp: 'cdta', tbsp: 'cda', cup: 'taza', pcs: '', pinch: 'pizca', qb: 'al gusto' },
 }
 
-/** The unit on its own, e.g. for a picker. */
-export function unitLabel(unit: UnitCode, lang: LangCode): string {
-  return UNIT_LABEL[lang][unit] ?? unit
+/** Where a unit's word changes for more than one: "2 cucchiai", "2 cups". Abbreviations don't. */
+const UNIT_LABEL_PLURAL: Record<LangCode, Partial<Record<UnitCode, string>>> = {
+  en: { cup: 'cups', pinch: 'pinches' },
+  it: { tsp: 'cucchiaini', tbsp: 'cucchiai', cup: 'tazze', pinch: 'pizzichi' },
+  es: { cup: 'tazas', pinch: 'pizcas' },
+}
+
+/** The unit on its own, e.g. for a picker. Pass the amount to get the plural where the language has one. */
+export function unitLabel(unit: UnitCode, lang: LangCode, amount: number | null = 1): string {
+  const plural = amount !== null && amount !== 1 ? UNIT_LABEL_PLURAL[lang][unit] : undefined
+  return plural ?? UNIT_LABEL[lang][unit] ?? unit
+}
+
+/** A number as the language writes it: "1.5" in english, "1,5" in italian and spanish. */
+function localNumber(n: number, lang: LangCode): string {
+  const text = formatNumber(n)
+  return lang === 'en' ? text : text.replace('.', ',')
 }
 
 /**
@@ -37,8 +51,8 @@ export function formatQuantity(q: Quantity | null, lang: LangCode): string {
   const { q: shown, approximated } = roundForDisplay(q, promotable ? undefined : q.unit)
   if (shown.amount === null) return unitLabel(shown.unit, lang)
 
-  const label = unitLabel(shown.unit, lang)
-  const num = formatNumber(shown.amount)
+  const label = unitLabel(shown.unit, lang, shown.amount)
+  const num = localNumber(shown.amount, lang)
   const body = label ? `${num} ${label}` : num
   return approximated ? `≈ ${body}` : body
 }

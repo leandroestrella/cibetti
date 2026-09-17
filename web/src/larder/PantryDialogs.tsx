@@ -40,11 +40,15 @@ function LocationSelect({ value, onChange, id }: { value: string; onChange: (v: 
 export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useTranslation()
   const lang = useLang()
-  const { index, conversionOf, nameOf } = useKitchen()
-  const { pantry, apply } = useLarder()
+  const { index, conversionOf, nameOf, loading: catalogLoading } = useKitchen()
+  const { pantry, apply, ready } = useLarder()
   const { run, busy, error } = useWriteAction()
   const [text, setText] = useState('')
   const [location, setLocation] = useState('')
+  // Until the catalog and the shelf have arrived, a typed name can't be matched
+  // to its ingredient (it would be saved as free text) and an existing row
+  // can't be found (it would be saved twice), so nothing is saved yet.
+  const waiting = catalogLoading || !ready
 
   const draft = useMemo(() => draftFromText(text, index, lang), [text, index, lang])
   const existing = draft ? findExisting(draft, pantry) : null
@@ -70,7 +74,7 @@ export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenC
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault()
-            if (draft && !existing) save(draft.qty, newPantryRow(draft, location))
+            if (!waiting && draft && !existing) save(draft.qty, newPantryRow(draft, location))
           }}
         >
           <Input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={t('pantry.addPlaceholder')} />
@@ -107,7 +111,7 @@ export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenC
           {error && <p className="text-destructive text-sm">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={close}>{t('common.cancel')}</Button>
-            {!existing && <Button type="submit" disabled={busy || !draft}>{t('pantry.add')}</Button>}
+            {!existing && <Button type="submit" disabled={busy || waiting || !draft}>{waiting ? t('common.loading') : t('pantry.add')}</Button>}
           </DialogFooter>
         </form>
       </DialogContent>
