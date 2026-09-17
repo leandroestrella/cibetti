@@ -158,7 +158,7 @@
     "signingIn": "carico google…",
     "notAuthorized": "non sei nella lista",
     "wallTitle": "questa parte della cucina è privata",
-    "wallBody": "la dispensa, la lista della spesa e il menù della settimana appartengono a una casa. accedi per vedere i tuoi.",
+    "wallBody": "la dispensa, la lista della spesa e il menù della settimana appartengono a una casa. accedi in alto a destra per vedere i tuoi.",
     "wallNotAllowed": "hai fatto l’accesso, ma questo account google non è nella lista di cibetti. chiedi a chi gestisce questa cucina di aggiungerti, oppure esci e prova con un altro account.",
     "restoreFailed": "l’accesso non è riuscito, riprova"
   },

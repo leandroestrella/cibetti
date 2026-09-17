@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next'
-import { GoogleButton } from '@/auth/AuthBar'
 import { useAuth } from '@/auth/AuthProvider'
 import { Button } from '@/components/ui/button'
 import { Mascot } from '@/components/Mascot'
@@ -7,12 +6,13 @@ import { Mascot } from '@/components/Mascot'
 /**
  * Gated pages self-gate with this rather than redirecting, so a shared link
  * always resolves and the reader can see where they landed. Three states:
- * still checking, signed out (offer sign-in), and signed in with an account
- * that is not on the Users tab.
+ * still checking, signed out, and signed in with an account that is not on the
+ * Users tab. Signing in only happens from the header, top right, so there is
+ * one sign-in button in the app, always in the same place.
  */
 export function SignInWall() {
   const { t } = useTranslation()
-  const { status, configured, googleReady, googleLoading, startSignIn, signOut } = useAuth()
+  const { status, configured, signOut } = useAuth()
 
   if (status === 'loading') {
     return <p className="py-12 text-center text-sm text-muted-foreground">{t('common.loading')}</p>
@@ -27,17 +27,9 @@ export function SignInWall() {
       <p className="mt-2 text-sm text-muted-foreground">
         {notAllowed ? t('auth.wallNotAllowed') : t('auth.wallBody')}
       </p>
-      {configured && (
+      {configured && notAllowed && (
         <div className="mt-4">
-          {notAllowed ? (
-            <Button variant="outline" size="sm" onClick={signOut}>{t('auth.signOut')}</Button>
-          ) : googleReady ? (
-            <div className="flex justify-center"><GoogleButton /></div>
-          ) : (
-            <Button variant="outline" size="sm" onClick={startSignIn} disabled={googleLoading}>
-              {googleLoading ? t('auth.signingIn') : t('auth.signIn')}
-            </Button>
-          )}
+          <Button variant="outline" size="sm" onClick={signOut}>{t('auth.signOut')}</Button>
         </div>
       )}
     </div>
