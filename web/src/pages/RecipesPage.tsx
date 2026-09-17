@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { getRecipe, toggleFavorite } from '@/api/client'
+import { RecipeImage } from '@/components/RecipeImage'
 import type { RecipeCard, RecipeFull } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { hasBackend } from '@/config'
@@ -30,7 +31,7 @@ const SORTS: SortKey[] = ['az', 'quickest', 'recent', 'forgotten']
 export function RecipesPage() {
   const { t } = useTranslation()
   const { recipes, lists, loading, termOf, index } = useKitchen()
-  const { pantry } = useLarder()
+  const { pantry, ready } = useLarder()
   const { authorized } = useAuth()
   const slot = useSubHeaderContainer()
   const adminSlot = useAdminSlotContainer()
@@ -54,8 +55,8 @@ export function RecipesPage() {
   }, [recipes, authorized])
 
   const statuses = useMemo(
-    () => new Map(authorized ? recipes.map((r) => [r.id, cardStatus(r, full[r.id], pantry, index)] as const) : []),
-    [authorized, recipes, full, pantry, index],
+    () => new Map(authorized && ready ? recipes.map((r) => [r.id, cardStatus(r, full[r.id], pantry, index)] as const) : []),
+    [authorized, ready, recipes, full, pantry, index],
   )
   const statusOf = useMemo(() => (card: RecipeCard): CardStatus | null => statuses.get(card.id) ?? null, [statuses])
 
@@ -122,7 +123,7 @@ export function RecipesPage() {
         </p>
       )}
 
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((recipe) => (
           <li key={recipe.id}>
             <RecipeTile recipe={recipe} status={statusOf(recipe)} canWrite={authorized} />
@@ -145,6 +146,7 @@ function RecipeTile({ recipe, status, canWrite }: { recipe: RecipeCard; status: 
         to={`/recipe/${recipe.id}`}
         className="flex h-full flex-col rounded-lg border bg-card p-4 transition-colors hover:bg-accent"
       >
+        <RecipeImage src={recipe.imageUrl} className="-mx-4 -mt-4 mb-3 aspect-video w-[calc(100%+2rem)] max-w-none rounded-t-lg object-cover" />
         <div className="flex items-start justify-between gap-2 pr-6">
           <h2 className="font-medium leading-tight">{recipe.title}</h2>
         </div>

@@ -79,7 +79,7 @@ function Layout({ children }: { children: ReactNode }) {
           hidden && '-translate-y-full',
         )}
       >
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {/* The wordmark is the only brand mark up here — it's the link home.
                 The mascot lives in the footer (its /about link + hover lightbox
@@ -123,18 +123,18 @@ function Layout({ children }: { children: ReactNode }) {
         {/* Always visible rather than portaled per page, so sign-in status shows
             everywhere; a page's write-gated action portals into the left side
             (see useAdminSlotContainer) so it's always on the same line. */}
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 pb-3">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pb-3 sm:px-6">
           <div ref={setAdminSlot} className="flex items-center gap-2" />
           <AuthBar />
         </div>
         {/* Pages portal the rest of their sticky toolbar here, inside the same
             centered column as the rows above, so it lines up with the content. */}
-        <div ref={setSlot} className="mx-auto w-full max-w-2xl px-4 empty:hidden" />
+        <div ref={setSlot} className="mx-auto w-full max-w-6xl px-4 sm:px-6 empty:hidden" />
       </header>
 
       <AdminSlotContext value={adminSlot}>
         <SubHeaderContext value={slot}>
-          <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">{children}</main>
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">{children}</main>
         </SubHeaderContext>
       </AdminSlotContext>
 
@@ -150,7 +150,7 @@ function Layout({ children }: { children: ReactNode }) {
           hidden && 'translate-y-full',
         )}
       >
-        <div className="mx-auto grid w-full max-w-2xl grid-cols-3 items-center px-4 py-4">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-3 items-center px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3 justify-self-start">
             <a
               href="https://www.leandroestrella.com/"

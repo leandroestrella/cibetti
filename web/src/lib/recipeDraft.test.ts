@@ -33,6 +33,12 @@ describe('splitIngredientList: a pasted list', () => {
     expect(splitIngredientList('')).toEqual([])
   })
 
+  it('splits a single line at its commas, keeping decimal commas', () => {
+    expect(splitIngredientList('1,5 kg farina, 2 uova, sale q.b.')).toEqual([
+      { text: '1,5 kg farina', group: '' }, { text: '2 uova', group: '' }, { text: 'sale q.b.', group: '' },
+    ])
+  })
+
   it('does not mistake a line with a quantity for a heading', () => {
     expect(splitIngredientList('Ratio 1:2 rice to water')).toEqual([{ text: 'Ratio 1:2 rice to water', group: '' }])
   })

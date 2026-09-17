@@ -14,13 +14,14 @@ import { QuantityText } from '@/quantity/QuantityText'
 import { formatMinutes } from '@/lib/format'
 import { groceryFromRecipe, type RecipeMatch, type RecipeMatchLine } from '@/lib/matching'
 import { reasonCopyKey } from '@/lib/status'
+import { RecipeImage } from '@/components/RecipeImage'
 
 export function RecipeDetailPage() {
   const { id = '' } = useParams()
   const { t } = useTranslation()
   const { authorized } = useAuth()
   const { lists, termOf } = useKitchen()
-  const { matchFor, reload } = useLarder()
+  const { matchFor, reload, ready } = useLarder()
 
   const [recipe, setRecipe] = useState<RecipeFull | null>(null)
   const [loading, setLoading] = useState(true)
@@ -41,8 +42,9 @@ export function RecipeDetailPage() {
 
   const wanted = servings ?? recipe?.servings ?? 2
   const match = useMemo(
-    () => (recipe && authorized ? matchFor(recipe, wanted) : null),
-    [recipe, authorized, wanted, matchFor],
+    // No verdict before the pantry has arrived: an empty shelf would read "missing".
+    () => (recipe && authorized && ready ? matchFor(recipe, wanted) : null),
+    [recipe, authorized, ready, wanted, matchFor],
   )
 
   if (loading) return <p className="py-12 text-center text-sm text-muted-foreground">{t('common.loading')}</p>
@@ -60,6 +62,7 @@ export function RecipeDetailPage() {
   return (
     <article className="space-y-6">
       <header className="space-y-2">
+        <RecipeImage src={recipe.imageUrl} className="aspect-video w-full rounded-lg object-cover" />
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-medium">{recipe.title}</h1>
           {match && <RecipePip status={match.status} />}

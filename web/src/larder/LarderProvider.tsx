@@ -18,6 +18,12 @@ interface LarderValue {
   grocery: GroceryItem[]
   plan: MealPlanEntry[]
   loading: boolean
+  /**
+   * True once the kitchen has been read for the signed-in user. Until then the
+   * shelf is empty only because it hasn't arrived, so nothing may be judged
+   * "missing" against it.
+   */
+  ready: boolean
   error: string | null
   /** Compare a recipe against the shelf. */
   matchFor: (recipe: RecipeFull, servings: number) => RecipeMatch
@@ -36,6 +42,7 @@ export function LarderProvider({ children }: { children: ReactNode }) {
   const [grocery, setGrocery] = useState<GroceryItem[]>([])
   const [plan, setPlan] = useState<MealPlanEntry[]>([])
   const [loading, setLoading] = useState(false)
+  const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -46,6 +53,7 @@ export function LarderProvider({ children }: { children: ReactNode }) {
       setPantry(data.pantry)
       setGrocery(data.grocery)
       setPlan(data.plan)
+      setReady(true)
     } catch (err) {
       setError(String(err))
     } finally {
@@ -55,6 +63,7 @@ export function LarderProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!authorized) {
+      setReady(false)
       setPantry([])
       setGrocery([])
       setPlan([])
@@ -74,11 +83,12 @@ export function LarderProvider({ children }: { children: ReactNode }) {
     grocery,
     plan,
     loading,
+    ready,
     error,
     matchFor: (recipe, servings) => matchRecipe(recipe, pantry, servings, index),
     apply,
     reload: load,
-  }), [pantry, grocery, plan, loading, error, index, apply, load])
+  }), [pantry, grocery, plan, loading, ready, error, index, apply, load])
 
   return <LarderContext value={value}>{children}</LarderContext>
 }

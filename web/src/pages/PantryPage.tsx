@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
+import { LarderPending } from '@/larder/LarderPending'
 import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,7 +22,7 @@ import { SignInWall } from '@/components/SignInWall'
 export function PantryPage() {
   const { t } = useTranslation()
   const { authorized } = useAuth()
-  const { pantry, loading } = useLarder()
+  const { pantry, loading, ready } = useLarder()
   const { lists, termOf, nameOf } = useKitchen()
   const slot = useSubHeaderContainer()
   const adminSlot = useAdminSlotContainer()
@@ -43,6 +44,7 @@ export function PantryPage() {
   }, [pantry, query])
 
   if (!authorized) return <SignInWall />
+  if (!ready) return <LarderPending />
 
   const toolbar = (
     <div className="py-2">

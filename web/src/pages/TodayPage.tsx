@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { hasBackend } from '@/config'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
+import { LarderPending } from '@/larder/LarderPending'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
@@ -27,7 +28,7 @@ export function TodayPage() {
   const { t } = useTranslation()
   const { authorized } = useAuth()
   const { recipes, index, nameOf, termOf, lists } = useKitchen()
-  const { plan, pantry, grocery, reload } = useLarder()
+  const { plan, pantry, grocery, reload, ready } = useLarder()
   const { run, busy } = useWriteAction()
   const today = todayIso()
   const [full, setFull] = useState<Record<string, RecipeFull>>({})
@@ -35,7 +36,7 @@ export function TodayPage() {
   // Mock mode loads everything; against the sheet, today's meals plus a few
   // recipes the presence check can't already rule out.
   const wanted = useMemo(() => {
-    if (!authorized) return []
+    if (!authorized || !ready) return []
     const planned = plan.filter((p) => p.date === today && p.recipeId).map((p) => p.recipeId!)
     if (!hasBackend) return recipes.map((r) => r.id)
     const candidates = recipes
@@ -43,7 +44,7 @@ export function TodayPage() {
       .slice(0, BACKEND_CANDIDATES)
       .map((r) => r.id)
     return [...new Set([...planned, ...candidates])]
-  }, [authorized, plan, today, recipes, pantry, index])
+  }, [authorized, ready, plan, today, recipes, pantry, index])
 
   useEffect(() => {
     let cancelled = false
@@ -59,6 +60,8 @@ export function TodayPage() {
   )
 
   if (!authorized) return <SignInWall />
+  // Nothing about tonight can be said before the kitchen has been read.
+  if (!ready) return <LarderPending />
 
   return (
     <div className="space-y-6">

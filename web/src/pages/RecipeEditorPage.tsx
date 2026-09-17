@@ -67,6 +67,10 @@ export function RecipeEditorPage() {
 
   const [base, setBase] = useState<RecipeFull | null>(isNew ? emptyRecipe((i18n.resolvedLanguage ?? 'en') as LangCode) : null)
   const [card, setCard] = useState<RecipeFull | null>(base)
+  // The row "add a line" / "add a step" just created. It takes the focus, so
+  // typing goes into it instead of pressing the still-focused button again
+  // (a space on a focused button clicks it).
+  const [added, setAdded] = useState<number | null>(null)
   const [lines, setLines] = useState<LineRow[]>([])
   const [steps, setSteps] = useState<StepRow[]>([])
   const [paste, setPaste] = useState('')
@@ -116,8 +120,12 @@ export function RecipeEditorPage() {
     <Input id={idAttr} inputMode="numeric" value={value === null ? '' : String(value)} onChange={(e) => onChange(minutesOf(e.target.value))} />
   )
 
+  // A list still sitting in the paste box counts as lines: saving without
+  // pressing "split into lines" used to drop it silently.
+  const pastedRows = (text: string): LineRow[] =>
+    splitIngredientList(text).map((p) => ({ key: key(), text: p.text, optional: false, group: p.group }))
   const addPasted = () => {
-    const pasted = splitIngredientList(paste).map((p) => ({ key: key(), text: p.text, optional: false, group: p.group }))
+    const pasted = pastedRows(paste)
     if (!pasted.length) return
     setLinesDirty([...lines, ...pasted])
     setPaste('')
@@ -126,16 +134,18 @@ export function RecipeEditorPage() {
   const valid = card.title.trim() !== '' && card.servings > 0 && drafts.every((d) => d.line.item !== '') && steps.every((s) => s.text.trim() !== '')
 
   const save = () => {
+    const pending = pastedRows(paste).map((row, i) => lineFromText(row.text, lang, index, { sort: drafts.length + i + 1, group: row.group }).line)
     const recipe: RecipeFull = {
       ...card,
       title: card.title.trim(),
       tags: tags.split(',').map((x) => x.trim()).filter(Boolean),
-      ingredients: drafts.map((d): RecipeIngredient => d.line),
+      ingredients: [...drafts.map((d): RecipeIngredient => d.line), ...pending],
       steps: steps.map((s, i): RecipeStep => ({
         recipeId: card.id, step: i + 1, text: s.text.trim(), minutes: minutesOf(s.minutes), timer: s.timer, group: s.group.trim(),
       })),
     }
     void run(() => saveRecipe(recipe), (saved) => {
+      setPaste('')
       setDirty(false)
       void reload()
       navigate(`/recipe/${saved.id}`)
@@ -213,6 +223,7 @@ export function RecipeEditorPage() {
                 <div className="flex gap-1">
                   <Input
                     aria-label={t('editor.line', { n: i + 1 })}
+                    autoFocus={row.key === added}
                     value={row.text}
                     onChange={(e) => setLinesDirty(lines.map((r) => (r.key === row.key ? { ...r, text: e.target.value } : r)))}
                   />
@@ -244,12 +255,16 @@ export function RecipeEditorPage() {
             )
           })}
         </ul>
-        <Button type="button" variant="outline" size="sm" onClick={() => setLinesDirty([...lines, { key: key(), text: '', optional: false, group: lines.at(-1)?.group ?? '' }])}>
+        <Button type="button" variant="outline" size="sm" onClick={() => {
+          const k = key()
+          setAdded(k)
+          setLinesDirty([...lines, { key: k, text: '', optional: false, group: lines.at(-1)?.group ?? '' }])
+        }}>
           {t('editor.addLine')}
         </Button>
         <div className="space-y-1">
           <Label htmlFor="r-paste">{t('editor.paste')}</Label>
-          <textarea id="r-paste" className="border-input bg-background min-h-20 w-full rounded-md border p-2 text-sm" value={paste} onChange={(e) => setPaste(e.target.value)} />
+          <textarea id="r-paste" className="border-input bg-background min-h-20 w-full rounded-md border p-2 text-sm" value={paste} onChange={(e) => { setPaste(e.target.value); setDirty(true) }} />
           <Button type="button" variant="outline" size="sm" disabled={!paste.trim()} onClick={addPasted}>{t('editor.splitPaste')}</Button>
         </div>
       </section>
@@ -264,6 +279,7 @@ export function RecipeEditorPage() {
                 <div className="flex gap-1">
                   <textarea
                     aria-label={t('recipe.step', { n: i + 1 })}
+                    autoFocus={step.key === added}
                     className="border-input bg-background min-h-16 w-full rounded-md border p-2 text-sm"
                     value={step.text}
                     onChange={(e) => {
@@ -273,8 +289,10 @@ export function RecipeEditorPage() {
                     }}
                   />
                   <div className="flex flex-col">
+                    <Button type="button" variant="ghost" size="sm" disabled={i === 0} onClick={() => setStepsDirty(move(steps, i, 0))} aria-label={t('editor.top')}>⤒</Button>
                     <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(move(steps, i, i - 1))} aria-label={t('editor.up')}>↑</Button>
                     <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(move(steps, i, i + 1))} aria-label={t('editor.down')}>↓</Button>
+                    <Button type="button" variant="ghost" size="sm" disabled={i === steps.length - 1} onClick={() => setStepsDirty(move(steps, i, steps.length - 1))} aria-label={t('editor.bottom')}>⤓</Button>
                     <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(steps.filter((s) => s.key !== step.key))} aria-label={t('editor.remove')}>✕</Button>
                   </div>
                 </div>
@@ -298,7 +316,11 @@ export function RecipeEditorPage() {
             )
           })}
         </ol>
-        <Button type="button" variant="outline" size="sm" onClick={() => setStepsDirty([...steps, { key: key(), text: '', minutes: '', timer: false, group: steps.at(-1)?.group ?? '' }])}>
+        <Button type="button" variant="outline" size="sm" onClick={() => {
+          const k = key()
+          setAdded(k)
+          setStepsDirty([...steps, { key: k, text: '', minutes: '', timer: false, group: steps.at(-1)?.group ?? '' }])
+        }}>
           {t('editor.addStep')}
         </Button>
       </section>

@@ -50,10 +50,10 @@ const GSI_SRC = 'https://accounts.google.com/gsi/client'
 
 /**
  * `loading` must never outlive a real request: above a read's worst case in the
- * client (three 30 s attempts with pauses between), so a slow but legitimate
+ * client (three 45 s attempts with pauses between), so a slow but legitimate
  * restore on a cold backend is not cut short.
  */
-const LOADING_BACKSTOP_MS = 100_000
+const LOADING_BACKSTOP_MS = 150_000
 
 /** Loads the Google Identity Services script once. */
 function loadGsi(): Promise<void> {

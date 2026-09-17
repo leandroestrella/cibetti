@@ -44,7 +44,7 @@ export function setIdTokenProvider(provider: () => string | null): void {
  * so these are generous; reads are also retried (below), so they give up on a
  * stuck attempt sooner than a write, which is never sent twice.
  */
-const READ_TIMEOUT_MS = 30_000
+const READ_TIMEOUT_MS = 45_000
 const WRITE_TIMEOUT_MS = 45_000
 
 /**

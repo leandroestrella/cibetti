@@ -72,3 +72,20 @@ describe('todayIso', () => {
     expect(todayIso(new Date(2026, 7, 23, 23, 30))).toBe('2026-08-23')
   })
 })
+
+describe('units and numbers as each language writes them', () => {
+  it('uses the plural where the language has one, and leaves abbreviations alone', () => {
+    expect(formatQuantity(qty(9, 'tbsp'), 'it')).toBe('9 cucchiai')
+    expect(formatQuantity(qty(1, 'tbsp'), 'it')).toBe('1 cucchiaio')
+    expect(formatQuantity(qty(2, 'tsp'), 'it')).toBe('2 cucchiaini')
+    expect(formatQuantity(qty(2, 'cup'), 'en')).toBe('2 cups')
+    expect(formatQuantity(qty(2, 'tbsp'), 'en')).toBe('2 tbsp')
+    expect(formatQuantity(qty(3, 'tbsp'), 'es')).toBe('3 cda')
+  })
+
+  it('writes decimals with a comma in italian and spanish', () => {
+    expect(formatQuantity(qty(1500, 'ml'), 'it')).toBe('1,5 l')
+    expect(formatQuantity(qty(1500, 'ml'), 'es')).toBe('1,5 l')
+    expect(formatQuantity(qty(1500, 'ml'), 'en')).toBe('1.5 l')
+  })
+})

@@ -6,6 +6,7 @@ import type { GroceryItem } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
+import { LarderPending } from '@/larder/LarderPending'
 import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
@@ -34,7 +35,7 @@ import { draftFromText, openSiblings, quantityFromText, quantityToText, restockS
 export function GroceryPage() {
   const { t } = useTranslation()
   const { authorized } = useAuth()
-  const { grocery, pantry, loading, apply, reload } = useLarder()
+  const { grocery, pantry, loading, ready, apply, reload } = useLarder()
   const { aisleRank, nameOf, recipes, conversionOf } = useKitchen()
   const { run, busy, error } = useWriteAction()
   const slot = useSubHeaderContainer()
@@ -62,6 +63,7 @@ export function GroceryPage() {
   const checkedCount = grocery.length - remaining
 
   if (!authorized) return <SignInWall />
+  if (!ready) return <LarderPending />
 
   const toggle = (row: GroceryItem) => {
     if (row.checked) return void run(() => uncheckGroceryItem(row.id), apply)
