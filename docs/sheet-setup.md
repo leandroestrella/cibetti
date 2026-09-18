@@ -138,7 +138,7 @@ two pairs are read **by row**:
 
 `Cuisines`, `Tags`, `Slots` and `Locations` are plain lists.
 
-renaming a term here doesn't rename it on rows that already use it. add the new one, change the rows, then remove the old one.
+the app's settings page writes to this tab: it adds a term to any of these lists, and changes a term's translations, its aisle or its course code. it never renames the plain column, because that's the name the other tabs store — renaming a term here doesn't rename it on rows that already use it. add the new one, change the rows, then remove the old one, and do that last part in the sheet.
 
 ### `Users` — who may sign in
 
@@ -146,7 +146,7 @@ renaming a term here doesn't rename it on rows that already use it. add the new 
 | --- | --- |
 | `Email` | the google account, one row per person |
 | `Name` | how they appear in the activity log |
-| `Language` | their preferred interface language, optional |
+| `Language` | their preferred interface language, optional. the settings page writes it, and each person can only write their own row |
 
 anyone not on this tab can still open a shared recipe, but can't see the kitchen or change anything.
 

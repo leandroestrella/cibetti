@@ -21,6 +21,8 @@ export const HISTORY_FIELDS: Record<HistoryEntry['entity'], string[]> = {
   recipe: ['title', 'course', 'cuisine', 'servings', 'prepMin', 'cookMin', 'restMin', 'difficulty', 'tags', 'language',
     'source', 'sourceUrl', 'imageUrl', 'summary', 'notes', 'favorite', 'archived', 'timesCooked', 'lastCooked',
     'ingredients', 'steps'],
+  list: ['list', 'name', 'names', 'aisle', 'aisleOrder', 'courseCode'],
+  user: ['name', 'language'],
 }
 
 /** A value as History text; quantities as `300 g`, lists comma-joined, null as ''. */

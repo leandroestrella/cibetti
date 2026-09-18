@@ -80,7 +80,7 @@ const q = (amount, unit) => ({ amount, unit })
 
 const GATED = ['kitchen', 'history', 'validate', ...['savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
   'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'saveRecipeImage',
-  'savePlanEntry', 'deletePlanEntry', 'recordCooked']]
+  'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'saveLanguage']]
 
 test('every gated action refuses a missing, invalid, expired, foreign, unverified or unlisted token', () => {
   const exp = String(NOW.getTime() / 1000 + 600)
@@ -556,4 +556,114 @@ test('validate reports the sheet check to a signed-in user', () => {
   assert.deepEqual(res.problems.filter((p) => p.kind === 'error').map((p) => [p.tab, p.row]), [['Pantry', 4], ['Grocery', 2], ['Grocery', 3]])
   assert.ok(res.needsData.includes('pasta'))
   assert.deepEqual(w.writes, [], 'read only')
+})
+
+// ---------------------------------------------------------------------------
+// Lists and the signed-in account
+// ---------------------------------------------------------------------------
+
+test('saveTerm adds a term to a plain list, on a row that list has not reached', () => {
+  const w = world()
+  const before = w.tabs.Lists.length
+  const res = w.post({ action: 'saveTerm', list: 'locations', name: 'cellar', names: { it: 'cantina', es: 'sótano' } })
+  assert.equal(res.ok, true)
+  assert.deepEqual(res.lists.locations.at(-1), { name: 'cellar', names: { en: 'cellar', it: 'cantina', es: 'sótano' } })
+  // The seed fills three location rows out of thirteen, so this one lands on
+  // the fourth rather than growing the tab.
+  assert.equal(w.tabs.Lists.length, before)
+  // And it lands there without disturbing the category that shares the row.
+  assert.equal(res.lists.categories[3].name, 'bakery')
+  assert.deepEqual(w.history().map((e) => [e.entity, e.action, e.entityId, e.changes]),
+    [['list', 'create', 'locations:cellar', 'list: locations; name: cellar; names: {"en":"cellar","it":"cantina","es":"sótano"}']])
+})
+
+test('saveTerm appends a row when every row of that list is taken', () => {
+  const w = world()
+  const before = w.tabs.Lists.length
+  const res = w.post({ action: 'saveTerm', list: 'categories', name: 'sweets', names: { it: 'dolciumi', es: 'dulces' }, aisle: 'bakery' })
+  assert.equal(res.ok, true)
+  assert.equal(w.tabs.Lists.length, before + 1)
+  assert.equal(res.lists.categoryToAisle.sweets, 'bakery')
+  // An aisle already placed in the walk lends its position rather than asking again.
+  assert.equal(res.lists.aisleOrder.bakery, 2)
+})
+
+test('saveTerm updates the term already there, keeping the spelling other tabs store', () => {
+  const w = world()
+  const res = w.post({ action: 'saveTerm', list: 'tags', name: 'QUICK', names: { it: 'rapido', es: 'ligero' } })
+  assert.equal(res.ok, true)
+  const quick = res.lists.tags.filter((t) => t.name.toLowerCase() === 'quick')
+  assert.equal(quick.length, 1, 'no second row for a different capitalisation')
+  assert.deepEqual(quick[0], { name: 'quick', names: { en: 'quick', it: 'rapido', es: 'ligero' } })
+  assert.deepEqual(w.history().map((e) => [e.action, e.changes]),
+    [['update', 'names: {"en":"quick","it":"veloce","es":"rápido"} → {"en":"quick","it":"rapido","es":"ligero"}']])
+})
+
+test('saveTerm refuses an unknown list, a blank name, a new aisle with no position and a taken course code', () => {
+  const w = world()
+  const fails = [
+    [{ list: 'colours', name: 'red' }, 'unknown list: colours'],
+    [{ list: 'cuisines', name: '  ' }, 'name is required'],
+    [{ list: 'categories', name: 'pet food' }, 'aisle is required'],
+    [{ list: 'categories', name: 'pet food', aisle: 'pets' }, 'aisleOrder is required for a new aisle: pets'],
+    [{ list: 'courses', name: 'street food' }, 'courseCode is required'],
+    [{ list: 'courses', name: 'street food', courseCode: 'STREET' }, 'courseCode must be three letters, got: STREET'],
+    [{ list: 'courses', name: 'street food', courseCode: 'pri' }, 'courseCode PRI already belongs to primi'],
+  ]
+  for (const [body, error] of fails) {
+    const res = w.post({ action: 'saveTerm', ...body })
+    assert.deepEqual(res, { ok: false, error }, JSON.stringify(body))
+  }
+  assert.deepEqual(w.writes, [], 'a rejected request writes nothing')
+})
+
+test('saveTerm places a brand-new aisle where the request says it goes', () => {
+  const w = world()
+  const res = w.post({ action: 'saveTerm', list: 'categories', name: 'pet food', aisle: 'pets', aisleOrder: 9 })
+  assert.equal(res.ok, true)
+  assert.equal(res.lists.aisleOrder.pets, 9)
+  assert.equal(res.lists.categoryToAisle['pet food'], 'pets')
+})
+
+test('saveTerm takes a cuisine, which carries no translations', () => {
+  const w = world()
+  const res = w.post({ action: 'saveTerm', list: 'cuisines', name: 'japanese', names: { it: 'giapponese' } })
+  assert.equal(res.ok, true)
+  assert.ok(res.lists.cuisines.includes('japanese'))
+  assert.deepEqual(w.history().map((e) => e.changes), ['list: cuisines; name: japanese; names: {"en":"japanese","it":"","es":""}'])
+})
+
+test('saveLanguage writes the caller own row, and only that row', () => {
+  const w = world()
+  const header = (tab) => plain(gas.headersFor(tab))
+  const row = (tab, cells) => plain(gas.cellsToRow(cells, gas.headersFor(tab)))
+  w.tabs.Users.push(row('Users', { Email: 'other@example.com', Name: 'Other', Language: 'es' }))
+  assert.deepEqual(header('Users'), ['Email', 'Name', 'Language'])
+
+  const res = w.post({ action: 'saveLanguage', language: 'en' })
+  assert.deepEqual(res, { ok: true, me: { authorized: true, name: 'Leandro', language: 'en', reason: '' } })
+  const users = w.read('Users', gas.mapRowToUser)
+  assert.deepEqual(users.map((u) => [u.email, u.language]), [['leandro@example.com', 'en'], ['other@example.com', 'es']])
+  assert.deepEqual(w.history().map((e) => [e.entity, e.action, e.label, e.changes]), [['user', 'update', 'Leandro', 'language: it → en']])
+})
+
+test('saveLanguage clears the choice, and refuses a language the app does not ship', () => {
+  const w = world()
+  assert.equal(w.post({ action: 'saveLanguage', language: '' }).me.language, '')
+  assert.equal(w.read('Users', gas.mapRowToUser)[0].language, '')
+  assert.deepEqual(w.post({ action: 'saveLanguage', language: 'de' }),
+    { ok: false, error: 'language must be one of en, it, es, got: de' })
+})
+
+test('saveTerm and saveLanguage can run twice, as the client retries them, and land once', () => {
+  const w = world()
+  const body = { action: 'saveTerm', list: 'categories', name: 'pet food', names: { it: 'cibo per animali' }, aisle: 'pets', aisleOrder: 9 }
+  const first = w.post(body)
+  const rows = w.tabs.Lists.length
+  const again = w.post(body)
+  assert.deepEqual(again.lists, first.lists)
+  assert.equal(w.tabs.Lists.length, rows, 'no second row')
+  w.post({ action: 'saveLanguage', language: 'en' })
+  w.post({ action: 'saveLanguage', language: 'en' })
+  assert.deepEqual(w.history().map((e) => `${e.entity}:${e.action}`), ['list:create', 'user:update'])
 })

@@ -169,6 +169,9 @@ export interface Term {
   names: Record<LangCode, string>
 }
 
+/** The vocabularies on the `Lists` tab, by the name `Lists` gives each one. */
+export type ListKey = 'categories' | 'courses' | 'cuisines' | 'tags' | 'slots' | 'locations'
+
 /** The taxonomy, from the `Lists` tab. */
 export interface Lists {
   categories: Term[]
@@ -204,7 +207,7 @@ export interface HistoryEntry {
   timestamp: string
   actor: string
   action: string
-  entity: 'recipe' | 'ingredient' | 'pantry' | 'grocery' | 'plan'
+  entity: 'recipe' | 'ingredient' | 'pantry' | 'grocery' | 'plan' | 'list' | 'user'
   entityId: string
   label: string
   changes: string

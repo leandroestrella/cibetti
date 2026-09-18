@@ -29,6 +29,7 @@ const HistoryPage = lazy(() => import('@/pages/HistoryPage').then((m) => ({ defa
 const PlanPage = lazy(() => import('@/pages/PlanPage').then((m) => ({ default: m.PlanPage })))
 const IngredientsPage = lazy(() => import('@/pages/IngredientsPage').then((m) => ({ default: m.IngredientsPage })))
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })))
+const SettingsPage = lazy(() => import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 
 /** A header nav glyph: a literal emoji link with a tooltip, as in both siblings. */
 function NavGlyph({ to, glyph, label }: { to: string; glyph: string; label: string }) {
@@ -38,7 +39,7 @@ function NavGlyph({ to, glyph, label }: { to: string; glyph: string; label: stri
         <Link
           to={to}
           aria-label={label}
-          className="hover:bg-accent rounded-md p-1.5 text-lg leading-none sm:p-2"
+          className="hover:bg-accent rounded-md p-1 text-lg leading-none sm:p-2"
         >
           {glyph}
         </Link>
@@ -94,7 +95,8 @@ function Layout({ children }: { children: ReactNode }) {
               </p>
             </Link>
           </div>
-          {/* Eight glyphs: tighter on a phone so the wordmark keeps its room. */}
+          {/* Eight glyphs, nine once you're signed in: tight enough on a phone
+              that the wordmark still reads as a word. */}
           <div className="flex shrink-0 items-center sm:gap-1">
             <LanguageSwitcher />
             <NavGlyph to="/today" glyph="🍳" label={t('nav.today')} />
@@ -103,6 +105,9 @@ function Layout({ children }: { children: ReactNode }) {
             <NavGlyph to="/plan" glyph="📅" label={t('nav.plan')} />
             <NavGlyph to="/ingredients" glyph="🥕" label={t('nav.ingredients')} />
             <NavGlyph to="/history" glyph="🕘" label={t('nav.history')} />
+            {/* Settings is the only gated page with nothing to show a visitor,
+                so it is the only glyph that waits for a sign-in. */}
+            {authorized && <NavGlyph to="/settings" glyph="⚙️" label={t('nav.settings')} />}
             {/* privacy notice for this site, in the visitor's language */}
             <Tooltip>
               <TooltipTrigger asChild>
@@ -111,7 +116,7 @@ function Layout({ children }: { children: ReactNode }) {
                   target="_blank"
                   rel="noreferrer"
                   aria-label={t('nav.privacy')}
-                  className="hover:bg-accent rounded-md p-1.5 text-lg leading-none sm:p-2"
+                  className="hover:bg-accent rounded-md p-1 text-lg leading-none sm:p-2"
                 >
                   🛡️
                 </a>
@@ -249,6 +254,7 @@ function AppShell({ demo }: { demo: boolean }) {
             <Route path="/today" element={<TodayPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

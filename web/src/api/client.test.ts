@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  addGroceryItems, checkGroceryItem, clearCheckedGrocery, fetchMe, getBootstrap,
-  getKitchen, getRecipe, resetMockStore, savePantryItem, uncheckGroceryItem,
+  addGroceryItems, checkGroceryItem, clearCheckedGrocery, fetchMe, getBootstrap, getHistory,
+  getKitchen, getRecipe, resetMockStore, saveLanguage, savePantryItem, saveTerm, uncheckGroceryItem,
 } from './client'
 import { itemKey } from '@/lib/ingredients'
 import { qty } from '@/lib/units'
@@ -117,5 +117,65 @@ describe('resetMockStore', () => {
     expect((await getKitchen()).grocery).toHaveLength(before + 1)
     resetMockStore()
     expect((await getKitchen()).grocery).toHaveLength(before)
+  })
+})
+
+describe('the taxonomy', () => {
+  it('adds a term to a translated list and answers with the whole taxonomy', async () => {
+    const lists = await saveTerm({ list: 'locations', name: 'cellar', names: { en: '', it: 'cantina', es: 'sótano' } })
+    expect(lists.locations.at(-1)).toEqual({ name: 'cellar', names: { en: 'cellar', it: 'cantina', es: 'sótano' } })
+    expect((await getBootstrap()).lists.locations.at(-1)?.name).toBe('cellar')
+  })
+
+  it('adds a cuisine, which carries no translations', async () => {
+    const lists = await saveTerm({ list: 'cuisines', name: 'japanese', names: { en: '', it: '', es: '' } })
+    expect(lists.cuisines).toContain('japanese')
+  })
+
+  it('changes the term already there instead of adding a second spelling', async () => {
+    const lists = await saveTerm({ list: 'tags', name: 'QUICK', names: { en: '', it: 'rapido', es: 'ligero' } })
+    const quick = lists.tags.filter((tm) => tm.name.toLowerCase() === 'quick')
+    expect(quick).toHaveLength(1)
+    // The stored spelling is the one every recipe's tag list already carries.
+    expect(quick[0]).toEqual({ name: 'quick', names: { en: 'quick', it: 'rapido', es: 'ligero' } })
+  })
+
+  it('files a category under an aisle, and refuses a new aisle with nowhere to go', async () => {
+    await expect(saveTerm({ list: 'categories', name: 'pet food', names: { en: '', it: '', es: '' }, aisle: 'pets' }))
+      .rejects.toThrow('aisleOrder is required for a new aisle: pets')
+    const lists = await saveTerm({ list: 'categories', name: 'pet food', names: { en: '', it: '', es: '' }, aisle: 'pets', aisleOrder: 9 })
+    expect(lists.categoryToAisle['pet food']).toBe('pets')
+    expect(lists.aisleOrder.pets).toBe(9)
+  })
+
+  it('refuses a course code that is not three letters, or that another course already opens with', async () => {
+    const draft = { list: 'courses', names: { en: '', it: '', es: '' } } as const
+    await expect(saveTerm({ ...draft, name: 'street food', courseCode: 'STREET' }))
+      .rejects.toThrow('courseCode must be three letters, got: STREET')
+    await expect(saveTerm({ ...draft, name: 'street food', courseCode: 'pri' }))
+      .rejects.toThrow('courseCode PRI already belongs to primi')
+    expect((await saveTerm({ ...draft, name: 'street food', courseCode: 'stf' })).courseCodes['street food']).toBe('STF')
+  })
+
+  it('logs what it changed, the way the sheet would', async () => {
+    await saveTerm({ list: 'cuisines', name: 'japanese', names: { en: '', it: '', es: '' } })
+    expect((await getHistory()).entries[0]).toMatchObject({
+      entity: 'list', action: 'create', entityId: 'cuisines:japanese', label: 'japanese',
+    })
+  })
+})
+
+describe('the account language', () => {
+  it('remembers the choice and hands it back to the next sign-in check', async () => {
+    expect((await fetchMe()).language).toBe('')
+    expect((await saveLanguage('it')).language).toBe('it')
+    expect((await fetchMe()).language).toBe('it')
+    expect((await getHistory()).entries[0]).toMatchObject({ entity: 'user', action: 'update', changes: 'language:  → it' })
+  })
+
+  it('clears the choice, which hands the decision back to the browser', async () => {
+    await saveLanguage('es')
+    expect((await saveLanguage('')).language).toBe('')
+    expect((await fetchMe()).language).toBe('')
   })
 })

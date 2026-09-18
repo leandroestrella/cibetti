@@ -36,7 +36,8 @@ flowchart LR
 - 🥕 **a trilingual ingredient catalog** — every ingredient carries its english, italian and spanish names plus however many aliases you teach it, so a recipe written in italian matches a pantry kept in english. cibetti never guesses at a near-match; it asks once, learns the word, and knows it in all three languages from then on
 - 📷 **a photo that stays** — take one with the phone, pick one from the device, or paste a link and press "save a copy": the picture lands on your own hosting, named after the recipe, so it keeps showing years after the page you found it on is gone
 - 🕘 **an activity log** — every change recorded with who, when, and exactly what it was before
-- 🌍 **interface in english, italiano and español** — recipes stay in whichever language you wrote them; nobody should have to translate their grandmother's handwriting three times
+- ⚙️ **the lists are yours to extend** — courses, cuisines, tags, categories, meal slots and pantry places all come from one tab of the sheet. a settings page adds to them from inside the app, so filing a recipe under a cuisine nobody has typed yet no longer means opening the spreadsheet
+- 🌍 **interface in english, italiano and español** — recipes stay in whichever language you wrote them; nobody should have to translate their grandmother's handwriting three times. pick the language on your account and cibetti opens in it on every device you sign in on
 
 ## tech stack
 
