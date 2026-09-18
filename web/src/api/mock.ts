@@ -511,6 +511,8 @@ export interface MockStore {
   pantry: PantryItem[]
   grocery: GroceryItem[]
   plan: MealPlanEntry[]
+  /** The demo user's row on the `Users` tab: their saved interface language. */
+  language: LangCode | ''
   /** What this session's writes changed, oldest first, as the History tab records it. */
   history: HistoryEntry[]
 }
@@ -524,6 +526,7 @@ export function freshMockStore(): MockStore {
     pantry: MOCK_PANTRY,
     grocery: MOCK_GROCERY,
     plan: MOCK_PLAN,
+    language: '',
     history: [],
   })
 }

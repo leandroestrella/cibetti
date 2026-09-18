@@ -30,8 +30,10 @@ import { decodeJwt } from '@/auth/token'
 import { config, hasBackend } from '@/config'
 import { itemKey, needsDataIds } from '@/lib/ingredients'
 import { roundForStorage, type Quantity } from '@/lib/units'
+import type { LangCode } from '@/lib/parse'
 import type {
-  Bootstrap, GroceryItem, GrocerySource, HistoryEntry, Ingredient, Kitchen, MealPlanEntry, Me, PantryItem, RecipeFull,
+  Bootstrap, GroceryItem, GrocerySource, HistoryEntry, Ingredient, Kitchen, ListKey, Lists, MealPlanEntry, Me,
+  PantryItem, RecipeFull, Term,
 } from './types'
 import { historyEntry } from '@/lib/history'
 import { mintGroceryId, mintIngredientId, mintRecipeId } from './ids'
@@ -60,7 +62,7 @@ export function setIdTokenProvider(provider: () => string | null): void {
 /**
  * How long one attempt may take. A slow Apps Script answer can take tens of
  * seconds, so these are generous; reads also get a parallel attempt and retries
- * (below), while a write is never sent twice.
+ * (below), while a write is never sent twice unless it is repeatable (below).
  */
 const READ_TIMEOUT_MS = 45_000
 const WRITE_TIMEOUT_MS = 45_000
@@ -378,6 +380,29 @@ function send<T>(url: string, init: RequestInit, read: boolean, writeTimeoutMs =
   return run
 }
 
+/**
+ * Writes that land the sheet in the same state however many times they run:
+ * saving a term or a language again finds it already there, changes nothing and
+ * logs nothing. Google answers roughly one request in three with its own 404
+ * page even when our script ran, so these get the retries a read gets instead
+ * of reporting an error for a save that worked. Every other write still goes
+ * exactly once — replaying "add to the list" would add it twice.
+ */
+const REPEATABLE_WRITES = new Set(['saveTerm', 'saveLanguage'])
+
+/** A repeatable write: confirmed like any write, then retried on a transient failure. */
+async function sendRepeatable<T>(url: string, init: RequestInit): Promise<T> {
+  await confirmShownData()
+  for (let i = 0; ; i++) {
+    try {
+      return await attempt<T>(url, init, WRITE_TIMEOUT_MS)
+    } catch (err) {
+      if (!(err instanceof TransientApiError) || i >= RETRY_DELAYS_MS.length) throw err
+      await sleep(RETRY_DELAYS_MS[i])
+    }
+  }
+}
+
 async function get<T>(action: string, params: Record<string, string> = {}): Promise<T> {
   const query = new URLSearchParams({ action, ...params })
   const token = getIdToken()
@@ -387,12 +412,14 @@ async function get<T>(action: string, params: Record<string, string> = {}): Prom
 
 async function post<T>(body: Record<string, unknown>, writeTimeoutMs = WRITE_TIMEOUT_MS): Promise<T> {
   const token = getIdToken()
-  return send<T>(config.apiUrl, {
+  const init: RequestInit = {
     method: 'POST',
     // text/plain avoids the CORS preflight Apps Script cannot answer.
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(token ? { ...body, idToken: token } : body),
-  }, READ_ACTIONS.has(String(body.action)), writeTimeoutMs)
+  }
+  if (REPEATABLE_WRITES.has(String(body.action))) return sendRepeatable<T>(config.apiUrl, init)
+  return send<T>(config.apiUrl, init, READ_ACTIONS.has(String(body.action)), writeTimeoutMs)
 }
 
 // ---------------------------------------------------------------------------
@@ -480,7 +507,7 @@ export function onFreshRecipe(id: string, listener: (value: RecipeFull | null) =
  */
 export async function fetchMe(): Promise<Me> {
   if (!hasBackend) {
-    return { authorized: true, name: 'you', language: '', reason: 'mock mode' }
+    return { authorized: true, name: 'you', language: store.language, reason: 'mock mode' }
   }
   return post<Me>({ action: 'me' })
 }
@@ -943,4 +970,107 @@ export async function getSheetCheck(): Promise<SheetCheck> {
   }
   const data = await post<SheetCheck>({ action: 'validate' })
   return { problems: data.problems, needsData: data.needsData }
+}
+
+// ---------------------------------------------------------------------------
+// The taxonomy and the account
+// ---------------------------------------------------------------------------
+
+/**
+ * A term on its way to the `Lists` tab. `name` is the English name every other
+ * tab stores, and the key the backend finds an existing term by; `names` holds
+ * the translations, ignored for `cuisines`, which is not translated. A category
+ * says which aisle it belongs to (and where a brand-new aisle goes in the walk
+ * round the shop); a course says which three letters its recipe ids open with.
+ */
+export interface TermDraft {
+  list: ListKey
+  name: string
+  names: Record<LangCode, string>
+  aisle?: string
+  aisleOrder?: number | null
+  courseCode?: string
+}
+
+/**
+ * One History entry for a mock write that `mockWrite` cannot see: it diffs the
+ * row collections, and these writes change the taxonomy and the account.
+ */
+function mockLog(entity: HistoryEntry['entity'], entityId: string, label: string, before: object | null, after: object | null): void {
+  const entry = historyEntry({ timestamp: new Date().toISOString(), actor: 'you', entity, entityId, label, before, after })
+  if (entry) store.history.push(entry)
+}
+
+/**
+ * Add a term to one of the taxonomy lists, or change the one already there.
+ * Answers with the whole taxonomy as it now reads, so the caller can show the
+ * new term without waiting for another bootstrap.
+ */
+export async function saveTerm(draft: TermDraft): Promise<Lists> {
+  if (!hasBackend) {
+    const name = draft.name.trim()
+    if (!name) throw new ApiError('name is required')
+    const logged = (before: object | null, after: object) => {
+      mockLog('list', `${draft.list}:${(after as { name: string }).name}`, (after as { name: string }).name, before, after)
+      return clone(store.lists)
+    }
+    if (draft.list === 'cuisines') {
+      const at = store.lists.cuisines.findIndex((c) => c.toLowerCase() === name.toLowerCase())
+      const kept = at === -1 ? name : store.lists.cuisines[at]
+      if (at === -1) store.lists.cuisines = [...store.lists.cuisines, name]
+      const shape = { list: draft.list, name: kept, names: { en: kept, it: '', es: '' } }
+      return logged(at === -1 ? null : shape, shape)
+    }
+    const terms = store.lists[draft.list]
+    const at = terms.findIndex((tm) => tm.name.toLowerCase() === name.toLowerCase())
+    // An existing term keeps the spelling the recipes and pantry rows store.
+    const kept = at === -1 ? name : terms[at].name
+    const before = at === -1 ? null : {
+      list: draft.list, name: kept, names: terms[at].names,
+      aisle: store.lists.categoryToAisle[kept] ?? '',
+      aisleOrder: store.lists.aisleOrder[store.lists.categoryToAisle[kept]] ?? null,
+      courseCode: store.lists.courseCodes[kept] ?? '',
+    }
+    const term: Term = { name: kept, names: { ...draft.names, en: kept } }
+    store.lists[draft.list] = at === -1 ? [...terms, term] : terms.map((tm, i) => (i === at ? term : tm))
+    const after = { list: draft.list, name: kept, names: term.names, aisle: '', aisleOrder: null as number | null, courseCode: '' }
+    if (draft.list === 'categories') {
+      const aisle = (draft.aisle ?? '').trim()
+      if (!aisle) throw new ApiError('aisle is required')
+      const order = draft.aisleOrder ?? store.lists.aisleOrder[aisle]
+      if (order === undefined) throw new ApiError(`aisleOrder is required for a new aisle: ${aisle}`)
+      store.lists.categoryToAisle[kept] = aisle
+      store.lists.aisleOrder[aisle] = order
+      after.aisle = aisle
+      after.aisleOrder = order
+    }
+    if (draft.list === 'courses') {
+      const code = (draft.courseCode ?? '').trim().toUpperCase()
+      if (!/^[A-Z]{3}$/.test(code)) throw new ApiError(`courseCode must be three letters, got: ${draft.courseCode ?? ''}`)
+      const clash = Object.entries(store.lists.courseCodes).find(([course, c]) => c === code && course !== kept)
+      if (clash) throw new ApiError(`courseCode ${code} already belongs to ${clash[0]}`)
+      store.lists.courseCodes[kept] = code
+      after.courseCode = code
+    }
+    return logged(before, after)
+  }
+  invalidate(KEY.bootstrap)
+  const data = await post<{ lists: Lists }>({ action: 'saveTerm', ...draft })
+  return data.lists
+}
+
+/**
+ * The interface language to open in, saved on the signed-in account's row of
+ * the `Users` tab so it follows them to every device. '' clears it and lets the
+ * browser decide again.
+ */
+export async function saveLanguage(language: LangCode | ''): Promise<Me> {
+  if (!hasBackend) {
+    const before = store.language
+    store.language = language
+    mockLog('user', 'you', 'you', { name: 'you', language: before }, { name: 'you', language })
+    return { authorized: true, name: 'you', language, reason: 'mock mode' }
+  }
+  const data = await post<{ me: Me }>({ action: 'saveLanguage', language })
+  return data.me
 }

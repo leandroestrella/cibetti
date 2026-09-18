@@ -36,7 +36,8 @@ flowchart LR
 - 🥕 **un catálogo de ingredientes trilingüe** — cada ingrediente lleva su nombre en inglés, italiano y español más todos los sinónimos que le enseñes, así una receta escrita en italiano encaja con una despensa llevada en inglés. cibetti nunca adivina un parecido; pregunta una vez, aprende la palabra, y a partir de ahí la conoce en los tres idiomas
 - 📷 **una foto que se queda** — sácala con el móvil, elígela del dispositivo, o pega un enlace y pulsa "guarda una copia": la imagen acaba en tu propio hosting, con el nombre de la receta, y sigue viéndose años después de que la página donde la encontraste haya desaparecido
 - 🕘 **un registro de actividad** — cada cambio anotado con quién, cuándo, y qué era exactamente antes
-- 🌍 **interfaz en english, italiano y español** — las recetas se quedan en el idioma en que las escribiste; nadie debería traducir tres veces la letra de su abuela
+- ⚙️ **las listas las alargas tú** — tiempos, cocinas, etiquetas, categorías, momentos de comida y lugares de la despensa salen todos de una pestaña de la hoja. una página de ajustes los agrega desde dentro de la app, así que archivar una receta bajo una cocina que nadie ha escrito todavía ya no significa abrir la hoja de cálculo
+- 🌍 **interfaz en english, italiano y español** — las recetas se quedan en el idioma en que las escribiste; nadie debería traducir tres veces la letra de su abuela. elige el idioma en tu cuenta y cibetti se abre en ese en cada dispositivo donde inicies sesión
 
 ## stack tecnológico
 

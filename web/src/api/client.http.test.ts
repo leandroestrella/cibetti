@@ -237,6 +237,22 @@ describe('a cold backend', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('retries a term or language save, which lands the same however often it runs', async () => {
+    const { saveTerm, saveLanguage } = await loadClient()
+    const lists = { categories: [], categoryToAisle: {}, aisleOrder: {}, courses: [], courseCodes: {}, cuisines: ['japanese'], tags: [], slots: [], locations: [] }
+    let fetchMock = respondWith(notFound, answer({ ok: true, lists }))
+    const term = saveTerm({ list: 'cuisines', name: 'japanese', names: { en: '', it: '', es: '' } })
+    await vi.runAllTimersAsync()
+    await expect(term).resolves.toEqual(lists)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    fetchMock = respondWith(html, answer({ ok: true, me: { authorized: true, name: 'Leandro', language: 'it', reason: '' } }))
+    const me = saveLanguage('it')
+    await vi.runAllTimersAsync()
+    await expect(me).resolves.toMatchObject({ language: 'it' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('shares one request between callers asking the same thing at once', async () => {
     const { fetchMe } = await loadClient()
     const fetchMock = respondWith(answer({ ok: true, authorized: false, name: '', language: '', reason: 'sign-in required' }))

@@ -42,6 +42,12 @@ interface KitchenValue {
    * instead of after the next reload.
    */
   upsertIngredient: (ingredient: Ingredient) => void
+  /**
+   * The taxonomy as a write to the `Lists` tab left it, so a term added on the
+   * settings page is in every picker at once rather than after a bootstrap that
+   * can take seconds.
+   */
+  applyLists: (lists: Lists) => void
 }
 
 const EMPTY_LISTS: Lists = {
@@ -119,6 +125,7 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
     aisleRank: (aisle) => lists.aisleOrder[aisle] ?? Number.MAX_SAFE_INTEGER,
     reload: load,
     upsertIngredient,
+    applyLists: setLists,
   }), [recipes, ingredients, lists, index, loading, error, lang, load, upsertIngredient])
 
   return <KitchenContext value={value}>{children}</KitchenContext>

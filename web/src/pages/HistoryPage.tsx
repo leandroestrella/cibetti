@@ -16,8 +16,10 @@ import { parseChanges, quantityFromHistory } from '@/lib/history'
 import { cn } from '@/lib/utils'
 
 const PAGE = 30
-const ENTITIES: HistoryEntry['entity'][] = ['recipe', 'ingredient', 'pantry', 'grocery', 'plan']
-const ICON: Record<HistoryEntry['entity'], string> = { recipe: '📖', ingredient: '🥕', pantry: '🧺', grocery: '🛒', plan: '📅' }
+const ENTITIES: HistoryEntry['entity'][] = ['recipe', 'ingredient', 'pantry', 'grocery', 'plan', 'list', 'user']
+const ICON: Record<HistoryEntry['entity'], string> = {
+  recipe: '📖', ingredient: '🥕', pantry: '🧺', grocery: '🛒', plan: '📅', list: '🏷️', user: '⚙️',
+}
 const selectClass = 'border-input bg-background h-8 rounded-md border px-2 text-sm'
 
 /** "3 minutes ago", in the reader's language. */
@@ -76,6 +78,7 @@ export function HistoryPage() {
     if (e.entity === 'pantry') return '/pantry'
     if (e.entity === 'grocery') return '/grocery'
     if (e.entity === 'plan') return '/plan'
+    if (e.entity === 'list' || e.entity === 'user') return '/settings'
     return null
   }
 

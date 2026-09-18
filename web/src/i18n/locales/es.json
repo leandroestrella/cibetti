@@ -14,7 +14,8 @@
     "ingredients": "ingredientes",
     "plan": "semana",
     "today": "hoy",
-    "history": "actividad"
+    "history": "actividad",
+    "settings": "ajustes"
   },
   "common": {
     "loading": "un momento",
@@ -445,6 +446,47 @@
     "field_lastCooked": "última vez",
     "field_ingredients": "ingredientes",
     "field_steps": "pasos",
-    "action_unfavorite": "quitó de favoritas"
+    "action_unfavorite": "quitó de favoritas",
+    "entity_list": "listas",
+    "entity_user": "ajustes",
+    "field_list": "lista",
+    "field_name": "nombre",
+    "field_aisle": "sección",
+    "field_aisleOrder": "posición de la sección",
+    "field_courseCode": "código"
+  },
+  "settings": {
+    "title": "ajustes",
+    "language": "idioma",
+    "languageField": "abrir cibetti en",
+    "languageDevice": "el idioma de este dispositivo",
+    "languageBody": "se guarda en tu cuenta, así cibetti se abre en este idioma en cada dispositivo donde inicies sesión. la banderita de arriba cambia el idioma solo aquí.",
+    "hint_language": "el idioma en el que cibetti te habla. las recetas nunca se traducen: cada una se queda en el idioma en que se escribió.",
+    "lists": "listas",
+    "listsBody": "las palabras que ofrecen los desplegables: bajo qué se archiva una receta, dónde puede vivir un frasco, cómo se llama un momento de comida. agrega una desde aquí en vez de abrir la hoja.",
+    "list_categories": "categorías",
+    "list_courses": "tiempos",
+    "list_cuisines": "cocinas",
+    "list_tags": "etiquetas",
+    "list_slots": "momentos de comida",
+    "list_locations": "lugares de la despensa",
+    "add": "agregar",
+    "addTitle": "término nuevo",
+    "count_one": "{{count}} término",
+    "count_other": "{{count}} términos",
+    "name": "nombre (inglés)",
+    "hint_name": "el nombre en inglés. es el que guardan cada receta, cada fila de despensa y cada línea de la compra, en cualquier idioma que estés leyendo.",
+    "nameFixed": "el nombre se queda como está: filas por toda la hoja ya lo guardan. para renombrarlo, agrega la palabra nueva, mueve esas filas y luego quita esta.",
+    "nameTaken": "\"{{name}}\" ya está en esta lista — al guardar lo cambias en vez de agregar un segundo",
+    "hint_name_it": "el nombre en italiano. es como se lee este término cuando lees en italiano.",
+    "hint_name_es": "el nombre en español. es como se lee este término cuando lees en español.",
+    "aisle": "sección",
+    "hint_aisle": "en qué parte de la tienda está esta categoría. varias categorías pueden compartirla, y la lista de la compra agrupa por sección.",
+    "aisleOrder": "posición de la sección",
+    "hint_aisleOrder": "en qué punto cae esa sección en tu recorrido por la tienda, 1 primero. una sección que ya tiene posición la conserva.",
+    "newAisle": "\"{{aisle}}\" es una sección nueva, así que necesita una posición",
+    "courseCode": "código",
+    "hint_courseCode": "las tres letras con las que empieza el id de cada receta de este tiempo: primi → PRI. un id se asigna una sola vez y no cambia, así que elígelo con cuidado.",
+    "renameNote": "quitar un término sigue siendo tarea de la hoja de cálculo: primero hay que mover lo que lo usa."
   }
 }

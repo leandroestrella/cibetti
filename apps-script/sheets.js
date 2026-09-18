@@ -168,7 +168,7 @@ var LANG_CODES = ['en', 'it', 'es']
 var DIFFICULTIES = ['easy', 'medium', 'hard']
 var GROCERY_SOURCES = ['manual', 'recipe', 'plan', 'restock']
 var MEAL_STATUSES = ['planned', 'cooked', 'skipped']
-var HISTORY_ENTITIES = ['recipe', 'ingredient', 'pantry', 'grocery', 'plan']
+var HISTORY_ENTITIES = ['recipe', 'ingredient', 'pantry', 'grocery', 'plan', 'list', 'user']
 
 /** Units whose amount is always null: never converted, scaled or summed. */
 var VAGUE_UNITS = ['pinch', 'qb']
@@ -904,6 +904,26 @@ function readTerm_(row, h, base, langCols) {
 }
 
 /**
+ * The `Lists` tab's vocabularies, as the writer needs to see them: which column
+ * holds each term, whether that column carries `(it)`/`(es)` siblings, and the
+ * columns paired with it on the same row. Reading takes this layout apart in
+ * `parseLists`; writing puts one term back together, and has to know which
+ * cells belong to the term's own row so it never lands on top of another one.
+ * @return {Object<string, {column: string, localized: boolean, paired: string[]}>}
+ */
+function listSpecs() {
+  var L = COLUMNS.Lists
+  return {
+    categories: { column: L.categories, localized: true, paired: [L.aisle, L.aisleOrder] },
+    courses: { column: L.courses, localized: true, paired: [L.courseCode] },
+    cuisines: { column: L.cuisines, localized: false, paired: [] },
+    tags: { column: L.tags, localized: true, paired: [] },
+    slots: { column: L.slots, localized: true, paired: [] },
+    locations: { column: L.locations, localized: true, paired: [] },
+  }
+}
+
+/**
  * Parses the `Lists` tab into the `Lists` shape. Each column is an independent
  * vocabulary read top to bottom (blank cells skipped, first spelling wins), with
  * two row pairings: a row's Category belongs to the Aisle on that row (whose
@@ -1064,6 +1084,7 @@ if (typeof module !== 'undefined' && module.exports) {
     mapRowToMealPlanEntry: mapRowToMealPlanEntry,
     mealPlanEntryToCells: mealPlanEntryToCells,
     parseLists: parseLists,
+    listSpecs: listSpecs,
     mapRowToUser: mapRowToUser,
     mapRowToHistoryEntry: mapRowToHistoryEntry,
     historyEntryToCells: historyEntryToCells,

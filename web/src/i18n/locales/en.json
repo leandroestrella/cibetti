@@ -14,7 +14,8 @@
     "ingredients": "ingredients",
     "plan": "week",
     "today": "today",
-    "history": "history"
+    "history": "history",
+    "settings": "settings"
   },
   "common": {
     "loading": "one moment",
@@ -445,6 +446,47 @@
     "field_lastCooked": "last cooked",
     "field_ingredients": "ingredients",
     "field_steps": "steps",
-    "action_unfavorite": "unstarred"
+    "action_unfavorite": "unstarred",
+    "entity_list": "lists",
+    "entity_user": "settings",
+    "field_list": "list",
+    "field_name": "name",
+    "field_aisle": "aisle",
+    "field_aisleOrder": "aisle position",
+    "field_courseCode": "code"
+  },
+  "settings": {
+    "title": "settings",
+    "language": "language",
+    "languageField": "open cibetti in",
+    "languageDevice": "whatever this device speaks",
+    "languageBody": "saved on your account, so cibetti opens in it on every device you sign in on. the flag up top changes the language on this device only.",
+    "hint_language": "the language cibetti's own words appear in. recipes are never translated: each one stays in the language it was written in.",
+    "lists": "lists",
+    "listsBody": "the words the pickers offer: what a recipe can be filed under, where a jar can live, what a meal slot is called. add one here instead of opening the spreadsheet.",
+    "list_categories": "categories",
+    "list_courses": "courses",
+    "list_cuisines": "cuisines",
+    "list_tags": "tags",
+    "list_slots": "meal slots",
+    "list_locations": "pantry places",
+    "add": "add",
+    "addTitle": "new term",
+    "count_one": "{{count}} term",
+    "count_other": "{{count}} terms",
+    "name": "name (english)",
+    "hint_name": "the english name. it's the one every recipe, pantry row and shopping line stores, whatever language you're reading in.",
+    "nameFixed": "the name stays as it is: rows all over the sheet already store it. to rename, add the new word, move those rows over, then remove this one.",
+    "nameTaken": "\"{{name}}\" is already on this list — saving will change it rather than add a second one",
+    "hint_name_it": "the italian name. it's what this term reads as while you're reading in italian.",
+    "hint_name_es": "the spanish name. it's what this term reads as while you're reading in spanish.",
+    "aisle": "aisle",
+    "hint_aisle": "the part of the shop this category is found in. several categories can share one, and the shopping list groups by it.",
+    "aisleOrder": "aisle position",
+    "hint_aisleOrder": "where that aisle comes in your walk round the shop, 1 first. an aisle that already has a position keeps it.",
+    "newAisle": "\"{{aisle}}\" is a new aisle, so it needs a position",
+    "courseCode": "code",
+    "hint_courseCode": "the three letters every recipe id in this course opens with: primi → PRI. an id is minted once and never changes, so choose it with care.",
+    "renameNote": "removing a term is still a job for the spreadsheet: whatever uses it has to move first."
   }
 }

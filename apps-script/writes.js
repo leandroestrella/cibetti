@@ -28,7 +28,7 @@
 var WRITE_ACTIONS = [
   'savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
   'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'saveRecipeImage',
-  'savePlanEntry', 'deletePlanEntry', 'recordCooked',
+  'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'saveLanguage',
 ]
 
 // ---------------------------------------------------------------------------
@@ -145,6 +145,9 @@ function writeContext(deps, who) {
   var tables = {}
   return {
     actor: who.name,
+    // Only `saveLanguage` uses this, to find the caller's own row on the Users
+    // tab. It is never written to a sheet, and never leaves in a response.
+    email: who.email,
     now: deps.now.toISOString(),
     today: deps.today,
     history: [],
@@ -828,4 +831,228 @@ function kitchenFromContext_(ctx) {
     tabs[name] = [t.header].concat(t.rows)
   })
   return readKitchen(function (name) { return tabs[name] || [] })
+}
+
+// ---------------------------------------------------------------------------
+// Lists and the signed-in account
+// ---------------------------------------------------------------------------
+
+/**
+ * The column indexes one term of `spec` occupies on a row: its English name,
+ * its translations, and the cells paired with it (a category's aisle, a
+ * course's code). Columns the tab doesn't have are skipped.
+ * @param {Object} table from ctx.table('Lists')
+ * @param {{column: string, localized: boolean, paired: string[]}} spec
+ * @return {number[]}
+ */
+function termColumns_(table, spec) {
+  var idx = []
+  var push = function (i) { if (i !== undefined && idx.indexOf(i) === -1) idx.push(i) }
+  push(table.h[spec.column])
+  if (spec.localized) {
+    var langCols = localizedColumns_(table.h, spec.column)
+    for (var lang in langCols) {
+      if (Object.prototype.hasOwnProperty.call(langCols, lang)) push(langCols[lang])
+    }
+  }
+  for (var p = 0; p < spec.paired.length; p++) push(table.h[spec.paired[p]])
+  return idx
+}
+
+/**
+ * One row's term for `spec`, as the shape saveTerm logs and writes back, or
+ * null when that row holds no term for this list.
+ * @param {Array<*>} row
+ * @param {Object} table
+ * @param {string} key the list's name in the Lists shape
+ * @param {Object} spec
+ * @return {Object|null}
+ */
+function listTermOf_(row, table, key, spec) {
+  var L = COLUMNS.Lists
+  var name = cellToString(cell(row, table.h, spec.column))
+  if (!name) return null
+  var names = { en: name, it: '', es: '' }
+  if (spec.localized) {
+    var langCols = localizedColumns_(table.h, spec.column)
+    for (var l = 0; l < LANG_CODES.length; l++) {
+      var lang = LANG_CODES[l]
+      if (lang !== 'en' && langCols[lang] !== undefined) names[lang] = cellToString(row[langCols[lang]])
+    }
+  }
+  return {
+    list: key,
+    name: name,
+    names: names,
+    aisle: key === 'categories' ? cellToString(cell(row, table.h, L.aisle)) : '',
+    aisleOrder: key === 'categories' ? parseNumber(cell(row, table.h, L.aisleOrder)) : null,
+    courseCode: key === 'courses' ? cellToString(cell(row, table.h, L.courseCode)).toUpperCase() : '',
+  }
+}
+
+/**
+ * The row already holding this term, matched case-insensitively so a second
+ * "Dessert" updates "dessert" instead of sitting beside it.
+ * @return {{obj: Object, index: number}|null}
+ */
+function findTerm_(table, key, spec, name) {
+  var wanted = name.toLowerCase()
+  for (var r = 0; r < table.rows.length; r++) {
+    var term = listTermOf_(table.rows[r], table, key, spec)
+    if (term && term.name.toLowerCase() === wanted) return { obj: term, index: r }
+  }
+  return null
+}
+
+/**
+ * Where a new term goes: the first row with every one of this list's cells
+ * empty — the tab is columns of different lengths, so there are usually plenty
+ * — or -1 to append a row. Requiring the paired cells to be empty too keeps a
+ * new category off the row that places some other category's aisle.
+ * @return {number}
+ */
+function blankTermRow_(table, spec) {
+  var idx = termColumns_(table, spec)
+  for (var r = 0; r < table.rows.length; r++) {
+    var free = true
+    for (var c = 0; c < idx.length; c++) {
+      if (cellToString(table.rows[r][idx[c]])) { free = false; break }
+    }
+    if (free) return r
+  }
+  return -1
+}
+
+/** A term as cells, keyed by header name; translations only for a localized list. */
+function termToCells_(term, table, spec) {
+  var L = COLUMNS.Lists
+  var cells = {}
+  cells[spec.column] = term.name
+  if (spec.localized) {
+    for (var l = 0; l < LANG_CODES.length; l++) {
+      var lang = LANG_CODES[l]
+      if (lang === 'en') continue
+      var header = spec.column + ' (' + lang + ')'
+      if (table.h[header] !== undefined) cells[header] = term.names[lang] || ''
+    }
+  }
+  if (term.list === 'categories') {
+    cells[L.aisle] = term.aisle
+    cells[L.aisleOrder] = term.aisleOrder === null ? '' : term.aisleOrder
+  }
+  if (term.list === 'courses') cells[L.courseCode] = term.courseCode
+  return cells
+}
+
+/** The Lists tab as it will read once this request's changes are written. */
+function listsFromContext_(ctx) {
+  var t = ctx.table('Lists')
+  return parseLists([t.header].concat(t.rows))
+}
+
+/**
+ * { list, name, names, aisle, aisleOrder, courseCode } → { lists }
+ *
+ * Adds a term to one of the `Lists` vocabularies, or updates the one already
+ * there. The English name is what every other tab stores, so it is the key a
+ * term is found by and the one thing a save never rewrites: renaming it here
+ * would leave the rows that use it pointing at a word the list no longer has
+ * (the sheet notes say to add the new term, move the rows, then drop the old
+ * one). What a save does change is the translations and the paired cells.
+ */
+WRITE_HANDLERS.saveTerm = function (body, ctx) {
+  var specs = listSpecs()
+  var key = cellToString(body.list)
+  if (!Object.prototype.hasOwnProperty.call(specs, key)) throw new Error('unknown list: ' + body.list)
+  var spec = specs[key]
+  var table = ctx.table('Lists')
+  if (table.h[spec.column] === undefined) throw new Error('the Lists tab has no ' + spec.column + ' column')
+
+  var name = requireText_(body.name, 'name')
+  var existing = findTerm_(table, key, spec, name)
+  var term = {
+    list: key,
+    // An existing term keeps the spelling the other tabs already store.
+    name: existing ? existing.obj.name : name,
+    names: { en: existing ? existing.obj.name : name, it: '', es: '' },
+    aisle: '',
+    aisleOrder: null,
+    courseCode: '',
+  }
+  if (spec.localized) {
+    var given = body.names || {}
+    for (var l = 0; l < LANG_CODES.length; l++) {
+      var lang = LANG_CODES[l]
+      if (lang !== 'en') term.names[lang] = cellToString(given[lang])
+    }
+  }
+
+  if (key === 'categories') {
+    term.aisle = requireText_(body.aisle, 'aisle')
+    // Every aisle needs a position, or shopping mode can't sort the walk round
+    // the shop. One already placed lends its own; a new one has to say.
+    var placed = listsFromContext_(ctx).aisleOrder
+    if (body.aisleOrder === null || body.aisleOrder === undefined || body.aisleOrder === '') {
+      if (!Object.prototype.hasOwnProperty.call(placed, term.aisle)) {
+        throw new Error('aisleOrder is required for a new aisle: ' + term.aisle)
+      }
+      term.aisleOrder = placed[term.aisle]
+    } else {
+      term.aisleOrder = numberCell(body.aisleOrder, 'aisleOrder')
+    }
+  }
+
+  if (key === 'courses') {
+    term.courseCode = requireText_(body.courseCode, 'courseCode').toUpperCase()
+    if (!/^[A-Z]{3}$/.test(term.courseCode)) {
+      throw new Error('courseCode must be three letters, got: ' + body.courseCode)
+    }
+    // Recipe ids open with this code and are minted once, so two courses
+    // sharing one would file their recipes together for good.
+    var codes = listsFromContext_(ctx).courseCodes
+    for (var course in codes) {
+      if (!Object.prototype.hasOwnProperty.call(codes, course)) continue
+      if (codes[course] === term.courseCode && course !== term.name) {
+        throw new Error('courseCode ' + term.courseCode + ' already belongs to ' + course)
+      }
+    }
+  }
+
+  putRow_(table, existing ? existing.index : blankTermRow_(table, spec), termToCells_(term, table, spec))
+  ctx.log({
+    entity: 'list', entityId: key + ':' + term.name, label: term.name,
+    before: existing ? existing.obj : null, after: term,
+  })
+  return { lists: listsFromContext_(ctx) }
+}
+
+/**
+ * { language } → { me }
+ *
+ * The caller's own interface language, on their row of the `Users` tab, so the
+ * app opens in it on every device. '' clears it: the browser decides again.
+ * Nobody can write anyone else's row — the email comes from the verified token,
+ * never from the request.
+ */
+WRITE_HANDLERS.saveLanguage = function (body, ctx) {
+  var C = COLUMNS.Users
+  var language = cellToString(body.language).toLowerCase()
+  if (language && LANG_CODES.indexOf(language) === -1) {
+    throw new Error('language must be one of ' + LANG_CODES.join(', ') + ', got: ' + body.language)
+  }
+  var table = ctx.table('Users')
+  var rows = rowsOf_(table, mapRowToUser)
+  var mine = null
+  for (var i = 0; i < rows.length; i++) if (rows[i].obj.email === ctx.email) mine = rows[i]
+  if (!mine) throw new Error('not on the allowlist')
+
+  var after = { name: mine.obj.name, language: language }
+  var cells = {}
+  cells[C.language] = language
+  putRow_(table, mine.index, cells)
+  ctx.log({
+    entity: 'user', entityId: mine.obj.name || 'you', label: mine.obj.name || 'you',
+    before: { name: mine.obj.name, language: mine.obj.language }, after: after,
+  })
+  return { me: { authorized: true, name: ctx.actor, language: language, reason: '' } }
 }

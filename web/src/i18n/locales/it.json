@@ -14,7 +14,8 @@
     "ingredients": "ingredienti",
     "plan": "settimana",
     "today": "oggi",
-    "history": "attività"
+    "history": "attività",
+    "settings": "impostazioni"
   },
   "common": {
     "loading": "un attimo",
@@ -445,6 +446,47 @@
     "field_lastCooked": "ultima volta",
     "field_ingredients": "ingredienti",
     "field_steps": "passaggi",
-    "action_unfavorite": "ha tolto dalle preferite"
+    "action_unfavorite": "ha tolto dalle preferite",
+    "entity_list": "liste",
+    "entity_user": "impostazioni",
+    "field_list": "lista",
+    "field_name": "nome",
+    "field_aisle": "reparto",
+    "field_aisleOrder": "posizione del reparto",
+    "field_courseCode": "codice"
+  },
+  "settings": {
+    "title": "impostazioni",
+    "language": "lingua",
+    "languageField": "apri cibetti in",
+    "languageDevice": "la lingua di questo dispositivo",
+    "languageBody": "salvata sul tuo account, così cibetti si apre in questa lingua su ogni dispositivo in cui accedi. la bandierina in alto cambia la lingua solo qui.",
+    "hint_language": "la lingua in cui cibetti ti parla. le ricette non vengono mai tradotte: ognuna resta nella lingua in cui è stata scritta.",
+    "lists": "liste",
+    "listsBody": "le parole che i menù a tendina propongono: sotto cosa si archivia una ricetta, dove può stare un barattolo, come si chiama un momento del pasto. aggiungine una da qui invece di aprire il foglio.",
+    "list_categories": "categorie",
+    "list_courses": "portate",
+    "list_cuisines": "cucine",
+    "list_tags": "etichette",
+    "list_slots": "momenti del pasto",
+    "list_locations": "posti in dispensa",
+    "add": "aggiungi",
+    "addTitle": "nuovo termine",
+    "count_one": "{{count}} termine",
+    "count_other": "{{count}} termini",
+    "name": "nome (inglese)",
+    "hint_name": "il nome inglese. è quello che ogni ricetta, riga di dispensa e voce della spesa conserva, in qualunque lingua tu stia leggendo.",
+    "nameFixed": "il nome resta com’è: righe sparse per tutto il foglio lo conservano già. per rinominarlo, aggiungi la parola nuova, sposta quelle righe e poi togli questa.",
+    "nameTaken": "\"{{name}}\" è già in questa lista — salvando lo modifichi invece di aggiungerne un secondo",
+    "hint_name_it": "il nome italiano. è come si legge questo termine quando leggi in italiano.",
+    "hint_name_es": "il nome spagnolo. è come si legge questo termine quando leggi in spagnolo.",
+    "aisle": "reparto",
+    "hint_aisle": "in che parte del negozio si trova questa categoria. più categorie possono condividerlo, e la lista della spesa raggruppa per reparto.",
+    "aisleOrder": "posizione del reparto",
+    "hint_aisleOrder": "a che punto arriva quel reparto nel tuo giro del negozio, 1 per primo. un reparto che ha già una posizione se la tiene.",
+    "newAisle": "\"{{aisle}}\" è un reparto nuovo, quindi serve una posizione",
+    "courseCode": "codice",
+    "hint_courseCode": "le tre lettere con cui inizia l’id di ogni ricetta di questa portata: primi → PRI. un id si assegna una volta sola e non cambia più, quindi sceglilo con cura.",
+    "renameNote": "togliere un termine resta un lavoro da foglio di calcolo: prima va spostato tutto ciò che lo usa."
   }
 }

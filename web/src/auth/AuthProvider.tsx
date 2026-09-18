@@ -1,7 +1,8 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { clearReadCache, fetchMe, setIdTokenProvider, TransientApiError } from '@/api/client'
+import { clearReadCache, fetchMe, saveLanguage as postLanguage, setIdTokenProvider, TransientApiError } from '@/api/client'
 import { config, hasBackend } from '@/config'
 import i18n, { LANGUAGES } from '@/i18n'
+import type { LangCode } from '@/lib/parse'
 import { decodeJwt, forgetToken, readAccount, readStoredToken, storeAccount, storeToken } from './token'
 
 /**
@@ -34,6 +35,10 @@ interface AuthValue {
   picture: string
   /** True when this user may read the kitchen and write anything at all. */
   authorized: boolean
+  /** The interface language saved on the account, or '' to follow the browser. */
+  language: LangCode | ''
+  /** Saves that choice on the account and switches the app over to it. */
+  setLanguage: (language: LangCode | '') => Promise<void>
   /** True when the app is running on fixtures rather than a real sheet. */
   demo: boolean
   /** Whether Google sign-in can work here (a client id is configured). */
@@ -98,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [name, setName] = useState('')
   const [picture, setPicture] = useState('')
   const [authorized, setAuthorized] = useState(false)
+  const [language, setLanguageState] = useState<LangCode | ''>('')
   const [googleReady, setGoogleReady] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -115,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setName('')
     setPicture('')
     setAuthorized(false)
+    setLanguageState('')
     setStatus('anonymous')
   }, [])
 
@@ -128,6 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPicture(String(claims.picture ?? ''))
       if (remembered) {
         applyServerLanguage(remembered.language)
+        setLanguageState(remembered.language as LangCode | '')
         setAuthorized(true)
         setStatus('signed-in')
       }
@@ -141,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         storeAccount(credential, { name: me.name, language: me.language })
         if (me.name) setName(me.name)
         applyServerLanguage(me.language)
+        setLanguageState(me.language)
       } else {
         forgetToken()
       }
@@ -165,6 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cancelled) return
       setName(me.name)
       setAuthorized(me.authorized)
+      setLanguageState(me.language)
       setStatus('signed-in')
     })
     return () => { cancelled = true }
@@ -206,6 +216,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setGoogleLoading(false))
   }, [configured, handleCredential])
 
+  /**
+   * The account's own language: saved on the Users tab, so it is what the app
+   * opens in on the next device too, and applied here at once. The remembered
+   * account is updated in the same breath, or the next restore would show the
+   * old language for as long as the backend takes to answer.
+   */
+  const setLanguage = useCallback(async (next: LangCode | '') => {
+    const me = await postLanguage(next)
+    setLanguageState(me.language)
+    const token = tokenRef.current
+    if (token) storeAccount(token, { name: me.name || name, language: me.language })
+    if (me.language && me.language !== i18n.resolvedLanguage) await i18n.changeLanguage(me.language)
+  }, [name])
+
   const signOut = useCallback(() => {
     window.google?.accounts.id.disableAutoSelect()
     setError(null)
@@ -220,9 +244,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthValue>(() => ({
-    status, name, picture, authorized, demo: !hasBackend, configured,
+    status, name, picture, authorized, language, setLanguage, demo: !hasBackend, configured,
     googleReady, googleLoading, error, startSignIn, signOut, renderButton,
-  }), [status, name, picture, authorized, configured, googleReady, googleLoading, error, startSignIn, signOut, renderButton])
+  }), [status, name, picture, authorized, language, setLanguage, configured, googleReady, googleLoading, error, startSignIn, signOut, renderButton])
 
   return <AuthContext value={value}>{children}</AuthContext>
 }
