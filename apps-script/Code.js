@@ -37,6 +37,9 @@
  * `OAUTH_CLIENT_ID` must hold the web client id; without it every gated request
  * is refused. `IMAGE_UPLOAD_URL` and `IMAGE_UPLOAD_SECRET` point at the image
  * host (see cpanel/README.md); without them only `saveRecipeImage` is refused.
+ * `IMAGE_UPLOAD_PREFIX` (optional, `dev-` on the development script) is put in
+ * front of every filename, so two sheets sharing one host never overwrite each
+ * other's photos.
  */
 
 /**
@@ -161,13 +164,17 @@ function uploadImage_(id, image, contentType) {
   if (!endpoint || !secret) {
     return { ok: false, url: '', error: 'image hosting is not configured (IMAGE_UPLOAD_URL / IMAGE_UPLOAD_SECRET)' }
   }
-  var blob = Utilities.newBlob(Utilities.base64Decode(image), contentType, id)
+  // Recipe ids are minted per sheet, so the development and production sheets
+  // both have a PRI-RIS-002 that are different recipes. On a shared host the
+  // prefix keeps them in different files.
+  var name = (props.getProperty('IMAGE_UPLOAD_PREFIX') || '') + id
+  var blob = Utilities.newBlob(Utilities.base64Decode(image), contentType, name)
   var res
   try {
     res = UrlFetchApp.fetch(endpoint, {
       method: 'post',
       headers: { 'X-Upload-Secret': secret },
-      payload: { id: id, file: blob },
+      payload: { id: name, file: blob },
       muteHttpExceptions: true,
     })
   } catch (err) {

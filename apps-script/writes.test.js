@@ -446,8 +446,10 @@ test('saveRecipeImage refuses a link that is not a usable photo, and stores noth
     [page]: { status: 200, contentType: 'text/html', bytes: 4000, image: PHOTO },
     [pixel]: { status: 200, contentType: 'image/gif', bytes: 43, image: 'R0lGOD' },
   }
+  remote['https://guarded.example.com/photo.jpg'] = { status: 403, contentType: 'text/html', bytes: 287, image: '' }
   const cases = [
     [{ url: 'https://example.com/gone.jpg' }, /could not fetch that image \(HTTP 404\)/],
+    [{ url: 'https://guarded.example.com/photo.jpg' }, /only shows its images to browsers \(HTTP 403\).*upload a photo/],
     [{ url: page }, /that link is not an image \(text\/html\)/],
     [{ url: pixel }, /that image looks empty/],
     [{ url: 'ftp://example.com/x.jpg' }, /must start with http/],

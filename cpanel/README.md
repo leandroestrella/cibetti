@@ -52,6 +52,15 @@ one more script property:
 
 - `IMAGE_UPLOAD_URL` = `https://<your-host>/upload-image.php`
 
+and, on the **development** script only:
+
+- `IMAGE_UPLOAD_PREFIX` = `dev-`
+
+both sheets upload to the same folder, and each mints its own recipe ids, so
+the development sheet's `PRI-RIS-002` is a different recipe from production's.
+without the prefix, trying the feature on development replaces a real recipe's
+photo. production has no prefix, so its files are exactly `<recipe id>.jpg`.
+
 without both properties the app refuses the three buttons with "image hosting is
 not configured", and nothing else changes: a pasted link still works as before.
 

@@ -715,6 +715,12 @@ function prepareRecipeImage_(body, deps) {
     if (!url) throw new Error('provide an image or a link to one')
     if (!/^https?:\/\//i.test(url)) throw new Error('the image link must start with http')
     var got = deps.fetchImage(url)
+    // Sites behind bot protection (Akamai, Cloudflare…) show their images to a
+    // browser and refuse every server, Google's included. Nothing here can get
+    // past that, so the message says what does work instead.
+    if (got && (got.status === 401 || got.status === 403)) {
+      throw new Error('that site only shows its images to browsers (HTTP ' + got.status + '): save the picture to your device and use "upload a photo" instead')
+    }
     if (!got || got.status !== 200) throw new Error('could not fetch that image (HTTP ' + ((got && got.status) || '?') + ')')
     if (cellToString(got.contentType).indexOf('image/') !== 0) {
       throw new Error('that link is not an image (' + (cellToString(got.contentType) || 'no type') + ')')
