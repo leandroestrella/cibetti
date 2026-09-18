@@ -15,8 +15,11 @@ const CLIENT = 'client-123.apps.googleusercontent.com'
 const NOW = new Date('2026-09-16T10:00:00.000Z')
 const GOOD = 'good-token'
 
-/** A fresh sheet plus deps that record writes and lock use. */
-function world({ tokens } = {}) {
+/** A believable photo: bigger than the size below which an image is refused. */
+const PHOTO = Buffer.alloc(4096, 7).toString('base64')
+
+/** A fresh sheet plus deps that record writes, lock use and image traffic. */
+function world({ tokens, remote, host } = {}) {
   const { tabs, ids } = buildExampleTabs(gas)
   const header = (tab) => plain(gas.headersFor(tab))
   const row = (tab, cells) => plain(gas.cellsToRow(cells, gas.headersFor(tab)))
@@ -38,6 +41,8 @@ function world({ tokens } = {}) {
   ]
 
   const writes = []
+  const uploads = []
+  const fetches = []
   let locks = 0
   const validTokens = tokens || {
     [GOOD]: { aud: CLIENT, email: 'leandro@example.com', email_verified: 'true', exp: String(NOW.getTime() / 1000 + 600) },
@@ -50,11 +55,21 @@ function world({ tokens } = {}) {
     now: NOW,
     today: '2026-09-16',
     withLock: (fn) => { locks += 1; return fn() },
+    // Image hosting: a fake web with one photo on it, and a fake host that
+    // accepts everything unless the test says otherwise.
+    fetchImage: (url) => {
+      fetches.push(url)
+      return (remote || {})[url] || { status: 404, contentType: 'text/html', bytes: 300, image: '' }
+    },
+    uploadImage: (id, image, contentType) => {
+      uploads.push({ id, image, contentType })
+      return host ? host(id) : { ok: true, url: `https://cibetti.example.com/recipe-images/${id}.jpg`, error: '' }
+    },
   }
   const post = (body) => plain(gas.handlePost({ idToken: GOOD, ...body }, deps))
   const read = (tab, mapRow) => plain(gas.mapRows(tabs[tab], mapRow))
   const history = () => read('History', gas.mapRowToHistoryEntry).slice(1)
-  return { tabs, ids, deps, post, read, history, writes, locks: () => locks }
+  return { tabs, ids, deps, post, read, history, writes, uploads, fetches, locks: () => locks }
 }
 
 const q = (amount, unit) => ({ amount, unit })
@@ -64,8 +79,8 @@ const q = (amount, unit) => ({ amount, unit })
 // ---------------------------------------------------------------------------
 
 const GATED = ['kitchen', 'history', 'validate', ...['savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
-  'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'savePlanEntry',
-  'deletePlanEntry', 'recordCooked']]
+  'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'saveRecipeImage',
+  'savePlanEntry', 'deletePlanEntry', 'recordCooked']]
 
 test('every gated action refuses a missing, invalid, expired, foreign, unverified or unlisted token', () => {
   const exp = String(NOW.getTime() / 1000 + 600)
@@ -392,6 +407,83 @@ test('archiveRecipe and toggleFavorite change only their flag', () => {
   assert.equal(archived.recipe.archived, true)
   assert.equal(gas.readBootstrap(w.deps.readTab).recipes.find((r) => r.id === w.ids.pomodoro).archived, true)
   assert.deepEqual(w.history().map((e) => e.action), ['favorite', 'favorite', 'archive'])
+})
+
+test('saveRecipeImage stores a photo from the device and points the recipe at it', () => {
+  const w = world()
+  const res = w.post({ action: 'saveRecipeImage', id: w.ids.pomodoro, image: PHOTO, contentType: 'image/jpeg' })
+  assert.equal(res.ok, true)
+  assert.deepEqual(w.uploads, [{ id: w.ids.pomodoro, image: PHOTO, contentType: 'image/jpeg' }])
+  assert.deepEqual(w.fetches, [])
+  // Stored under the recipe id, with a cache-buster so a replacement shows at once.
+  assert.equal(res.recipe.imageUrl, `https://cibetti.example.com/recipe-images/${w.ids.pomodoro}.jpg?v=${NOW.getTime()}`)
+  assert.equal(gas.readRecipe(w.deps.readTab, w.ids.pomodoro).imageUrl, res.recipe.imageUrl)
+  const last = w.history().at(-1)
+  assert.equal(last.action, 'image')
+  assert.match(last.changes, /imageUrl: .*recipe-images/)
+})
+
+test('saveRecipeImage accepts a data URL, as a browser hands it out', () => {
+  const w = world()
+  w.post({ action: 'saveRecipeImage', id: w.ids.pomodoro, image: `data:image/jpeg;base64,${PHOTO}`, contentType: 'image/jpeg' })
+  assert.deepEqual(w.uploads, [{ id: w.ids.pomodoro, image: PHOTO, contentType: 'image/jpeg' }])
+})
+
+test('saveRecipeImage copies a photo hosted elsewhere onto our own host', () => {
+  const url = 'https://example.com/photos/risotto.jpg'
+  const w = world({ remote: { [url]: { status: 200, contentType: 'image/jpeg', bytes: 3072, image: PHOTO } } })
+  const res = w.post({ action: 'saveRecipeImage', id: w.ids.pomodoro, url })
+  assert.equal(res.ok, true)
+  assert.deepEqual(w.fetches, [url])
+  assert.deepEqual(w.uploads, [{ id: w.ids.pomodoro, image: PHOTO, contentType: 'image/jpeg' }])
+  assert.match(res.recipe.imageUrl, /^https:\/\/cibetti\.example\.com\/recipe-images\//)
+})
+
+test('saveRecipeImage refuses a link that is not a usable photo, and stores nothing', () => {
+  const pixel = 'https://example.com/pixel.gif'
+  const page = 'https://example.com/moved'
+  const remote = {
+    [page]: { status: 200, contentType: 'text/html', bytes: 4000, image: PHOTO },
+    [pixel]: { status: 200, contentType: 'image/gif', bytes: 43, image: 'R0lGOD' },
+  }
+  remote['https://guarded.example.com/photo.jpg'] = { status: 403, contentType: 'text/html', bytes: 287, image: '' }
+  const cases = [
+    [{ url: 'https://example.com/gone.jpg' }, /could not fetch that image \(HTTP 404\)/],
+    [{ url: 'https://guarded.example.com/photo.jpg' }, /only shows its images to browsers \(HTTP 403\).*upload a photo/],
+    [{ url: page }, /that link is not an image \(text\/html\)/],
+    [{ url: pixel }, /that image looks empty/],
+    [{ url: 'ftp://example.com/x.jpg' }, /must start with http/],
+    [{}, /provide an image or a link to one/],
+  ]
+  for (const [source, expected] of cases) {
+    const w = world({ remote })
+    const res = w.post({ action: 'saveRecipeImage', id: w.ids.pomodoro, ...source })
+    assert.match(res.error, expected)
+    assert.deepEqual(w.uploads, [])
+    assert.deepEqual(w.writes, [])
+    assert.equal(w.locks(), 0)
+  }
+})
+
+test('saveRecipeImage checks the recipe before uploading anything', () => {
+  const w = world()
+  const res = w.post({ action: 'saveRecipeImage', id: 'PRI-NOP-999', image: PHOTO })
+  assert.match(res.error, /no recipe PRI-NOP-999/)
+  assert.deepEqual(w.uploads, [])
+  assert.equal(w.locks(), 0)
+  // An id that cannot be a filename never reaches the host either.
+  const bad = world().post({ action: 'saveRecipeImage', id: '../../etc/passwd', image: PHOTO })
+  assert.match(bad.error, /bad recipe id/)
+  assert.match(world().post({ action: 'saveRecipeImage', image: PHOTO }).error, /recipe id is required/)
+})
+
+test('saveRecipeImage reports what the image host said and leaves the recipe alone', () => {
+  const w = world({ host: () => ({ ok: false, url: '', error: 'bad secret' }) })
+  const res = w.post({ action: 'saveRecipeImage', id: w.ids.pomodoro, image: PHOTO })
+  assert.match(res.error, /the image host refused it: bad secret/)
+  assert.equal(gas.readRecipe(w.deps.readTab, w.ids.pomodoro).imageUrl, '')
+  assert.deepEqual(w.writes, [])
+  assert.equal(w.locks(), 0)
 })
 
 // ---------------------------------------------------------------------------

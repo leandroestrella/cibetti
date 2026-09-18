@@ -11,6 +11,8 @@
  *   deps.now                    a Date for this request
  *   deps.today                  ISO date in the sheet's timezone
  *   deps.withLock(fn)           runs fn holding the script lock
+ *   deps.fetchImage(url)        an image link's bytes, base64, with its type
+ *   deps.uploadImage(id, ...)   stores an image on the app's own host
  *
  * A write runs entirely in memory: the handler loads the tabs it needs, checks
  * the request (finite numbers, known ids, one pantry row per ingredient…),
@@ -25,7 +27,7 @@
 /** Actions that change the sheet, and so take the lock. */
 var WRITE_ACTIONS = [
   'savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
-  'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite',
+  'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'saveRecipeImage',
   'savePlanEntry', 'deletePlanEntry', 'recordCooked',
 ]
 
@@ -61,9 +63,13 @@ function handlePost(body, deps) {
       return { ok: true, problems: validateTabs(deps.readTab), needsData: needsDataIngredientIds(deps.readTab) }
     }
 
+    // Storing an image talks to two other hosts, which can take seconds; it
+    // happens before the lock is taken so it never holds up another write.
+    var work = action === 'saveRecipeImage' ? prepareRecipeImage_(b, deps) : b
+
     return deps.withLock(function () {
       var ctx = writeContext(deps, who)
-      var result = WRITE_HANDLERS[action](b, ctx)
+      var result = WRITE_HANDLERS[action](work, ctx)
       commitWrites(ctx, deps)
       var out = { ok: true }
       for (var k in result) if (Object.prototype.hasOwnProperty.call(result, k)) out[k] = result[k]
@@ -665,6 +671,83 @@ WRITE_HANDLERS.toggleFavorite = function (body, ctx) {
     recipe: updateRecipeCard_(ctx, body.id, 'favorite', function (r) {
       r.favorite = body.favorite === undefined ? !r.favorite : !!body.favorite
     }),
+  }
+}
+
+/**
+ * Smallest believable photo, in bytes. A link that answers with an error page,
+ * a placeholder or a tracking pixel is smaller than this, and storing it would
+ * replace a working image with a blank one.
+ */
+var MIN_IMAGE_BYTES = 1024
+
+/** Filenames on the image host are the recipe id, so ids that can't be one are refused. */
+var SAFE_IMAGE_ID = /^[A-Za-z0-9._-]{1,64}$/
+
+/**
+ * Puts a recipe's photo on the app's own host and returns what the write needs:
+ * `{ id, imageUrl }`. Called BEFORE the lock (see `handlePost`), because
+ * fetching a link and uploading to the host are two requests to other machines.
+ *
+ * The photo is either sent by the browser as base64 (`image`, from the camera
+ * or the device) or fetched from a link found elsewhere (`url`). A link is
+ * checked for being an image at all — a site that answers 404 with an HTML page
+ * must not become a recipe's photo.
+ *
+ * @param {{id: string, image: (string|undefined), contentType: (string|undefined), url: (string|undefined)}} body
+ * @param {Object} deps
+ * @return {{id: string, imageUrl: string}}
+ */
+function prepareRecipeImage_(body, deps) {
+  var id = cellToString(body.id)
+  if (!id) throw new Error('recipe id is required')
+  if (!SAFE_IMAGE_ID.test(id)) throw new Error('bad recipe id: ' + id)
+  // Checked here so a recipe that does not exist costs no upload. The tab is
+  // read once per request, so the write's own check reuses these values.
+  if (!recipeExists_(deps.readTab, id)) throw new Error('no recipe ' + id)
+
+  // A data URL is accepted as well as bare base64: it is what a browser hands
+  // out, and stripping it here is cheaper than a mistake per caller.
+  var image = cellToString(body.image).replace(/^data:[^,]*,/, '')
+  var contentType = cellToString(body.contentType) || 'image/jpeg'
+  if (!image) {
+    var url = cellToString(body.url)
+    if (!url) throw new Error('provide an image or a link to one')
+    if (!/^https?:\/\//i.test(url)) throw new Error('the image link must start with http')
+    var got = deps.fetchImage(url)
+    // Sites behind bot protection (Akamai, Cloudflare…) show their images to a
+    // browser and refuse every server, Google's included. Nothing here can get
+    // past that, so the message says what does work instead.
+    if (got && (got.status === 401 || got.status === 403)) {
+      throw new Error('that site only shows its images to browsers (HTTP ' + got.status + '): save the picture to your device and use "upload a photo" instead')
+    }
+    if (!got || got.status !== 200) throw new Error('could not fetch that image (HTTP ' + ((got && got.status) || '?') + ')')
+    if (cellToString(got.contentType).indexOf('image/') !== 0) {
+      throw new Error('that link is not an image (' + (cellToString(got.contentType) || 'no type') + ')')
+    }
+    if (!(got.bytes >= MIN_IMAGE_BYTES)) throw new Error('that image looks empty')
+    image = got.image
+    contentType = got.contentType
+  }
+
+  var stored = deps.uploadImage(id, image, contentType)
+  if (!stored || !stored.ok || !stored.url) {
+    throw new Error('the image host refused it: ' + ((stored && stored.error) || 'unknown'))
+  }
+  // Cache-buster: the file is named after the recipe, so a replacement photo
+  // lands on the same url and would otherwise keep showing the old one.
+  return { id: id, imageUrl: stored.url + (stored.url.indexOf('?') === -1 ? '?' : '&') + 'v=' + deps.now.getTime() }
+}
+
+/** Whether the Recipes tab has a row with this id. */
+function recipeExists_(readTab, id) {
+  return mapRows(readTab('Recipes'), mapRowToRecipe).some(function (r) { return r.id === id })
+}
+
+/** { id, imageUrl } → { recipe }, after `prepareRecipeImage_` has stored the file. */
+WRITE_HANDLERS.saveRecipeImage = function (body, ctx) {
+  return {
+    recipe: updateRecipeCard_(ctx, body.id, 'image', function (r) { r.imageUrl = body.imageUrl }),
   }
 }
 

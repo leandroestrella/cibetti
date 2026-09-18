@@ -127,7 +127,13 @@
     "remove": "remove",
     "removeConfirm": "take this off the shelf?",
     "reviewWhy": "cibetti couldn't add the last shopping or cooking to what was here, so it replaced the amount. check it matches the shelf.",
-    "looksRight": "looks right"
+    "looksRight": "looks right",
+    "hint_quantity": "how much is on the shelf, written as you'd say it: 300 g, 2 tins, some.",
+    "hint_location": "the shelf, fridge or freezer it lives on. it groups the pantry, nothing more.",
+    "hint_opened": "the day you opened it. leave it blank while it's still sealed.",
+    "hint_bestBefore": "the date on the packet. cibetti says something once it's past.",
+    "hint_lowThreshold": "at or below this much it counts as running out, and that much goes back on the list. blank means never.",
+    "hint_notes": "anything about this one in particular: the brand, which shelf, who bought it."
   },
   "grocery": {
     "title": "list",
@@ -152,7 +158,8 @@
     "gotIt": "got it",
     "clear": "clear",
     "clearConfirm_one": "take {{count}} thing out of the basket?",
-    "clearConfirm_other": "take {{count}} things out of the basket?"
+    "clearConfirm_other": "take {{count}} things out of the basket?",
+    "hint_bought": "what actually came home: the box may be bigger than what was asked. it's what goes on the shelf."
   },
   "auth": {
     "demo": "sample data",
@@ -196,7 +203,17 @@
     "thisIsHint": "pick the ingredient, and cibetti will know the word from now on",
     "newFrom": "new ingredient \"{{word}}\"",
     "sheetProblems_one": "the sheet check found {{count}} problem: run validateSheet from the script editor to see where",
-    "sheetProblems_other": "the sheet check found {{count}} problems: run validateSheet from the script editor to see where"
+    "sheetProblems_other": "the sheet check found {{count}} problems: run validateSheet from the script editor to see where",
+    "hint_name_en": "the english name, singular. it's the one cibetti needs: the ingredient's id comes from it.",
+    "hint_name_it": "the italian name, singular. it's how an italian recipe finds this ingredient.",
+    "hint_name_es": "the spanish name, singular. it's how a spanish recipe finds this ingredient.",
+    "hint_aliases": "every other word for the same thing — plurals, dialect, a brand — separated by commas. cibetti matches them when reading a recipe.",
+    "hint_category": "what kind of food it is. it decides the aisle it lands under on the shopping list.",
+    "hint_defaultUnit": "how you'd normally measure it: grams for flour, pieces for eggs. a recipe line still says its own.",
+    "hint_gramsPerPiece": "what one of them weighs: an onion is about 150. it's how \"2 onions\" is compared to \"300 g\".",
+    "hint_gramsPerMl": "what one ml weighs: water 1, oil about 0.9, honey about 1.4. it's how a spoonful is compared to a weight.",
+    "hint_staple": "something you always have. cibetti then counts it as there and keeps it off the list.",
+    "hint_notes": "anything worth remembering about it: a brand, where you buy it."
   },
   "editor": {
     "add": "add recipe",
@@ -218,6 +235,12 @@
     "source": "source",
     "sourceUrl": "source link",
     "imageUrl": "image link",
+    "imageCamera": "take a photo",
+    "imageUpload": "upload a photo",
+    "imageCopy": "save a copy",
+    "imageSaving": "saving the photo…",
+    "imageHint": "the camera and the upload keep the photo on our own host. \"save a copy\" does the same with the link above, so the recipe stops depending on another site.",
+    "imageNeedsRecipe": "save the recipe first, then you can add a photo.",
     "summary": "one line about it",
     "notes": "notes",
     "linesHint": "one line each, as you'd write it: 2 onions, finely chopped · 300 g spaghetti · salt to taste",
@@ -239,7 +262,25 @@
     "suggestTimer": "this sounds like a timer",
     "addStep": "add a step",
     "archiveConfirm": "hide this recipe? its link keeps working",
-    "discard": "leave without saving?"
+    "discard": "leave without saving?",
+    "hint_title": "what you'd call the dish. the number beside it is minted from this and the course.",
+    "hint_language": "the language the ingredient lines are written in: that's how the amounts are read. the interface stays in yours.",
+    "hint_servings": "how many people the amounts below feed. everything else is scaled from this number.",
+    "hint_course": "starter, main, dessert… it also gives the recipe's number its first three letters.",
+    "hint_cuisine": "where the dish is from: italian, thai, mexican.",
+    "hint_prep": "minutes of chopping, mixing and the rest, before the heat.",
+    "hint_cook": "minutes on the heat or in the oven.",
+    "hint_rest": "minutes of waiting: rising, marinating, cooling.",
+    "hint_difficulty": "how much can go wrong, not how long it takes.",
+    "hint_tags": "your own words, separated by commas: weeknight, vegan, freezer.",
+    "hint_source": "where it comes from: a person, a book, a site.",
+    "hint_sourceUrl": "the full address of the original, if it's online.",
+    "hint_imageUrl": "a link to a photo. the buttons below keep a copy on cibetti's own host instead.",
+    "hint_summary": "one line about the dish, shown under its title in the list.",
+    "hint_notes": "anything else worth remembering: swaps, what went wrong last time.",
+    "hint_lines": "\"optional\" marks what can be left out. a group splits the list into parts: for the sauce, for the base.",
+    "hint_steps": "minutes is how long the step takes; \"countdown\" offers a timer while you cook. a group splits the steps as it does the ingredients.",
+    "hint_paste": "one ingredient per line, or all on one line separated by commas. a line that ends in a colon names the group for the lines under it."
   },
   "plan": {
     "previous": "previous week",
@@ -269,7 +310,13 @@
     "unknowns_one": "{{count}} line cibetti can't judge goes on the list to be safe",
     "unknowns_other": "{{count}} lines cibetti can't judge go on the list to be safe",
     "addToList_one": "add {{count}} line",
-    "addToList_other": "add {{count}} lines"
+    "addToList_other": "add {{count}} lines",
+    "hint_freeText": "for a meal with no recipe: leftovers, pizza out, dinner at mum's.",
+    "hint_servings": "how many you're cooking for that day; the week's list is scaled from it. blank keeps the recipe's own.",
+    "hint_status": "cooked counts the cook and dates it today. skipped keeps the meal without counting it.",
+    "hint_note": "anything about this meal: who's coming, what to take out of the freezer.",
+    "hint_moveTo": "the day the meal moves to. if something is already there, the two swap.",
+    "hint_slot": "which meal of the day it is: lunch, dinner…"
   },
   "cook": {
     "cook": "cook",

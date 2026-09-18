@@ -66,6 +66,14 @@ const READ_TIMEOUT_MS = 45_000
 const WRITE_TIMEOUT_MS = 45_000
 
 /**
+ * A photo save waits longer. Its upload to the image host takes seconds, but it
+ * then queues for the lock and the sheet write like any other write, and on a
+ * slow day the whole answer arrives well past 45 s — with the photo already
+ * stored, so giving up early reports a failure for something that worked.
+ */
+const IMAGE_WRITE_TIMEOUT_MS = 120_000
+
+/**
  * A read with no answer after this long gets a second attempt alongside the
  * first; whichever answers first wins. A healthy request answers in 1–2 s.
  */
@@ -351,8 +359,8 @@ const inFlight = new Map<string, Promise<unknown>>()
  * still have been applied, and only after the data they were computed from has
  * been confirmed against the sheet.
  */
-function send<T>(url: string, init: RequestInit, read: boolean): Promise<T> {
-  if (!read) return confirmShownData().then(() => attempt<T>(url, init, WRITE_TIMEOUT_MS))
+function send<T>(url: string, init: RequestInit, read: boolean, writeTimeoutMs = WRITE_TIMEOUT_MS): Promise<T> {
+  if (!read) return confirmShownData().then(() => attempt<T>(url, init, writeTimeoutMs))
   const key = `${init.method ?? 'GET'} ${url} ${String(init.body ?? '')}`
   const pending = inFlight.get(key)
   if (pending) return pending as Promise<T>
@@ -377,14 +385,14 @@ async function get<T>(action: string, params: Record<string, string> = {}): Prom
   return send<T>(`${config.apiUrl}?${query.toString()}`, {}, true)
 }
 
-async function post<T>(body: Record<string, unknown>): Promise<T> {
+async function post<T>(body: Record<string, unknown>, writeTimeoutMs = WRITE_TIMEOUT_MS): Promise<T> {
   const token = getIdToken()
   return send<T>(config.apiUrl, {
     method: 'POST',
     // text/plain avoids the CORS preflight Apps Script cannot answer.
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(token ? { ...body, idToken: token } : body),
-  }, READ_ACTIONS.has(String(body.action)))
+  }, READ_ACTIONS.has(String(body.action)), writeTimeoutMs)
 }
 
 // ---------------------------------------------------------------------------
@@ -750,6 +758,30 @@ export async function toggleFavorite(id: string, favorite?: boolean): Promise<Re
   })
   invalidate(KEY.bootstrap, KEY.recipe(id))
   const data = await post<{ recipe: RecipeFull }>({ action: 'toggleFavorite', id, favorite })
+  return data.recipe
+}
+
+/**
+ * Put a recipe's photo on the app's own host: either bytes from the camera or
+ * the device (`image`, base64 — see `fileToUpload`), or a copy of a picture
+ * hosted elsewhere (`url`), which the backend fetches itself, so the other
+ * site's CORS rules never come into it. Returns the recipe with its stored
+ * `imageUrl`, already saved on the sheet.
+ *
+ * Mock mode has no host, so it keeps the picked photo as a data URL: the app
+ * behaves the same, and nothing leaves the device.
+ */
+export async function saveRecipeImage(
+  id: string,
+  source: { url: string } | { image: string; contentType: string },
+): Promise<RecipeFull> {
+  if (!hasBackend) return mockWrite(() => {
+    const recipe = mockRecipe(id)
+    recipe.imageUrl = 'url' in source ? source.url : `data:${source.contentType};base64,${source.image}`
+    return clone(recipe)
+  })
+  invalidate(KEY.bootstrap, KEY.recipe(id))
+  const data = await post<{ recipe: RecipeFull }>({ action: 'saveRecipeImage', id, ...source }, IMAGE_WRITE_TIMEOUT_MS)
   return data.recipe
 }
 

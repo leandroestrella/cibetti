@@ -11,12 +11,12 @@ import { LarderPending } from '@/larder/LarderPending'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
 import { SignInWall } from '@/components/SignInWall'
+import { FieldLabel } from '@/components/FieldHint'
 import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { QuantityText } from '@/quantity/QuantityText'
 import { todayIso } from '@/lib/format'
 import { normalizeName } from '@/lib/ingredients'
@@ -190,35 +190,35 @@ function MealDialog({ entry, onClose }: { entry: MealPlanEntry; onClose: () => v
                 ))}
               </ul>
               <div className="space-y-1">
-                <Label htmlFor="meal-title">{t('plan.freeText')}</Label>
+                <FieldLabel htmlFor="meal-title" hint={t('plan.hint_freeText')}>{t('plan.freeText')}</FieldLabel>
                 <Input id="meal-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('plan.freeTextHint')} />
               </div>
             </>
           )}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label htmlFor="meal-servings">{t('recipe.servings')}</Label>
+              <FieldLabel htmlFor="meal-servings" hint={t('plan.hint_servings')}>{t('recipe.servings')}</FieldLabel>
               <Input id="meal-servings" inputMode="numeric" value={servings} onChange={(e) => setServings(e.target.value)} placeholder={chosen ? String(chosen.servings) : ''} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="meal-status">{t('plan.status')}</Label>
+              <FieldLabel htmlFor="meal-status" hint={t('plan.hint_status')}>{t('plan.status')}</FieldLabel>
               <select id="meal-status" className={selectClass} value={status} onChange={(e) => setStatus(e.target.value as MealStatus)}>
                 {STATUSES.map((s) => <option key={s} value={s}>{t(`plan.status_${s}`)}</option>)}
               </select>
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="meal-note">{t('pantry.notes')}</Label>
+            <FieldLabel htmlFor="meal-note" hint={t('plan.hint_note')}>{t('pantry.notes')}</FieldLabel>
             <Input id="meal-note" value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           {!isNew && (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label htmlFor="meal-date">{t('plan.moveTo')}</Label>
+                <FieldLabel htmlFor="meal-date" hint={t('plan.hint_moveTo')}>{t('plan.moveTo')}</FieldLabel>
                 <Input id="meal-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="meal-slot">{t('plan.slot')}</Label>
+                <FieldLabel htmlFor="meal-slot" hint={t('plan.hint_slot')}>{t('plan.slot')}</FieldLabel>
                 <select id="meal-slot" className={selectClass} value={slotName} onChange={(e) => setSlotName(e.target.value)}>
                   {lists.slots.map((s) => <option key={s.name} value={s.name}>{termOf(lists.slots, s.name)}</option>)}
                 </select>

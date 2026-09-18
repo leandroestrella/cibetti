@@ -246,6 +246,20 @@ describe('a cold backend', () => {
   })
 })
 
+describe('how long a write waits', () => {
+  const answer = (body: unknown) => ({ ok: true, status: 200, statusText: 'OK', json: async () => body }) as Response
+
+  it('gives a photo save longer than other writes, since it uploads before it writes', async () => {
+    const { saveRecipeImage, toggleFavorite } = await loadClient()
+    vi.stubGlobal('fetch', vi.fn(async () => answer({ ok: true, recipe: { id: 'R1', imageUrl: 'https://host/R1.jpg' } })))
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    await saveRecipeImage('R1', { url: 'https://elsewhere.test/r1.jpg' })
+    expect(timeout).toHaveBeenLastCalledWith(120_000)
+    await toggleFavorite('R1')
+    expect(timeout).toHaveBeenLastCalledWith(45_000)
+  })
+})
+
 describe('a slow read', () => {
   // Google sometimes sits on one request for tens of seconds while a second one
   // sent at the same moment answers at once.

@@ -127,7 +127,13 @@
     "remove": "quitar",
     "removeConfirm": "¿lo quitamos del estante?",
     "reviewWhy": "cibetti no pudo sumar la última compra o la última cocción a lo que había, así que reemplazó la cantidad. revisa que coincida con el estante.",
-    "looksRight": "está bien"
+    "looksRight": "está bien",
+    "hint_quantity": "cuánto hay en el estante, escrito como lo dirías: 300 g, 2 latas, un poco.",
+    "hint_location": "el estante, la heladera o el congelador donde vive. agrupa la despensa, nada más.",
+    "hint_opened": "el día que lo abriste. déjalo vacío mientras siga cerrado.",
+    "hint_bestBefore": "la fecha del envase. cibetti lo dice cuando ya pasó.",
+    "hint_lowThreshold": "con esta cantidad o menos cuenta como que se acaba, y eso mismo vuelve a la lista. vacío quiere decir nunca.",
+    "hint_notes": "algo sobre este en particular: la marca, qué estante, quién lo compró."
   },
   "grocery": {
     "title": "lista",
@@ -152,7 +158,8 @@
     "gotIt": "listo",
     "clear": "vaciar",
     "clearConfirm_one": "¿sacar {{count}} cosa de la cesta?",
-    "clearConfirm_other": "¿sacar {{count}} cosas de la cesta?"
+    "clearConfirm_other": "¿sacar {{count}} cosas de la cesta?",
+    "hint_bought": "lo que llegó de verdad a casa: el envase puede ser más grande de lo pedido. es lo que va al estante."
   },
   "auth": {
     "demo": "datos de ejemplo",
@@ -196,7 +203,17 @@
     "thisIsHint": "elige el ingrediente, y cibetti conocerá la palabra de ahora en adelante",
     "newFrom": "nuevo ingrediente \"{{word}}\"",
     "sheetProblems_one": "el control de la planilla encontró {{count}} problema: ejecuta validateSheet desde el editor de scripts para ver dónde",
-    "sheetProblems_other": "el control de la planilla encontró {{count}} problemas: ejecuta validateSheet desde el editor de scripts para ver dónde"
+    "sheetProblems_other": "el control de la planilla encontró {{count}} problemas: ejecuta validateSheet desde el editor de scripts para ver dónde",
+    "hint_name_en": "el nombre en inglés, en singular. es el que cibetti necesita: el id del ingrediente sale de ahí.",
+    "hint_name_it": "el nombre en italiano, en singular. así una receta italiana encuentra este ingrediente.",
+    "hint_name_es": "el nombre en español, en singular. así una receta en español encuentra este ingrediente.",
+    "hint_aliases": "cada otra palabra para lo mismo — plurales, dialecto, una marca — separadas por comas. cibetti las reconoce al leer una receta.",
+    "hint_category": "qué tipo de alimento es. decide en qué sección de la lista de la compra cae.",
+    "hint_defaultUnit": "cómo lo mides normalmente: gramos para la harina, unidades para los huevos. una línea de receta igual dice la suya.",
+    "hint_gramsPerPiece": "cuánto pesa uno: una cebolla unos 150. así se compara \"2 cebollas\" con \"300 g\".",
+    "hint_gramsPerMl": "cuánto pesa un ml: agua 1, aceite unos 0,9, miel unos 1,4. así se compara una cucharada con un peso.",
+    "hint_staple": "algo que siempre tienes. cibetti lo da por presente y no lo pone en la lista.",
+    "hint_notes": "lo que valga la pena recordar: una marca, dónde lo compras."
   },
   "editor": {
     "add": "nueva receta",
@@ -218,6 +235,12 @@
     "source": "fuente",
     "sourceUrl": "link de la fuente",
     "imageUrl": "link de la imagen",
+    "imageCamera": "saca una foto",
+    "imageUpload": "sube una foto",
+    "imageCopy": "guarda una copia",
+    "imageSaving": "guardando la foto…",
+    "imageHint": "la cámara y la subida dejan la foto en nuestro propio host. \"guarda una copia\" hace lo mismo con el enlace de arriba, así la receta deja de depender de otro sitio.",
+    "imageNeedsRecipe": "guarda primero la receta y después le añades una foto.",
     "summary": "una línea sobre ella",
     "notes": "notas",
     "linesHint": "una línea cada uno, como lo escribirías: 2 cebollas, picadas finas · 300 g fideos · sal a gusto",
@@ -239,7 +262,25 @@
     "suggestTimer": "esto parece un temporizador",
     "addStep": "agregar un paso",
     "archiveConfirm": "¿ocultar esta receta? su link sigue funcionando",
-    "discard": "¿salir sin guardar?"
+    "discard": "¿salir sin guardar?",
+    "hint_title": "cómo llamas al plato. el número de al lado sale de esto y del plato.",
+    "hint_language": "el idioma en que están escritas las líneas de ingredientes: así se leen las cantidades. la interfaz sigue en el tuyo.",
+    "hint_servings": "para cuántas personas alcanzan las cantidades de abajo. todo lo demás se ajusta a este número.",
+    "hint_course": "entrada, principal, postre… también le da al número de la receta sus tres primeras letras.",
+    "hint_cuisine": "de dónde es el plato: italiana, tailandesa, mexicana.",
+    "hint_prep": "minutos de cortar, mezclar y todo lo demás, antes del fuego.",
+    "hint_cook": "minutos al fuego o en el horno.",
+    "hint_rest": "minutos de espera: levado, marinado, enfriado.",
+    "hint_difficulty": "cuánto puede salir mal, no cuánto tarda.",
+    "hint_tags": "palabras tuyas, separadas por comas: entre semana, vegano, congelador.",
+    "hint_source": "de dónde viene: una persona, un libro, un sitio.",
+    "hint_sourceUrl": "la dirección completa del original, si está en línea.",
+    "hint_imageUrl": "un link a una foto. los botones de abajo guardan una copia en el host de cibetti.",
+    "hint_summary": "una línea sobre el plato, se ve bajo su título en la lista.",
+    "hint_notes": "todo lo demás que valga la pena recordar: cambios, qué salió mal la última vez.",
+    "hint_lines": "\"opcional\" marca lo que se puede dejar afuera. un grupo divide la lista en partes: para la salsa, para la base.",
+    "hint_steps": "los minutos son lo que dura el paso; \"cuenta regresiva\" ofrece un temporizador mientras cocinas. el grupo divide los pasos igual que los ingredientes.",
+    "hint_paste": "un ingrediente por línea, o todos en una línea separados por comas. una línea que termina en dos puntos le da nombre al grupo de las líneas que siguen."
   },
   "plan": {
     "previous": "semana anterior",
@@ -269,7 +310,13 @@
     "unknowns_one": "{{count}} línea que cibetti no puede juzgar va a la lista por las dudas",
     "unknowns_other": "{{count}} líneas que cibetti no puede juzgar van a la lista por las dudas",
     "addToList_one": "agregar {{count}} línea",
-    "addToList_other": "agregar {{count}} líneas"
+    "addToList_other": "agregar {{count}} líneas",
+    "hint_freeText": "para una comida sin receta: sobras, pizza afuera, cena en casa de mamá.",
+    "hint_servings": "para cuántos cocinas ese día; la lista de la semana se ajusta. vacío deja las de la receta.",
+    "hint_status": "cocinado cuenta la cocción y la fecha de hoy. salteado deja la comida sin contarla.",
+    "hint_note": "algo sobre esta comida: quién viene, qué sacar del congelador.",
+    "hint_moveTo": "el día al que se mueve la comida. si ahí ya hay algo, las dos se cambian.",
+    "hint_slot": "qué comida del día es: almuerzo, cena…"
   },
   "cook": {
     "cook": "cocinar",

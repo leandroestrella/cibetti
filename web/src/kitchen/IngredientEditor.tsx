@@ -5,12 +5,12 @@ import { mintIngredientId } from '@/api/ids'
 import type { Ingredient } from '@/api/types'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
+import { FieldHint, FieldLabel } from '@/components/FieldHint'
 import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { ingredientName, nameConflicts } from '@/lib/ingredients'
 import { UNIT_CODES, VAGUE_UNITS, type UnitCode } from '@/lib/units'
 import { useLang } from '@/hooks/useLang'
@@ -84,7 +84,7 @@ export function IngredientEditor({
           <div className="grid gap-3 sm:grid-cols-3">
             {(['en', 'it', 'es'] as const).map((l) => (
               <div key={l} className="space-y-1">
-                <Label htmlFor={`ing-name-${l}`}>{t(`ingredients.name_${l}`)}</Label>
+                <FieldLabel htmlFor={`ing-name-${l}`} hint={t(`ingredients.hint_name_${l}`)}>{t(`ingredients.name_${l}`)}</FieldLabel>
                 <Input
                   id={`ing-name-${l}`}
                   value={names[l]}
@@ -95,7 +95,7 @@ export function IngredientEditor({
             ))}
           </div>
           <div className="space-y-1">
-            <Label htmlFor="ing-aliases">{t('ingredients.aliases')}</Label>
+            <FieldLabel htmlFor="ing-aliases" hint={t('ingredients.hint_aliases')}>{t('ingredients.aliases')}</FieldLabel>
             <Input id="ing-aliases" value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder={t('ingredients.aliasesHint')} />
           </div>
           {conflicts.length > 0 && (
@@ -112,7 +112,7 @@ export function IngredientEditor({
           )}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label htmlFor="ing-category">{t('ingredients.category')}</Label>
+              <FieldLabel htmlFor="ing-category" hint={t('ingredients.hint_category')}>{t('ingredients.category')}</FieldLabel>
               <select id="ing-category" className={selectClass} value={category} onChange={(e) => setCategory(e.target.value)}>
                 <option value="">—</option>
                 {lists.categories.map((c) => <option key={c.name} value={c.name}>{termOf(lists.categories, c.name)}</option>)}
@@ -120,7 +120,7 @@ export function IngredientEditor({
               <p className="text-xs text-muted-foreground">{t('ingredients.aisle', { aisle: aisleOf(category) || '—' })}</p>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="ing-unit">{t('ingredients.defaultUnit')}</Label>
+              <FieldLabel htmlFor="ing-unit" hint={t('ingredients.hint_defaultUnit')}>{t('ingredients.defaultUnit')}</FieldLabel>
               <select id="ing-unit" className={selectClass} value={defaultUnit} onChange={(e) => setDefaultUnit(e.target.value as UnitCode)}>
                 {UNIT_CODES.filter((u) => !VAGUE_UNITS.includes(u)).map((u) => <option key={u} value={u}>{u}</option>)}
               </select>
@@ -128,21 +128,24 @@ export function IngredientEditor({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label htmlFor="ing-gpp">{t('ingredients.gramsPerPiece')}</Label>
+              <FieldLabel htmlFor="ing-gpp" hint={t('ingredients.hint_gramsPerPiece')}>{t('ingredients.gramsPerPiece')}</FieldLabel>
               <Input id="ing-gpp" inputMode="decimal" value={gpp} onChange={(e) => setGpp(e.target.value)} aria-invalid={gramsPerPiece === 'invalid'} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="ing-gpml">{t('ingredients.gramsPerMl')}</Label>
+              <FieldLabel htmlFor="ing-gpml" hint={t('ingredients.hint_gramsPerMl')}>{t('ingredients.gramsPerMl')}</FieldLabel>
               <Input id="ing-gpml" inputMode="decimal" value={gpml} onChange={(e) => setGpml(e.target.value)} aria-invalid={gramsPerMl === 'invalid'} />
             </div>
           </div>
           <p className="text-xs text-muted-foreground">{t('ingredients.conversionHint')}</p>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={staple} onChange={(e) => setStaple(e.target.checked)} />
-            {t('ingredients.staple')}
-          </label>
+          <div className="flex items-center gap-1.5">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={staple} onChange={(e) => setStaple(e.target.checked)} />
+              {t('ingredients.staple')}
+            </label>
+            <FieldHint text={t('ingredients.hint_staple')} />
+          </div>
           <div className="space-y-1">
-            <Label htmlFor="ing-notes">{t('pantry.notes')}</Label>
+            <FieldLabel htmlFor="ing-notes" hint={t('ingredients.hint_notes')}>{t('pantry.notes')}</FieldLabel>
             <Input id="ing-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
 

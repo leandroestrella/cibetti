@@ -6,12 +6,12 @@ import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
+import { FieldLabel } from '@/components/FieldHint'
 import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { QuantityText } from '@/quantity/QuantityText'
 import { draftFromText, draftsFromText, findExisting, mergeChoice, newPantryRow, quantityFromText, quantityToText } from '@/lib/pantry'
@@ -129,7 +129,7 @@ export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenC
             </div>
           ) : (
             <div className="space-y-1">
-              <Label htmlFor="pantry-add-location">{t('pantry.location')}</Label>
+              <FieldLabel htmlFor="pantry-add-location" hint={t('pantry.hint_location')}>{t('pantry.location')}</FieldLabel>
               <LocationSelect id="pantry-add-location" value={location} onChange={setLocation} />
             </div>
           )}
@@ -209,29 +209,29 @@ export function EditPantryDialog({ row, onClose }: { row: PantryItem; onClose: (
 
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (valid) save({ needsReview: false }) }}>
           <div className="space-y-1">
-            <Label htmlFor="pantry-qty">{t('pantry.quantity')}</Label>
+            <FieldLabel htmlFor="pantry-qty" hint={t('pantry.hint_quantity')}>{t('pantry.quantity')}</FieldLabel>
             <Input id="pantry-qty" value={qtyText} onChange={(e) => setQtyText(e.target.value)} aria-invalid={parsedQty === null} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="pantry-location">{t('pantry.location')}</Label>
+            <FieldLabel htmlFor="pantry-location" hint={t('pantry.hint_location')}>{t('pantry.location')}</FieldLabel>
             <LocationSelect id="pantry-location" value={location} onChange={setLocation} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label htmlFor="pantry-opened">{t('pantry.opened')}</Label>
+              <FieldLabel htmlFor="pantry-opened" hint={t('pantry.hint_opened')}>{t('pantry.opened')}</FieldLabel>
               <Input id="pantry-opened" type="date" value={opened} onChange={(e) => setOpened(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="pantry-best-before">{t('pantry.bestBefore')}</Label>
+              <FieldLabel htmlFor="pantry-best-before" hint={t('pantry.hint_bestBefore')}>{t('pantry.bestBefore')}</FieldLabel>
               <Input id="pantry-best-before" type="date" value={bestBefore} onChange={(e) => setBestBefore(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="pantry-low">{t('pantry.lowThreshold', { unit: row.qty.unit })}</Label>
+            <FieldLabel htmlFor="pantry-low" hint={t('pantry.hint_lowThreshold')}>{t('pantry.lowThreshold', { unit: row.qty.unit })}</FieldLabel>
             <Input id="pantry-low" inputMode="decimal" value={lowThreshold} onChange={(e) => setLowThreshold(e.target.value)} aria-invalid={!valid && parsedQty !== null} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="pantry-notes">{t('pantry.notes')}</Label>
+            <FieldLabel htmlFor="pantry-notes" hint={t('pantry.hint_notes')}>{t('pantry.notes')}</FieldLabel>
             <Input id="pantry-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
 
