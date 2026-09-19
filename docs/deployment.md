@@ -96,7 +96,7 @@ a build with no `VITE_API_URL` doesn't fail on its own: it runs in **mock mode**
 
 ### files on the server the deploy must not touch
 
-the ftp action syncs `web/dist/` and deletes whatever isn't in it, except the paths under `exclude`. `private/` and `backup/` are listed there for the spreadsheet backups kept on the server; anything else you put on the server by hand needs adding to that list, or the next deploy removes it.
+the ftp action syncs `web/dist/` and deletes whatever isn't in it, except the paths under `exclude`. `private/` and `backup/` are listed there for the [spreadsheet backups](backups.md) kept on the server; anything else you put on the server by hand needs adding to that list, or the next deploy removes it.
 
 ## recipe photos on your own host
 
@@ -117,6 +117,10 @@ two things not to lose sight of:
   deletes them.
 - the secret is per site. don't reuse the one another app on the same hosting
   account uses.
+
+## spreadsheet backups
+
+the sheet is the only copy of the kitchen. a daily cpanel cron job pulls an xlsx export of it into `private/backups/` on the host, behind a deny-all `.htaccess`, keeping 14 daily and 6 monthly copies. [backups](backups.md) is the whole setup — a service account, the script, the cron entry — plus how to try a run by hand and how to restore.
 
 ## local development against a sheet
 

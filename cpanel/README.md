@@ -13,6 +13,11 @@ browser  ──▶  apps script (sign-in checked)  ──▶  upload-image.php (
 the browser never talks to the php endpoint and never holds the secret. apps
 script does, after it has verified the sign-in and that the recipe exists.
 
+this directory also holds [`backup/run-backup.php`](backup/run-backup.php), the
+daily spreadsheet-backup cron script. it's a different setup with the opposite
+data flow — it *pulls* from google instead of being called — so it has its own
+guide, [docs/backups.md](../docs/backups.md).
+
 ## one-time setup
 
 ### 1. put the endpoint on the host

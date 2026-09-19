@@ -54,7 +54,7 @@ flowchart LR
 ```
 web/          the spa (vite + react)
 apps-script/  the backend api (synced with clasp)
-docs/         maintainer guides (sheet setup, units, recipe ids, translations, deployment)
+docs/         maintainer guides (sheet setup, units, recipe ids, translations, deployment, backups)
 cpanel/       the recipe photo receiver that runs on the site's own hosting
 assets/       brand art
 ```
@@ -81,6 +81,7 @@ both config values are safe to publish — the oauth client id is public by desi
 - [recipe ids](docs/recipe-ids.md) — how a recipe gets its number, and what to do when you edit one by hand
 - [translations](docs/translations.md) — adding a language, or changing the wording of an existing one
 - [deployment](docs/deployment.md) — the dev/production split, repo secrets, and how to ship frontend and backend changes
+- [backups](docs/backups.md) — the daily copy of the sheet kept on the host, how to try a run, and how to restore one
 
 ## development
 
