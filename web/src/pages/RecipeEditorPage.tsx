@@ -8,6 +8,8 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { useWriteAction } from '@/hooks/useWriteAction'
+import { trackReadFailed } from '@/lib/analytics'
+import { RetryNotice } from '@/components/RetryNotice'
 import { FieldHint, FieldLabel } from '@/components/FieldHint'
 import { RecipeImageField } from '@/components/RecipeImageField'
 import { SignInWall } from '@/components/SignInWall'
@@ -79,20 +81,32 @@ export function RecipeEditorPage() {
   const [tags, setTags] = useState('')
   const [dirty, setDirty] = useState(false)
   const [confirmArchive, setConfirmArchive] = useState(false)
+  // Which read failed, so a new recipe or a retry starts without the notice.
+  const [reloadKey, setReloadKey] = useState(0)
+  const [failedRead, setFailedRead] = useState<string | null>(null)
+  const read = `${id}#${reloadKey}`
+  const failed = failedRead === read
 
   useEffect(() => {
     if (isNew || !authorized) return
     let cancelled = false
-    void getRecipe(id).then((recipe) => {
-      if (cancelled || !recipe) return
-      setBase(recipe)
-      setCard(recipe)
-      setTags(recipe.tags.join(', '))
-      setLines(recipe.ingredients.map((l) => ({ key: key(), text: lineToText(l, recipe.language), optional: l.optional, group: l.group })))
-      setSteps(recipe.steps.map((s) => ({ key: key(), text: s.text, minutes: s.minutes === null ? '' : String(s.minutes), timer: s.timer, group: s.group })))
-    })
+    void getRecipe(id)
+      .then((recipe) => {
+        if (cancelled || !recipe) return
+        setBase(recipe)
+        setCard(recipe)
+        setTags(recipe.tags.join(', '))
+        setLines(recipe.ingredients.map((l) => ({ key: key(), text: lineToText(l, recipe.language), optional: l.optional, group: l.group })))
+        setSteps(recipe.steps.map((s) => ({ key: key(), text: s.text, minutes: s.minutes === null ? '' : String(s.minutes), timer: s.timer, group: s.group })))
+      })
+      // A cold backend can time out; offer another try instead of spinning forever.
+      .catch((err) => {
+        if (cancelled) return
+        setFailedRead(read)
+        trackReadFailed('editor', id, err)
+      })
     return () => { cancelled = true }
-  }, [id, isNew, authorized])
+  }, [id, isNew, authorized, read])
 
   // Leaving with unsaved edits asks first (reload, tab close).
   useEffect(() => {
@@ -113,6 +127,7 @@ export function RecipeEditorPage() {
   )
 
   if (!authorized) return <SignInWall />
+  if (failed && !card) return <RetryNotice onRetry={() => setReloadKey((k) => k + 1)} />
   if (!card) return <LoadingAvatar />
 
   const update = (patch: Partial<RecipeFull>) => { setCard({ ...card, ...patch }); setDirty(true) }

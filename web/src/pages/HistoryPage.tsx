@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useSubHeaderContainer } from '@/components/subheader'
 import { LoadingAvatar } from '@/components/LoadingAvatar'
+import { RetryNotice } from '@/components/RetryNotice'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -55,6 +56,7 @@ export function HistoryPage() {
   const [more, setMore] = useState<HistoryEntry[]>([])
   const [open, setOpen] = useState<number | null>(null)
   const [error, setError] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     if (!authorized) return
@@ -63,7 +65,7 @@ export function HistoryPage() {
       .then((p) => { if (!cancelled) { setPage(p); setMore([]); setError(false) } })
       .catch(() => { if (!cancelled) setError(true) })
     return () => { cancelled = true }
-  }, [authorized, entity, actor])
+  }, [authorized, entity, actor, reloadKey])
 
   if (!authorized) return <SignInWall />
   if (!page && !error) return <LoadingAvatar />
@@ -71,6 +73,7 @@ export function HistoryPage() {
   const entries = [...(page?.entries ?? []), ...more]
   const loadMore = () => void getHistory({ offset: entries.length, limit: PAGE, entity: entity || undefined, actor: actor || undefined })
     .then((p) => setMore((m) => [...m, ...p.entries]))
+    .catch(() => setError(true))
 
   const hrefOf = (e: HistoryEntry): string | null => {
     if (e.entity === 'recipe' && recipes.some((r) => r.id === e.entityId)) return `/recipe/${e.entityId}`
@@ -101,7 +104,7 @@ export function HistoryPage() {
     <div className="flex flex-col gap-4">
       {slot && createPortal(toolbar, slot)}
       <h2 className="text-xl font-semibold">{t('history.title')}</h2>
-      {error && <p className="text-destructive">{t('history.loadError')}</p>}
+      {error && <RetryNotice message={t('history.loadError')} onRetry={() => { setError(false); setReloadKey((k) => k + 1) }} />}
       {!error && entries.length === 0 && <p className="text-muted-foreground">{t('history.empty')}</p>}
 
       <div className="flex flex-col gap-2">

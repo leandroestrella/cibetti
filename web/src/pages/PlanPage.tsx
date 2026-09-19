@@ -254,7 +254,8 @@ function GenerateDialog({ days, onClose }: { days: string[]; onClose: () => void
   const ids = useMemo(() => [...new Set(plan.filter((p) => days.includes(p.date) && p.recipeId).map((p) => p.recipeId!))], [plan, days])
   useEffect(() => {
     let cancelled = false
-    void Promise.all(ids.map((id) => getRecipe(id))).then((loaded) => {
+    // A read that fails leaves that one recipe out instead of sinking the batch.
+    void Promise.all(ids.map((id) => getRecipe(id).catch(() => null))).then((loaded) => {
       if (!cancelled) setFull(loaded.filter((r): r is RecipeFull => Boolean(r)))
     })
     return () => { cancelled = true }
