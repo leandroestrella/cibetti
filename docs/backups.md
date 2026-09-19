@@ -112,7 +112,7 @@ without shell access, set the cron's minute to `*/5` for a moment, wait, read `p
 
 then download the new file from `private/backups/` and open it: every tab of the sheet should be there. the time in the filename is utc.
 
-each line of output is one run:
+on this hosting, cron's `php` is the cgi binary, so the log may start with a `Content-type: text/html` header line and a blank line. that's harmless; the line after it is the result:
 
 - `Backup stored: backup-<date>_<time>.xlsx` — done, followed by `(deleted: …)` when rotation removed older files.
 - `Backup not configured — missing …` — the config file isn't at that path, or the argument names the wrong file.
