@@ -48,7 +48,8 @@ export function TodayPage() {
 
   useEffect(() => {
     let cancelled = false
-    void Promise.all(wanted.map((id) => getRecipe(id))).then((loaded) => {
+    // A read that fails leaves that one recipe out instead of sinking the batch.
+    void Promise.all(wanted.map((id) => getRecipe(id).catch(() => null))).then((loaded) => {
       if (!cancelled) setFull(Object.fromEntries(loaded.filter((r): r is RecipeFull => Boolean(r)).map((r) => [r.id, r])))
     })
     return () => { cancelled = true }

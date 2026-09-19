@@ -7,6 +7,8 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
+import { trackReadFailed } from '@/lib/analytics'
+import { RetryNotice } from '@/components/RetryNotice'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { Button } from '@/components/ui/button'
 import { LinePip, RecipePip } from '@/quantity/StatusPip'
@@ -28,6 +30,11 @@ export function RecipeDetailPage() {
   const [recipe, setRecipe] = useState<RecipeFull | null>(null)
   const [loading, setLoading] = useState(true)
   const [servings, setServings] = useState<number | null>(null)
+  // Which read failed, so a new recipe or a retry starts without the notice.
+  const [reloadKey, setReloadKey] = useState(0)
+  const [failedRead, setFailedRead] = useState<string | null>(null)
+  const read = `${id}#${reloadKey}`
+  const failed = failedRead === read
 
   useEffect(() => {
     let cancelled = false
@@ -43,10 +50,17 @@ export function RecipeDetailPage() {
         setRecipe(result)
         if (!copy) setServings(result?.servings ?? null)
       })
-      .catch(() => undefined)
+      // A cold backend can time out even after the client's retries. With a
+      // copy on screen, keep it; without one, offer another try rather than
+      // the misleading "no such recipe".
+      .catch((err) => {
+        if (cancelled) return
+        trackReadFailed('detail', id, err)
+        if (!copy) setFailedRead(read)
+      })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true; unsubscribe() }
-  }, [id])
+  }, [id, read])
 
   const wanted = servings ?? recipe?.servings ?? 2
   const match = useMemo(
@@ -56,6 +70,7 @@ export function RecipeDetailPage() {
   )
 
   if (loading) return <LoadingAvatar />
+  if (failed && !recipe) return <RetryNotice onRetry={() => setReloadKey((k) => k + 1)} />
   if (!recipe) {
     return (
       <div className="py-12 text-center">

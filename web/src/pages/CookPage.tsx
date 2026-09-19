@@ -7,6 +7,8 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
+import { trackReadFailed } from '@/lib/analytics'
+import { RetryNotice } from '@/components/RetryNotice'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
 import { QuantityText } from '@/quantity/QuantityText'
@@ -135,6 +137,11 @@ function CookRunner() {
   const navigate = useNavigate()
   const { anyRunning, timers, now, update } = useCook()
   const [recipe, setRecipe] = useState<RecipeFull | null>(null)
+  // Which read failed, so a new recipe or a retry starts without the notice.
+  const [reloadKey, setReloadKey] = useState(0)
+  const [failedRead, setFailedRead] = useState<string | null>(null)
+  const read = `${id}#${reloadKey}`
+  const failed = failedRead === read
   const [page, setPage] = useState(0) // 0 = mise en place, 1..n = steps, n+1 = finish
   const [used, setUsed] = useState<Record<string, boolean>>({})
   useWakeLock()
@@ -150,9 +157,14 @@ function CookRunner() {
     const copy = peekRecipe(id)
     show(copy, true)
     const unsubscribe = onFreshRecipe(id, (r) => show(r, false))
-    void getRecipe(id).then((r) => show(r, !copy), () => undefined)
+    // A cold backend can time out; without a copy on screen that would spin forever.
+    void getRecipe(id).then((r) => show(r, !copy), (err) => {
+      if (cancelled) return
+      trackReadFailed('cook', id, err)
+      if (!copy) setFailedRead(read)
+    })
     return () => { cancelled = true; unsubscribe() }
-  }, [id])
+  }, [id, read])
 
   const last = recipe ? recipe.steps.length + 1 : 1
   const go = useCallback((delta: number) => setPage((p) => Math.min(last, Math.max(0, p + delta))), [last])
@@ -176,6 +188,7 @@ function CookRunner() {
 
   const [touchX, setTouchX] = useState<number | null>(null)
 
+  if (failed && !recipe) return <div className="mx-auto max-w-6xl px-4 sm:px-6"><RetryNotice onRetry={() => setReloadKey((k) => k + 1)} /></div>
   if (!recipe) return <LoadingAvatar />
 
   const servings = Number(params.get('servings')) > 0 ? Number(params.get('servings')) : recipe.servings
