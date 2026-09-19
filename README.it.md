@@ -54,7 +54,7 @@ flowchart LR
 ```
 web/          la spa (vite + react)
 apps-script/  l'api di backend (sincronizzata con clasp)
-docs/         guide per chi mantiene (foglio, unità, id ricette, traduzioni, deploy)
+docs/         guide per chi mantiene (foglio, unità, id ricette, traduzioni, deploy, backup)
 cpanel/       il ricevitore delle foto, da mettere sull'hosting del sito
 assets/       materiale di brand
 ```
@@ -81,6 +81,7 @@ entrambi i valori di configurazione si possono pubblicare senza problemi — il 
 - [id delle ricette](docs/recipe-ids.md) — come una ricetta ottiene il suo numero, e cosa fare quando ne modifichi uno a mano
 - [traduzioni](docs/translations.md) — aggiungere una lingua, o cambiare le parole di una già presente
 - [deploy](docs/deployment.md) — la separazione tra sviluppo e produzione, i secret del repository, e come pubblicare le modifiche
+- [backup](docs/backups.md) — la copia giornaliera del foglio salvata sull'hosting, come provare un'esecuzione, e come ripristinarne una
 
 ## sviluppo
 
