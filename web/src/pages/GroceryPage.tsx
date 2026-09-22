@@ -14,6 +14,7 @@ import { SignInWall } from '@/components/SignInWall'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { FieldLabel } from '@/components/FieldHint'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -109,7 +110,7 @@ export function GroceryPage() {
           >
             {t('grocery.clear')}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setConfirmClear(false)}>{t('common.cancel')}</Button>
+          <GlyphButton variant="ghost" size="sm" onClick={() => setConfirmClear(false)} glyph="❌" label={t('common.cancel')} />
         </>
       )}
     </div>
@@ -237,7 +238,7 @@ function BoughtDialog({
             <Input id="grocery-bought" autoFocus inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!bought} />
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onCancel}>{t('common.cancel')}</Button>
+            <GlyphButton type="button" variant="ghost" onClick={onCancel} glyph="❌" label={t('common.cancel')} />
             <Button type="submit" size="lg" disabled={busy || !bought}>{t('grocery.gotIt')}</Button>
           </DialogFooter>
         </form>
@@ -288,7 +289,7 @@ function AddGroceryDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           )}
           {error && <p className="text-destructive text-sm">{error}</p>}
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={close}>{t('common.cancel')}</Button>
+            <GlyphButton type="button" variant="ghost" onClick={close} glyph="❌" label={t('common.cancel')} />
             <Button type="submit" disabled={busy || !draft}>{t('grocery.add')}</Button>
           </DialogFooter>
         </form>

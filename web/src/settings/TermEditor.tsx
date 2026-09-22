@@ -5,7 +5,7 @@ import type { ListKey } from '@/api/types'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { FieldLabel } from '@/components/FieldHint'
-import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
@@ -149,8 +149,8 @@ export function TermEditor({
 
           {error && <p className="text-destructive text-sm">{error}</p>}
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
-            <Button type="submit" disabled={busy || !valid}>{t('common.save')}</Button>
+            <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
+            <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
           </DialogFooter>
         </form>
       </DialogContent>

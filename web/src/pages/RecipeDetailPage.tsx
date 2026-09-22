@@ -12,6 +12,7 @@ import { trackReadFailed } from '@/lib/analytics'
 import { RetryNotice } from '@/components/RetryNotice'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { LinePip, RecipePip } from '@/quantity/StatusPip'
 import { QuantityText } from '@/quantity/QuantityText'
 import { formatMinutes } from '@/lib/format'
@@ -113,9 +114,11 @@ export function RecipeDetailPage() {
             </Button>
           )}
           {authorized && (
-            <Button asChild size="sm" variant="ghost" className="ml-auto min-w-12 text-base">
-              <Link to={`/recipe/${recipe.id}/edit`} aria-label={t('editor.edit')} title={t('editor.edit')}>✏️</Link>
-            </Button>
+            <span className="ml-auto">
+              <GlyphButton asChild size="sm" variant="ghost" label={t('editor.edit')}>
+                <Link to={`/recipe/${recipe.id}/edit`}>✏️</Link>
+              </GlyphButton>
+            </span>
           )}
         </div>
         {recipe.summary && <p className="text-muted-foreground">{recipe.summary}</p>}

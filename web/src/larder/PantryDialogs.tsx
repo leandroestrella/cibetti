@@ -8,6 +8,7 @@ import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { FieldLabel } from '@/components/FieldHint'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
@@ -136,7 +137,7 @@ export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenC
 
           {error && <p className="text-destructive text-sm">{error}</p>}
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={close}>{t('common.cancel')}</Button>
+            <GlyphButton type="button" variant="ghost" onClick={close} glyph="❌" label={t('common.cancel')} />
             {!existing && (
               <Button type="submit" disabled={busy || waiting || (many ? !fresh.length : !draft)}>
                 {waiting ? t('common.loading') : many ? t('pantry.addMany', { count: fresh.length }) : t('pantry.add')}
@@ -240,7 +241,7 @@ export function EditPantryDialog({ row, onClose }: { row: PantryItem; onClose: (
           {confirmDelete ? (
             <div className="flex flex-wrap items-center justify-end gap-2 rounded-md border p-3 text-sm">
               <span className="mr-auto">{t('pantry.removeConfirm')}</span>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>{t('common.cancel')}</Button>
+              <GlyphButton type="button" size="sm" variant="ghost" onClick={() => setConfirmDelete(false)} glyph="❌" label={t('common.cancel')} />
               <Button
                 type="button" size="sm" variant="destructive" disabled={busy}
                 onClick={() => void run(() => deletePantryItem(row.ingredientId, row.item), apply).then(done)}
@@ -252,8 +253,8 @@ export function EditPantryDialog({ row, onClose }: { row: PantryItem; onClose: (
             <DialogFooter className="sm:justify-between">
               <Button type="button" variant="ghost" onClick={() => setConfirmDelete(true)}>{t('pantry.remove')}</Button>
               <div className="flex gap-2">
-                <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
-                <Button type="submit" disabled={busy || !valid}>{t('common.save')}</Button>
+                <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
+                <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
               </div>
             </DialogFooter>
           )}

@@ -11,6 +11,7 @@ import { trackReadFailed } from '@/lib/analytics'
 import { RetryNotice } from '@/components/RetryNotice'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { QuantityText } from '@/quantity/QuantityText'
 import { formatClock, formatMinutes, todayIso } from '@/lib/format'
 import { deductForCook, matchRecipe } from '@/lib/matching'
@@ -401,7 +402,7 @@ function FinishSheet({ recipe, servings, used }: { recipe: RecipeFull; servings:
       {error && <p className="text-destructive text-sm">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Button size="lg" disabled={busy} onClick={finish}>{deduct ? t('cook.doneDeduct') : t('cook.done')}</Button>
-        <Button asChild size="lg" variant="ghost"><Link to={`/recipe/${recipe.id}`}>{t('common.cancel')}</Link></Button>
+        <GlyphButton asChild size="lg" variant="ghost" label={t('common.cancel')}><Link to={`/recipe/${recipe.id}`}>❌</Link></GlyphButton>
       </div>
     </section>
   )

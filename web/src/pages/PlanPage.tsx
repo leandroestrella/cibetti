@@ -13,6 +13,7 @@ import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subhe
 import { SignInWall } from '@/components/SignInWall'
 import { FieldLabel } from '@/components/FieldHint'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
@@ -233,8 +234,8 @@ function MealDialog({ entry, onClose }: { entry: MealPlanEntry; onClose: () => v
               </Button>
             ) : <span />}
             <div className="flex gap-2">
-              <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
-              <Button type="submit" disabled={busy || !valid}>{t('common.save')}</Button>
+              <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
+              <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
             </div>
           </DialogFooter>
         </form>
@@ -292,7 +293,7 @@ function GenerateDialog({ days, onClose }: { days: string[]; onClose: () => void
         {preview && preview.unknownCount > 0 && <p className="text-xs text-muted-foreground">{t('plan.unknowns', { count: preview.unknownCount })}</p>}
         {error && <p className="text-destructive text-sm">{error}</p>}
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
+          <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
           <Button
             type="button"
             disabled={busy || !preview || preview.lines.length === 0}

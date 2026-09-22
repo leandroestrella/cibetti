@@ -14,6 +14,7 @@ import { FieldHint, FieldLabel } from '@/components/FieldHint'
 import { RecipeImageField } from '@/components/RecipeImageField'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { Input } from '@/components/ui/input'
 import { QuantityText } from '@/quantity/QuantityText'
 import { resolveIngredient } from '@/lib/ingredients'
@@ -409,22 +410,24 @@ export function RecipeEditorPage() {
           confirmArchive ? (
             <span className="flex items-center gap-2 text-sm">
               {t('editor.archiveConfirm')}
-              <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={() => void run(() => archiveRecipe(base.id), () => { setDirty(false); void reload(); navigate('/') })}>
-                {t('ingredients.archive')}
-              </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmArchive(false)}>{t('common.cancel')}</Button>
+              <GlyphButton
+                type="button" size="sm" variant="destructive" disabled={busy}
+                onClick={() => void run(() => archiveRecipe(base.id), () => { setDirty(false); void reload(); navigate('/') })}
+                glyph="🗃️" label={t('ingredients.archive')}
+              />
+              <GlyphButton type="button" size="sm" variant="ghost" onClick={() => setConfirmArchive(false)} glyph="❌" label={t('common.cancel')} />
             </span>
           ) : (
-            <Button type="button" variant="ghost" onClick={() => setConfirmArchive(true)}>{t('ingredients.archive')}</Button>
+            <GlyphButton type="button" variant="ghost" onClick={() => setConfirmArchive(true)} glyph="🗃️" label={t('ingredients.archive')} />
           )
         )}
         <div className="ml-auto flex gap-2">
-          <Button asChild variant="ghost">
+          <GlyphButton asChild variant="ghost" label={t('common.cancel')}>
             <Link to={cancelHref} onClick={(e) => { if (dirty && !window.confirm(t('editor.discard'))) e.preventDefault() }}>
-              {t('common.cancel')}
+              ❌
             </Link>
-          </Button>
-          <Button type="submit" disabled={busy || !valid}>{t('common.save')}</Button>
+          </GlyphButton>
+          <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
         </div>
       </footer>
     </form>
