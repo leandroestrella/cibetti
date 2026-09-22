@@ -186,7 +186,7 @@ function Layout({ children }: { children: ReactNode }) {
               onMouseEnter={() => setAvatarHovered(true)}
               onMouseLeave={() => setAvatarHovered(false)}
             >
-              <Mascot className="w-8 sm:w-10" />
+              <Mascot footer className="w-8 sm:w-10" />
             </Link>
             {avatarHovered &&
               !avatarHoverDisabled &&

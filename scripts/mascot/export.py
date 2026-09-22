@@ -5,8 +5,9 @@
 
 Run from the repo root with Pillow installed (see docs/updating-the-mascot.md).
 `still` writes the transparent avatars and the touch icon;
-`gif` writes the animated lightbox/README GIF from frames extracted by
-frames.swift. The GIF still needs a gifsicle pass afterwards.
+`gif` writes the animated GIFs from frames extracted by frames.swift: the
+lightbox/README one and the small one in the footer. Both still need a
+gifsicle pass afterwards.
 """
 
 import glob
@@ -30,7 +31,8 @@ OG_SIZE = (1200, 630)
 OG_TAGLINE = ("knows what you have.", "knows what to make.")
 GEIST = "web/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"
 
-GIF_SIZE = 320
+# The lightbox/README animation, and the footer's: 40 CSS px shown at 2×.
+GIFS = {"web/public/cibetti.gif": 320, "web/public/cibetti-footer.gif": 80}
 GIF_FPS = 10
 # Grey levels a pixel may drift between frames and still be held at its
 # previous value. Video compression noise otherwise changes almost every pixel
@@ -118,6 +120,11 @@ def og_image(gray, alpha, figure):
 
 
 def gif(frames_dir):
+    for out, size in GIFS.items():
+        gif_at(frames_dir, size, out)
+
+
+def gif_at(frames_dir, size, out):
     # GIF transparency is on/off per pixel, so there is no soft fringe here;
     # the black outline hides that on dark backgrounds. Index 0 is transparent,
     # 1..255 are greys, shared by every frame so nothing flickers.
@@ -125,22 +132,22 @@ def gif(frames_dir):
     frames, prev = [], None
     for path in sorted(glob.glob(f"{frames_dir}/f*.png")):
         gray = Image.open(path).convert("L")
-        gray = gray.crop(scaled(FIGURE_BOX, gray.width)).resize((GIF_SIZE, GIF_SIZE), Image.LANCZOS)
+        gray = gray.crop(scaled(FIGURE_BOX, gray.width)).resize((size, size), Image.LANCZOS)
         bg = background(gray)
         px = gray.load()
         frame = Image.new("P", gray.size)
         frame.putpalette(palette)
         fp = frame.load()
-        for y in range(GIF_SIZE):
-            for x in range(GIF_SIZE):
-                v = 0 if bg[y * GIF_SIZE + x] else 1 + px[x, y] * 254 // 255
+        for y in range(size):
+            for x in range(size):
+                v = 0 if bg[y * size + x] else 1 + px[x, y] * 254 // 255
                 if prev is not None and v and prev[x, y] and abs(v - prev[x, y]) <= GIF_NOISE:
                     v = prev[x, y]
                 fp[x, y] = v
         prev = fp
         frames.append(frame)
     frames[0].save(
-        "web/public/cibetti.gif",
+        out,
         save_all=True,
         append_images=frames[1:],
         duration=1000 // GIF_FPS,
@@ -148,7 +155,7 @@ def gif(frames_dir):
         transparency=0,
         disposal=2,
     )
-    print(f"{len(frames)} frames → web/public/cibetti.gif")
+    print(f"{len(frames)} frames → {out}")
 
 
 if __name__ == "__main__":
