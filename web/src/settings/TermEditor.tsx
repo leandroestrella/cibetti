@@ -8,7 +8,6 @@ import { termInUse, termUsage, type TermUsage } from '@/lib/terms'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { FieldLabel } from '@/components/FieldHint'
 import { GlyphButton } from '@/components/GlyphButton'
-import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
@@ -173,14 +172,14 @@ export function TermEditor({
                 <span className="mr-auto">{t('settings.inUse', { name: initial.name, where: usageText(usage, t, i18n.resolvedLanguage) })}</span>
               ) : (<>
                 <span className="mr-auto">{t('settings.removeConfirm', { name: initial.name })}</span>
-                <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={remove}>{t('settings.remove')}</Button>
+                <GlyphButton type="button" size="sm" variant="destructive" disabled={busy} onClick={remove} glyph="🗑️" label={t('settings.remove')} />
               </>)}
               <GlyphButton type="button" size="sm" variant="ghost" onClick={() => setRemoving(false)} glyph="❌" label={t('common.cancel')} />
             </div>
           ) : (
             <DialogFooter className={isNew ? undefined : 'sm:justify-between'}>
               {!isNew && (
-                <Button type="button" variant="ghost" disabled={busy || !usage} onClick={() => setRemoving(true)}>{t('settings.remove')}</Button>
+                <GlyphButton type="button" variant="ghost" disabled={busy || !usage} onClick={() => setRemoving(true)} glyph="🗑️" label={t('settings.remove')} />
               )}
               <div className="flex gap-2">
                 <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />

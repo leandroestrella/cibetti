@@ -5,9 +5,9 @@ import { cn } from '@/lib/utils'
 
 /**
  * A button that shows an emoji in place of its word — ✏️ edit, 💾 save,
- * ❌ cancel, 🗃️ archive — the way the cook button leads with 🧑‍🍳. The word
- * stays as the accessible name and shows in a tooltip. It keeps at least the
- * width the word had, so the tap target doesn't shrink on a phone.
+ * ❌ cancel, 🗃️ archive, 🗑️ remove — the way the cook button leads with 🧑‍🍳.
+ * The word stays as the accessible name and shows in a tooltip. It keeps at
+ * least the width the word had, so the tap target doesn't shrink on a phone.
  *
  * The tooltip hangs off a wrapper rather than the button, so it still shows
  * on a disabled button (a save waiting for a valid form), which takes no
