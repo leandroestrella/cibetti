@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { ExternalLink, Link2 } from 'lucide-react'
 import { addGroceryItems, getRecipe, onFreshRecipe, peekRecipe, toggleFavorite } from '@/api/client'
 import type { RecipeFull } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
@@ -14,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { LinePip, RecipePip } from '@/quantity/StatusPip'
 import { QuantityText } from '@/quantity/QuantityText'
 import { formatMinutes } from '@/lib/format'
+import { siteOf } from '@/lib/bookmark'
 import { groceryFromRecipe, type RecipeMatch, type RecipeMatchLine } from '@/lib/matching'
 import { reasonCopyKey } from '@/lib/status'
 import { RecipeImage } from '@/components/RecipeImage'
@@ -65,7 +67,8 @@ export function RecipeDetailPage() {
   const wanted = servings ?? recipe?.servings ?? 2
   const match = useMemo(
     // No verdict before the pantry has arrived: an empty shelf would read "missing".
-    () => (recipe && authorized && ready ? matchFor(recipe, wanted) : null),
+    // Nor for a bookmark: with no lines it would always read "ready".
+    () => (recipe && !recipe.bookmark && authorized && ready ? matchFor(recipe, wanted) : null),
     [recipe, authorized, ready, wanted, matchFor],
   )
 
@@ -85,7 +88,7 @@ export function RecipeDetailPage() {
   return (
     <article className="space-y-6">
       <header className="space-y-2">
-        <RecipeImage src={recipe.imageUrl} className="aspect-video w-full rounded-lg object-cover" />
+        <RecipeImage src={recipe.imageUrl} className="aspect-video w-full rounded-lg object-cover sm:max-w-sm" />
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-medium">{recipe.title}</h1>
           {match && <RecipePip status={match.status} />}
@@ -116,12 +119,16 @@ export function RecipeDetailPage() {
         {recipe.course && (
           <p className="text-xs text-muted-foreground">{termOf(lists.courses, recipe.course)}</p>
         )}
-        <p className="text-xs text-muted-foreground">
-          {recipe.timesCooked > 0
-            ? t('recipe.cooked', { count: recipe.timesCooked, date: recipe.lastCooked })
-            : t('recipe.neverCooked')}
-        </p>
+        {!recipe.bookmark && (
+          <p className="text-xs text-muted-foreground">
+            {recipe.timesCooked > 0
+              ? t('recipe.cooked', { count: recipe.timesCooked, date: recipe.lastCooked })
+              : t('recipe.neverCooked')}
+          </p>
+        )}
       </header>
+
+      {recipe.bookmark ? <BookmarkBody recipe={recipe} canWrite={authorized} /> : (<>
 
       {authorized && recipe.steps.length > 0 && (
         <Button asChild size="lg" className="w-full sm:w-auto">
@@ -183,7 +190,38 @@ export function RecipeDetailPage() {
           ))}
         </ol>
       </section>
+      </>)}
     </article>
+  )
+}
+
+/**
+ * A bookmark has nothing to cook from here: it says where the recipe lives,
+ * opens it there, and offers to bring it into cibetti.
+ */
+function BookmarkBody({ recipe, canWrite }: { recipe: RecipeFull; canWrite: boolean }) {
+  const { t } = useTranslation()
+  const site = siteOf(recipe.sourceUrl)
+  return (
+    <section className="space-y-4">
+      <p className="flex items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+        <Link2 aria-hidden className="size-4 shrink-0" />
+        {t('bookmark.elsewhere', { site })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild size="lg">
+          <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer">
+            {t('bookmark.open', { site })}<ExternalLink aria-hidden />
+          </a>
+        </Button>
+        {canWrite && (
+          <Button asChild size="lg" variant="outline">
+            <Link to={`/recipe/${recipe.id}/edit?convert=1`}>{t('bookmark.convert')}</Link>
+          </Button>
+        )}
+      </div>
+      {recipe.notes && <p className="whitespace-pre-line text-sm">{recipe.notes}</p>}
+    </section>
   )
 }
 

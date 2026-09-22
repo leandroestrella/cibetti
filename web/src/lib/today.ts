@@ -74,7 +74,8 @@ export function todayOverview(input: {
 
   const forgottenBefore = addDays(today, -FORGOTTEN_DAYS)
   const suggestions: Suggestion[] = cards
-    .filter((c) => !c.archived)
+    // A bookmark has no lines, so it would always read "ready".
+    .filter((c) => !c.archived && !c.bookmark)
     .map((card) => ({ card, status: statusOf(card.id)?.status }))
     .filter((s): s is Suggestion => s.status === 'ready' || s.status === 'almost')
     .sort((a, b) =>

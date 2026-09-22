@@ -48,7 +48,7 @@ const recipe = (over: Partial<RecipeFull>): RecipeFull => ({
   prepMin: null, cookMin: null, restMin: null, totalMin: null, difficulty: '',
   tags: [], language: 'en', source: '', sourceUrl: '', imageUrl: '', summary: '',
   notes: '', ingredientIds: [], timesCooked: 0, lastCooked: '', favorite: false,
-  archived: false, ingredients: [], steps: [], ...over,
+  archived: false, bookmark: false, ingredients: [], steps: [], ...over,
 })
 
 const pan = (over: Partial<PantryItem>): PantryItem => ({

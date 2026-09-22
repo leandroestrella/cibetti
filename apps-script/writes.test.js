@@ -390,6 +390,54 @@ test('saveRecipe on an existing id replaces its lines and steps, keeps cook coun
   assert.match(last.changes, /title: Risotto ai funghi → Risotto ai porcini/)
 })
 
+const newBookmark = (extra = {}) => newRecipe({
+  title: 'Pasta alla Norma', servings: null, prepMin: null, cookMin: null, difficulty: '',
+  sourceUrl: 'https://www.example.com/norma', ingredients: [], steps: [], bookmark: true, ...extra,
+})
+
+test('saveRecipe stores a bookmark: a link, no lines or steps, servings optional', () => {
+  const w = world()
+  const res = w.post({ action: 'saveRecipe', recipe: newBookmark() })
+  assert.equal(res.ok, true)
+  assert.match(res.recipe.id, /^PRI-PAS-\d{3}$/)
+  assert.equal(res.recipe.bookmark, true)
+  assert.equal(res.recipe.sourceUrl, 'https://www.example.com/norma')
+  assert.deepEqual([res.recipe.ingredients, res.recipe.steps], [[], []])
+  assert.equal(w.history().at(-1).action, 'create')
+})
+
+test('saveRecipe adds the Bookmark column to a Recipes tab set up before it existed', () => {
+  const w = world()
+  const header = w.tabs.Recipes[0]
+  const at = header.indexOf('Bookmark')
+  w.tabs.Recipes = w.tabs.Recipes.map((r) => r.filter((_c, i) => i !== at))
+  const res = w.post({ action: 'saveRecipe', recipe: newBookmark() })
+  assert.equal(res.recipe.bookmark, true)
+  assert.equal(w.tabs.Recipes[0].at(-1), 'Bookmark')
+  assert.ok(w.tabs.Recipes.every((r) => r.length === w.tabs.Recipes[0].length))
+  // The recipes already there keep reading the same.
+  assert.equal(plain(gas.readRecipe(w.deps.readTab, w.ids.pomodoro)).ingredients.length, 7)
+})
+
+test('saveRecipe turns a bookmark into a recipe, keeping its id', () => {
+  const w = world()
+  const saved = w.post({ action: 'saveRecipe', recipe: newBookmark() }).recipe
+  const full = newRecipe({ id: saved.id, title: saved.title, sourceUrl: saved.sourceUrl, bookmark: false })
+  const res = w.post({ action: 'saveRecipe', recipe: full })
+  assert.equal(res.recipe.id, saved.id)
+  assert.equal(res.recipe.bookmark, false)
+  assert.equal(res.recipe.ingredients.length, 3)
+  assert.match(w.history().at(-1).changes, /bookmark: true → false/)
+})
+
+test('saveRecipe refuses a bookmark without a web link, or with lines', () => {
+  const w = world()
+  assert.match(w.post({ action: 'saveRecipe', recipe: newBookmark({ sourceUrl: '' }) }).error, /sourceUrl is required/)
+  assert.match(w.post({ action: 'saveRecipe', recipe: newBookmark({ sourceUrl: 'javascript:alert(1)' }) }).error, /web link/)
+  assert.match(w.post({ action: 'saveRecipe', recipe: newBookmark({ sourceUrl: 'example.com/norma' }) }).error, /web link/)
+  assert.match(w.post({ action: 'saveRecipe', recipe: newBookmark({ steps: [{ text: 'Friggi.' }] }) }).error, /no ingredients or steps/)
+})
+
 test('saveRecipe refuses unknown ingredients, units and ids', () => {
   const w = world()
   assert.match(w.post({ action: 'saveRecipe', recipe: newRecipe({ ingredients: [{ ingredientId: 'dragon', item: 'drago', qty: q(1, 'pcs') }] }) }).error, /not in the catalog/)

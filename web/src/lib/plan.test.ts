@@ -9,7 +9,7 @@ const index = buildIngredientIndex(MOCK_INGREDIENTS)
 const recipe = (id: string, lines: Array<[string | null, string, number | null, RecipeFull['ingredients'][number]['qty']['unit']]>): RecipeFull => ({
   id, title: id, course: '', cuisine: '', servings: 2, prepMin: null, cookMin: null, restMin: null, totalMin: null,
   difficulty: '', tags: [], language: 'en', source: '', sourceUrl: '', imageUrl: '', summary: '', notes: '',
-  ingredientIds: [], timesCooked: 0, lastCooked: '', favorite: false, archived: false, steps: [],
+  ingredientIds: [], timesCooked: 0, lastCooked: '', favorite: false, archived: false, bookmark: false, steps: [],
   ingredients: lines.map(([ingredientId, item, amount, unit], i) => ({
     lineId: `${id}#${i + 1}`, recipeId: id, sort: i + 1, ingredientId, item, qty: { amount, unit }, prepNote: '', optional: false, group: '',
   })),

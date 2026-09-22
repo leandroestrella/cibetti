@@ -232,6 +232,30 @@ function requireText_(value, field) {
   return s
 }
 
+/** A web link (http or https), trimmed. */
+function requireWebUrl_(value, field) {
+  var s = requireText_(value, field)
+  if (!/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(s)) throw new Error(field + ' must be a web link starting with http:// or https://')
+  return s
+}
+
+/**
+ * Adds a header the table doesn't have yet at the end, padding every row, so a
+ * sheet set up before the column existed takes the new value instead of
+ * silently dropping it. Running `setupSheets` does the same, with formatting.
+ */
+function ensureColumn_(table, name) {
+  if (table.h[name] !== undefined) return
+  table.header.push(name)
+  table.h = indexHeaders(table.header)
+  table.rows = table.rows.map(function (r) {
+    var row = r.slice()
+    while (row.length < table.header.length) row.push('')
+    return row
+  })
+  table.dirty = true
+}
+
 /** Unit codes from the unit table. */
 function unitCodes_() {
   return UNIT_TABLE.map(function (u) { return u.code })
@@ -580,11 +604,23 @@ function recipeFromContext_(ctx, id) {
  * { recipe: RecipeFull } → { recipe }. An empty id mints one; the card, its
  * lines and its steps are replaced together. Cook counts, favorite and archived
  * are kept from the sheet: they have their own actions.
+ *
+ * A bookmark (`bookmark: true`) is a recipe that lives on another site: it
+ * needs a web link in `sourceUrl`, has no lines or steps, and servings are
+ * optional. Saving it with `bookmark: false` and its lines turns it into a
+ * recipe, keeping its id.
  */
 WRITE_HANDLERS.saveRecipe = function (body, ctx) {
   var input = body.recipe
   if (!input) throw new Error('recipe is required')
   var title = requireText_(input.title, 'title')
+  var bookmark = !!input.bookmark
+  if (bookmark) {
+    requireWebUrl_(input.sourceUrl, 'sourceUrl')
+    if ((input.ingredients || []).length || (input.steps || []).length) {
+      throw new Error('a bookmark has no ingredients or steps: save it as a recipe instead')
+    }
+  }
   var existingIds = rowsOf_(ctx.table('Recipes'), mapRowToRecipe).map(function (r) { return r.obj.id })
   var id = cellToString(input.id)
   var existing = null
@@ -619,7 +655,8 @@ WRITE_HANDLERS.saveRecipe = function (body, ctx) {
     }
   })
   var servings = numberCell(input.servings, 'servings')
-  if (servings === '' || servings <= 0) throw new Error('servings must be a positive number')
+  if (bookmark && servings !== '' && servings <= 0) servings = ''
+  if (!bookmark && (servings === '' || servings <= 0)) throw new Error('servings must be a positive number')
   var keep = existing ? existing.card.obj : { timesCooked: 0, lastCooked: '', favorite: false, archived: false }
   var card = {
     id: id, title: title,
@@ -630,9 +667,11 @@ WRITE_HANDLERS.saveRecipe = function (body, ctx) {
     source: input.source, sourceUrl: input.sourceUrl, imageUrl: input.imageUrl,
     summary: input.summary, notes: input.notes,
     timesCooked: keep.timesCooked, lastCooked: keep.lastCooked, favorite: keep.favorite, archived: keep.archived,
+    bookmark: bookmark,
   }
 
   var recipes = ctx.table('Recipes')
+  if (bookmark) ensureColumn_(recipes, COLUMNS.Recipes.bookmark)
   putRow_(recipes, existing ? existing.card.index : -1, recipeToCells(card, lines))
   var lineTable = ctx.table('RecipeIngredients')
   removeRows_(lineTable, existing ? existing.lines.map(function (r) { return r.index }) : [])

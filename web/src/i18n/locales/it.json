@@ -99,6 +99,20 @@
     "cooked_other": "cucinata {{count}} volte, l’ultima il {{date}}",
     "neverCooked": "mai cucinata finora"
   },
+  "bookmark": {
+    "add": "salva un link",
+    "label": "link salvato",
+    "elsewhere": "questa ricetta sta su {{site}}. cibetti tiene il link, non la ricetta.",
+    "open": "apri su {{site}}",
+    "convert": "trascrivila in cibetti",
+    "newTitle": "salva un link",
+    "editTitle": "modifica link",
+    "intro": "una ricetta che vuoi tenere ma non hai ancora trascritto: il link, un titolo e quello che vuoi ricordare. appare tra le ricette con una catena.",
+    "link": "link alla ricetta",
+    "hint_link": "l’indirizzo completo della pagina con la ricetta. se l’indirizzo sembra un titolo, il titolo si compila da solo.",
+    "badLink": "non sembra un indirizzo web. deve iniziare con https://",
+    "duplicate": "già salvata:"
+  },
   "pantry": {
     "title": "dispensa",
     "empty": "la cucina è vuota",

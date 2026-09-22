@@ -20,6 +20,11 @@ describe('todayOverview', () => {
     expect(o.owl).toEqual({ key: 'planMissing', params: { title: 'spaghetti alla carbonara', count: 1 } })
   })
 
+  it('never suggests a bookmark, which has no lines and would always read ready', () => {
+    const o = todayOverview({ ...base, today: '2026-08-28', maxSuggestions: 99 })
+    expect(o.suggestions.some((s) => s.card.bookmark)).toBe(false)
+  })
+
   it('has an empty state for each section', () => {
     const o = todayOverview({ ...base, today: '2026-09-16', plan: [], pantry: [], grocery: [], full: {} })
     expect(o.meals).toEqual([])
