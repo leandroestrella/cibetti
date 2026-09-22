@@ -412,12 +412,35 @@ function buildRecipe(seed: RecipeSeed): RecipeFull {
     lastCooked: '',
     favorite: seed.id === 'PRI-CAR-001',
     archived: false,
+    bookmark: false,
     ingredients,
     steps,
   }
 }
 
-export const MOCK_RECIPES: RecipeFull[] = RECIPE_SEEDS.map(buildRecipe)
+/** A recipe kept only as a link to the site that hosts it. */
+function buildBookmark(b: Pick<RecipeFull, 'id' | 'title' | 'course' | 'cuisine' | 'language' | 'sourceUrl' | 'summary'> & Partial<RecipeFull>): RecipeFull {
+  return {
+    servings: 1, prepMin: null, cookMin: null, restMin: null, totalMin: null, difficulty: '', tags: [],
+    source: '', imageUrl: '', notes: '', ingredientIds: [], timesCooked: 0, lastCooked: '',
+    favorite: false, archived: false, bookmark: true, ingredients: [], steps: [], ...b,
+  }
+}
+
+const MOCK_BOOKMARKS: RecipeFull[] = [
+  buildBookmark({
+    id: 'PRI-PAS-001', title: 'pasta alla norma', course: 'primi', cuisine: 'italian', language: 'it',
+    sourceUrl: 'https://it.wikipedia.org/wiki/Pasta_alla_Norma',
+    summary: 'melanzane fritte e ricotta salata: da provare in agosto.',
+  }),
+  buildBookmark({
+    id: 'DOL-PAS-001', title: 'pastiera napoletana', course: 'dolci', cuisine: 'italian', language: 'it',
+    sourceUrl: 'https://it.wikipedia.org/wiki/Pastiera_napoletana', notes: 'il grano cotto si compra già pronto.',
+    summary: 'for easter. start it two days ahead.',
+  }),
+]
+
+export const MOCK_RECIPES: RecipeFull[] = [...RECIPE_SEEDS.map(buildRecipe), ...MOCK_BOOKMARKS]
 
 /** The lean shape `bootstrap` returns — no ingredient or step rows. */
 export function toCard(recipe: RecipeFull): RecipeCard {

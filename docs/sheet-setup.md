@@ -56,6 +56,7 @@ a word (name or alias, ignoring case and accents) must belong to one ingredient 
 | `Ingredient IDs` | *derived*: the catalog ids its lines use, so "what can I cook" works without loading every recipe |
 | `Times cooked`, `Last cooked` | updated by cook mode |
 | `Favorite`, `Archived` | checkboxes |
+| `Bookmark` | checkbox: a recipe that lives on another site. `Source URL` is its page; it has no lines or steps, so it's never matched against the pantry, suggested or planned. the app adds this column the first time you save a link, if `setupSheets` hasn't |
 
 recipes are public: anyone with a link to one can open it.
 

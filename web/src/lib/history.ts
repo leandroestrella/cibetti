@@ -19,7 +19,7 @@ export const HISTORY_FIELDS: Record<HistoryEntry['entity'], string[]> = {
   plan: ['date', 'slot', 'recipeId', 'title', 'servings', 'note', 'status'],
   ingredient: ['names', 'aliases', 'category', 'defaultUnit', 'gramsPerPiece', 'gramsPerMl', 'staple', 'notes', 'archived'],
   recipe: ['title', 'course', 'cuisine', 'servings', 'prepMin', 'cookMin', 'restMin', 'difficulty', 'tags', 'language',
-    'source', 'sourceUrl', 'imageUrl', 'summary', 'notes', 'favorite', 'archived', 'timesCooked', 'lastCooked',
+    'source', 'sourceUrl', 'imageUrl', 'summary', 'notes', 'favorite', 'archived', 'bookmark', 'timesCooked', 'lastCooked',
     'ingredients', 'steps'],
   list: ['list', 'name', 'names', 'aisle', 'aisleOrder', 'courseCode'],
   user: ['name', 'language'],

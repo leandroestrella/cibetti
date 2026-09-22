@@ -3,6 +3,7 @@
  * query so a filtered view is a link you can share.
  */
 import type { PantryItem, RecipeCard, RecipeFull } from '@/api/types'
+import { siteOf } from './bookmark'
 import { isStaple, normalizeName, type IngredientIndex } from './ingredients'
 import { matchRecipe, type RecipeMatch, type RecipeStatus } from './matching'
 
@@ -120,10 +121,12 @@ export function filterAndSort(
     if (f.maxTime && (r.totalMin === null || r.totalMin > f.maxTime)) return false
     if (f.favorites && !r.favorite) return false
     if (f.cookNow) {
+      // A bookmark has no lines to match: it's never "ready to cook".
+      if (r.bookmark) return false
       const s = statusOf(r)
       if (!s || !cookableNow(s)) return false
     }
-    if (q && !normalizeName([r.title, r.summary, r.cuisine, r.tags.join(' ')].join(' ')).includes(q)) return false
+    if (q && !normalizeName([r.title, r.summary, r.cuisine, r.tags.join(' '), r.bookmark ? siteOf(r.sourceUrl) : ''].join(' ')).includes(q)) return false
     return true
   })
 

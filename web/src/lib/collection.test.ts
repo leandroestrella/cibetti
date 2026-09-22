@@ -49,7 +49,7 @@ describe('filterAndSort', () => {
   it('"cook now" shows exactly the fixtures whose full match is ready or almost', () => {
     const shown = filterAndSort(cards, { ...DEFAULT_FILTERS, cookNow: true }, statusOf).map((c) => c.id).sort()
     const expected = MOCK_RECIPES
-      .filter((r) => !r.archived && ['ready', 'almost'].includes(matchRecipe(r, MOCK_PANTRY, r.servings, index).status))
+      .filter((r) => !r.archived && !r.bookmark && ['ready', 'almost'].includes(matchRecipe(r, MOCK_PANTRY, r.servings, index).status))
       .map((r) => r.id).sort()
     expect(shown).toEqual(expected)
     expect(shown.length).toBeGreaterThan(0)
@@ -69,6 +69,15 @@ describe('filterAndSort', () => {
     expect(f({ q: 'CARBONARA' }).map((c) => c.id)).toEqual(['PRI-CAR-001'])
     const tag = cards.find((c) => c.tags.length)!.tags[0]
     expect(f({ tag }).every((c) => c.tags.includes(tag))).toBe(true)
+  })
+
+  it('lists bookmarks with the recipes, finds them by site, and never counts them as cookable', () => {
+    const f = (patch: Partial<typeof DEFAULT_FILTERS>) => filterAndSort(cards, { ...DEFAULT_FILTERS, ...patch }, statusOf)
+    expect(f({}).some((c) => c.bookmark)).toBe(true)
+    expect(f({ q: 'wikipedia' }).every((c) => c.bookmark)).toBe(true)
+    expect(f({ q: 'wikipedia' }).length).toBeGreaterThan(0)
+    const everything = () => ({ status: 'ready' as const, unknownCount: 0, presenceOnly: false })
+    expect(filterAndSort(cards, { ...DEFAULT_FILTERS, cookNow: true }, everything).some((c) => c.bookmark)).toBe(false)
   })
 
   it('sorts quickest first, and puts never-cooked recipes first when looking for forgotten ones', () => {

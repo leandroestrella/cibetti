@@ -141,7 +141,7 @@ function MealDialog({ entry, onClose }: { entry: MealPlanEntry; onClose: () => v
 
   const matches = useMemo(() => {
     const q = normalizeName(query)
-    return recipes.filter((r) => !r.archived && (!q || normalizeName(r.title).includes(q))).slice(0, 8)
+    return recipes.filter((r) => !r.archived && !r.bookmark && (!q || normalizeName(r.title).includes(q))).slice(0, 8)
   }, [recipes, query])
   const chosen = recipes.find((r) => r.id === recipeId)
   const servingsNumber = servings.trim() === '' ? null : Number(servings)

@@ -88,6 +88,7 @@ function checkboxColumns() {
     { tab: 'Ingredients', column: COLUMNS.Ingredients.archived },
     { tab: 'Recipes', column: COLUMNS.Recipes.favorite },
     { tab: 'Recipes', column: COLUMNS.Recipes.archived },
+    { tab: 'Recipes', column: COLUMNS.Recipes.bookmark },
     { tab: 'RecipeIngredients', column: COLUMNS.RecipeIngredients.optional },
     { tab: 'RecipeSteps', column: COLUMNS.RecipeSteps.timer },
     { tab: 'Pantry', column: COLUMNS.Pantry.needsReview },

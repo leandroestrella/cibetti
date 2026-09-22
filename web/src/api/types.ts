@@ -98,6 +98,11 @@ export interface RecipeCard {
   lastCooked: string
   favorite: boolean
   archived: boolean
+  /**
+   * A recipe that lives on another site: `sourceUrl` is the page, and there are
+   * no lines or steps. Never matched, suggested or planned.
+   */
+  bookmark: boolean
 }
 
 /** A recipe with its lines and steps, from `recipe&id=`. */

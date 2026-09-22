@@ -40,7 +40,7 @@ export function TodayPage() {
     const planned = plan.filter((p) => p.date === today && p.recipeId).map((p) => p.recipeId!)
     if (!hasBackend) return recipes.map((r) => r.id)
     const candidates = recipes
-      .filter((r) => !r.archived && presenceStatus(r, pantry, index).status !== 'missing')
+      .filter((r) => !r.archived && !r.bookmark && presenceStatus(r, pantry, index).status !== 'missing')
       .slice(0, BACKEND_CANDIDATES)
       .map((r) => r.id)
     return [...new Set([...planned, ...candidates])]

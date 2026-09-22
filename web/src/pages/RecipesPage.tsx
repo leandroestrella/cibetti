@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
+import { Link2 } from 'lucide-react'
 import { getRecipe, toggleFavorite } from '@/api/client'
 import { RecipeImage } from '@/components/RecipeImage'
 import type { RecipeCard, RecipeFull } from '@/api/types'
@@ -15,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { RecipePip } from '@/quantity/StatusPip'
 import { formatMinutes } from '@/lib/format'
+import { siteOf } from '@/lib/bookmark'
 import { LoadingAvatar } from '@/components/LoadingAvatar'
 import {
   cardStatus, filterAndSort, filtersFromParams, filtersToParams, type CardStatus, type CollectionFilters, type SortKey,
@@ -56,7 +58,9 @@ export function RecipesPage() {
   }, [recipes, authorized])
 
   const statuses = useMemo(
-    () => new Map(authorized && ready ? recipes.map((r) => [r.id, cardStatus(r, full[r.id], pantry, index)] as const) : []),
+    () => new Map(authorized && ready
+      ? recipes.filter((r) => !r.bookmark).map((r) => [r.id, cardStatus(r, full[r.id], pantry, index)] as const)
+      : []),
     [authorized, ready, recipes, full, pantry, index],
   )
   const statusOf = useMemo(() => (card: RecipeCard): CardStatus | null => statuses.get(card.id) ?? null, [statuses])
@@ -108,7 +112,12 @@ export function RecipesPage() {
     <>
       {slot && createPortal(toolbar, slot)}
       {authorized && adminSlot && createPortal(
-        <Button asChild size="sm"><Link to="/recipe/new">{t('editor.add')}</Link></Button>,
+        <div className="flex gap-2">
+          <Button asChild size="sm" variant="outline">
+            <Link to="/recipe/new?bookmark=1"><Link2 aria-hidden />{t('bookmark.add')}</Link>
+          </Button>
+          <Button asChild size="sm"><Link to="/recipe/new">{t('editor.add')}</Link></Button>
+        </div>,
         adminSlot,
       )}
       {loading && recipes.length === 0 && <LoadingAvatar />}
@@ -141,17 +150,27 @@ function RecipeTile({ recipe, status, canWrite }: { recipe: RecipeCard; status: 
   const { lists, termOf, reload } = useKitchen()
   const { run, busy } = useWriteAction()
   const total = formatMinutes(recipe.totalMin)
+  const site = recipe.bookmark ? siteOf(recipe.sourceUrl) : ''
 
   return (
     <div className="relative h-full">
       <Link
         to={`/recipe/${recipe.id}`}
-        className="flex h-full flex-col rounded-lg border bg-card p-4 transition-colors hover:bg-accent"
+        // A bookmark's dashed edge and chain say it lives on another site.
+        className={`flex h-full flex-col rounded-lg border bg-card p-4 transition-colors hover:bg-accent ${recipe.bookmark ? 'border-dashed border-muted-foreground/40' : ''}`}
       >
         <RecipeImage src={recipe.imageUrl} className="-mx-4 -mt-4 mb-3 aspect-video w-[calc(100%+2rem)] max-w-none rounded-t-lg object-cover" />
         <div className="flex items-start justify-between gap-2 pr-6">
           <h2 className="font-medium leading-tight">{recipe.title}</h2>
         </div>
+
+        {recipe.bookmark && (
+          <p className="mt-1.5 flex w-fit max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground" title={t('bookmark.elsewhere', { site })}>
+            <Link2 aria-hidden className="size-3.5 shrink-0" />
+            <span className="sr-only">{t('bookmark.label')}:</span>
+            <span className="truncate">{site}</span>
+          </p>
+        )}
 
         {recipe.summary && (
           <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{recipe.summary}</p>
@@ -164,7 +183,7 @@ function RecipeTile({ recipe, status, canWrite }: { recipe: RecipeCard; status: 
           )}
           {recipe.course && <span>{termOf(lists.courses, recipe.course)}</span>}
           {total && <span>⏱ {total}</span>}
-          <span>{t('recipe.servings')} {recipe.servings}</span>
+          {!recipe.bookmark && <span>{t('recipe.servings')} {recipe.servings}</span>}
         </div>
       </Link>
       {canWrite ? (

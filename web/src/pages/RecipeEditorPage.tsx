@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { archiveRecipe, getRecipe, saveRecipe } from '@/api/client'
 import { mintRecipeId } from '@/api/ids'
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { QuantityText } from '@/quantity/QuantityText'
 import { resolveIngredient } from '@/lib/ingredients'
+import { isWebUrl, sameLink, titleFromUrl } from '@/lib/bookmark'
 import { LANG_CODES, type LangCode } from '@/lib/parse'
 import { lineFromText, lineToText, splitIngredientList, suggestTimer, durationMinutes } from '@/lib/recipeDraft'
 import { LoadingAvatar } from '@/components/LoadingAvatar'
@@ -31,11 +32,11 @@ interface StepRow { key: number; text: string; minutes: string; timer: boolean; 
 let nextKey = 1
 const key = () => nextKey++
 
-function emptyRecipe(lang: LangCode): RecipeFull {
+function emptyRecipe(lang: LangCode, bookmark: boolean): RecipeFull {
   return {
     id: '', title: '', course: '', cuisine: '', servings: 2, prepMin: null, cookMin: null, restMin: null, totalMin: null,
     difficulty: '', tags: [], language: lang, source: '', sourceUrl: '', imageUrl: '', summary: '', notes: '',
-    ingredientIds: [], timesCooked: 0, lastCooked: '', favorite: false, archived: false, ingredients: [], steps: [],
+    ingredientIds: [], timesCooked: 0, lastCooked: '', favorite: false, archived: false, bookmark, ingredients: [], steps: [],
   }
 }
 
@@ -59,6 +60,10 @@ const minutesOf = (text: string): number | null => {
  * is one typed line, parsed in the recipe's own language with a live preview of
  * what was understood; a whole list can be pasted at once. The Artusi number is
  * previewed on create and never re-minted on edit.
+ *
+ * `?bookmark=1` creates a bookmark instead: a link to a recipe on another site,
+ * with no lines or steps. `?convert=1` on a bookmark opens it as a recipe to
+ * write out, keeping its id, link and photo.
  */
 export function RecipeEditorPage() {
   const { id } = useParams()
@@ -68,8 +73,12 @@ export function RecipeEditorPage() {
   const { authorized } = useAuth()
   const { recipes, lists, termOf, index, reload } = useKitchen()
   const { run, busy, error } = useWriteAction()
+  const [params] = useSearchParams()
+  const convert = params.get('convert') === '1'
 
-  const [base, setBase] = useState<RecipeFull | null>(isNew ? emptyRecipe((i18n.resolvedLanguage ?? 'en') as LangCode) : null)
+  const [base, setBase] = useState<RecipeFull | null>(
+    isNew ? emptyRecipe((i18n.resolvedLanguage ?? 'en') as LangCode, params.get('bookmark') === '1') : null,
+  )
   const [card, setCard] = useState<RecipeFull | null>(base)
   // The row "add a line" / "add a step" just created. It takes the focus, so
   // typing goes into it instead of pressing the still-focused button again
@@ -94,7 +103,12 @@ export function RecipeEditorPage() {
       .then((recipe) => {
         if (cancelled || !recipe) return
         setBase(recipe)
-        setCard(recipe)
+        if (convert && recipe.bookmark) {
+          setCard({ ...recipe, bookmark: false, servings: recipe.servings > 0 ? recipe.servings : 2 })
+          setDirty(true)
+        } else {
+          setCard(recipe)
+        }
         setTags(recipe.tags.join(', '))
         setLines(recipe.ingredients.map((l) => ({ key: key(), text: lineToText(l, recipe.language), optional: l.optional, group: l.group })))
         setSteps(recipe.steps.map((s) => ({ key: key(), text: s.text, minutes: s.minutes === null ? '' : String(s.minutes), timer: s.timer, group: s.group })))
@@ -106,7 +120,7 @@ export function RecipeEditorPage() {
         trackReadFailed('editor', id, err)
       })
     return () => { cancelled = true }
-  }, [id, isNew, authorized, read])
+  }, [id, isNew, authorized, read, convert])
 
   // Leaving with unsaved edits asks first (reload, tab close).
   useEffect(() => {
@@ -148,16 +162,22 @@ export function RecipeEditorPage() {
     setPaste('')
   }
 
-  const valid = card.title.trim() !== '' && card.servings > 0 && drafts.every((d) => d.line.item !== '') && steps.every((s) => s.text.trim() !== '')
+  const bookmark = card.bookmark
+  const urlOk = isWebUrl(card.sourceUrl)
+  const duplicate = sameLink(card.sourceUrl, recipes, card.id)
+  const valid = bookmark
+    ? card.title.trim() !== '' && urlOk
+    : card.title.trim() !== '' && card.servings > 0 && drafts.every((d) => d.line.item !== '') && steps.every((s) => s.text.trim() !== '')
 
   const save = () => {
     const pending = pastedRows(paste).map((row, i) => lineFromText(row.text, lang, index, { sort: drafts.length + i + 1, group: row.group }).line)
     const recipe: RecipeFull = {
       ...card,
       title: card.title.trim(),
+      sourceUrl: card.sourceUrl.trim(),
       tags: tags.split(',').map((x) => x.trim()).filter(Boolean),
-      ingredients: [...drafts.map((d): RecipeIngredient => d.line), ...pending],
-      steps: steps.map((s, i): RecipeStep => ({
+      ingredients: bookmark ? [] : [...drafts.map((d): RecipeIngredient => d.line), ...pending],
+      steps: bookmark ? [] : steps.map((s, i): RecipeStep => ({
         recipeId: card.id, step: i + 1, text: s.text.trim(), minutes: minutesOf(s.minutes), timer: s.timer, group: s.group.trim(),
       })),
     }
@@ -174,11 +194,35 @@ export function RecipeEditorPage() {
   return (
     <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (valid) save() }}>
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-medium">{isNew ? t('editor.newTitle') : t('editor.editTitle')}</h1>
+        <h1 className="text-2xl font-medium">
+          {bookmark
+            ? (isNew ? t('bookmark.newTitle') : t('bookmark.editTitle'))
+            : (isNew ? t('editor.newTitle') : t('editor.editTitle'))}
+        </h1>
         <span className="text-xs text-muted-foreground tabular-nums">{previewId}</span>
       </header>
 
+      {bookmark && <p className="text-sm text-muted-foreground">{t('bookmark.intro')}</p>}
+
       <section className="grid gap-3 sm:grid-cols-2">
+        {bookmark && (
+          <div className="space-y-1 sm:col-span-2">
+            <FieldLabel htmlFor="r-link" hint={t('bookmark.hint_link')}>{t('bookmark.link')}</FieldLabel>
+            <Input
+              id="r-link" type="url" inputMode="url" required autoFocus={isNew} placeholder="https://"
+              value={card.sourceUrl}
+              onChange={(e) => update({ sourceUrl: e.target.value })}
+              // A link whose address reads like a title fills in an empty title.
+              onBlur={() => { if (!card.title.trim() && urlOk) update({ title: titleFromUrl(card.sourceUrl) }) }}
+            />
+            {card.sourceUrl.trim() !== '' && !urlOk && <p className="text-xs text-destructive">{t('bookmark.badLink')}</p>}
+          </div>
+        )}
+        {duplicate && (
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            {t('bookmark.duplicate')} <Link className="underline" to={`/recipe/${duplicate.id}`}>{duplicate.title}</Link>
+          </p>
+        )}
         <div className="space-y-1 sm:col-span-2">
           <FieldLabel htmlFor="r-title" hint={t('editor.hint_title')}>{t('editor.title')}</FieldLabel>
           <Input id="r-title" value={card.title} onChange={(e) => update({ title: e.target.value })} required />
@@ -189,10 +233,12 @@ export function RecipeEditorPage() {
             {LANG_CODES.map((l) => <option key={l} value={l}>{t(`editor.lang_${l}`)}</option>)}
           </select>
         </div>
-        <div className="space-y-1">
-          <FieldLabel htmlFor="r-servings" hint={t('editor.hint_servings')}>{t('recipe.servings')}</FieldLabel>
-          {numberField(card.servings, (n) => update({ servings: n ?? 0 }), 'r-servings')}
-        </div>
+        {!bookmark && (
+          <div className="space-y-1">
+            <FieldLabel htmlFor="r-servings" hint={t('editor.hint_servings')}>{t('recipe.servings')}</FieldLabel>
+            {numberField(card.servings, (n) => update({ servings: n ?? 0 }), 'r-servings')}
+          </div>
+        )}
         <div className="space-y-1">
           <FieldLabel htmlFor="r-course" hint={t('editor.hint_course')}>{t('editor.course')}</FieldLabel>
           <select id="r-course" className={selectClass} value={card.course} onChange={(e) => update({ course: e.target.value })}>
@@ -207,23 +253,25 @@ export function RecipeEditorPage() {
             {lists.cuisines.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
-        <div className="grid grid-cols-3 gap-2 sm:col-span-2">
+        {!bookmark && <div className="grid grid-cols-3 gap-2 sm:col-span-2">
           <div className="space-y-1"><FieldLabel htmlFor="r-prep" hint={t('editor.hint_prep')}>{t('recipe.prep')}</FieldLabel>{numberField(card.prepMin, (n) => update({ prepMin: n }), 'r-prep')}</div>
           <div className="space-y-1"><FieldLabel htmlFor="r-cook" hint={t('editor.hint_cook')}>{t('recipe.cook')}</FieldLabel>{numberField(card.cookMin, (n) => update({ cookMin: n }), 'r-cook')}</div>
           <div className="space-y-1"><FieldLabel htmlFor="r-rest" hint={t('editor.hint_rest')}>{t('recipe.rest')}</FieldLabel>{numberField(card.restMin, (n) => update({ restMin: n }), 'r-rest')}</div>
-        </div>
-        <div className="space-y-1">
-          <FieldLabel htmlFor="r-difficulty" hint={t('editor.hint_difficulty')}>{t('editor.difficulty')}</FieldLabel>
-          <select id="r-difficulty" className={selectClass} value={card.difficulty} onChange={(e) => update({ difficulty: e.target.value as Difficulty })}>
-            {DIFFICULTIES.map((d) => <option key={d} value={d}>{d ? t(`editor.difficulty_${d}`) : '—'}</option>)}
-          </select>
-        </div>
+        </div>}
+        {!bookmark && (
+          <div className="space-y-1">
+            <FieldLabel htmlFor="r-difficulty" hint={t('editor.hint_difficulty')}>{t('editor.difficulty')}</FieldLabel>
+            <select id="r-difficulty" className={selectClass} value={card.difficulty} onChange={(e) => update({ difficulty: e.target.value as Difficulty })}>
+              {DIFFICULTIES.map((d) => <option key={d} value={d}>{d ? t(`editor.difficulty_${d}`) : '—'}</option>)}
+            </select>
+          </div>
+        )}
         <div className="space-y-1">
           <FieldLabel htmlFor="r-tags" hint={t('editor.hint_tags')}>{t('editor.tags')}</FieldLabel>
           <Input id="r-tags" value={tags} onChange={(e) => { setTags(e.target.value); setDirty(true) }} placeholder={lists.tags.map((x) => x.name).slice(0, 3).join(', ')} />
         </div>
         <div className="space-y-1"><FieldLabel htmlFor="r-source" hint={t('editor.hint_source')}>{t('editor.source')}</FieldLabel><Input id="r-source" value={card.source} onChange={(e) => update({ source: e.target.value })} /></div>
-        <div className="space-y-1"><FieldLabel htmlFor="r-source-url" hint={t('editor.hint_sourceUrl')}>{t('editor.sourceUrl')}</FieldLabel><Input id="r-source-url" type="url" value={card.sourceUrl} onChange={(e) => update({ sourceUrl: e.target.value })} /></div>
+        {!bookmark && <div className="space-y-1"><FieldLabel htmlFor="r-source-url" hint={t('editor.hint_sourceUrl')}>{t('editor.sourceUrl')}</FieldLabel><Input id="r-source-url" type="url" value={card.sourceUrl} onChange={(e) => update({ sourceUrl: e.target.value })} /></div>}
         <RecipeImageField
           recipeId={isNew ? '' : card.id}
           value={card.imageUrl}
@@ -235,6 +283,11 @@ export function RecipeEditorPage() {
         <div className="space-y-1 sm:col-span-2"><FieldLabel htmlFor="r-notes" hint={t('editor.hint_notes')}>{t('editor.notes')}</FieldLabel><Input id="r-notes" value={card.notes} onChange={(e) => update({ notes: e.target.value })} /></div>
       </section>
 
+      {bookmark ? (
+        <Button type="button" variant="outline" size="sm" onClick={() => update({ bookmark: false, servings: card.servings > 0 ? card.servings : 2 })}>
+          {t('bookmark.convert')}
+        </Button>
+      ) : (<>
       <section className="space-y-2">
         <h2 className="flex items-center gap-1.5 text-sm font-medium">{t('recipe.ingredients')}<FieldHint text={t('editor.hint_lines')} /></h2>
         <p className="text-xs text-muted-foreground">{t('editor.linesHint')}</p>
@@ -347,6 +400,7 @@ export function RecipeEditorPage() {
           {t('editor.addStep')}
         </Button>
       </section>
+      </>)}
 
       {error && <p className="text-destructive text-sm">{error}</p>}
 

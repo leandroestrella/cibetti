@@ -99,6 +99,20 @@
     "cooked_other": "cooked {{count}} times, last on {{date}}",
     "neverCooked": "never cooked yet"
   },
+  "bookmark": {
+    "add": "save a link",
+    "label": "saved link",
+    "elsewhere": "this recipe lives on {{site}}. cibetti keeps the link, not the recipe.",
+    "open": "open on {{site}}",
+    "convert": "write it out in cibetti",
+    "newTitle": "save a link",
+    "editTitle": "edit link",
+    "intro": "a recipe you want to keep but haven't written out: the link, a title, and anything you want to remember. it shows up in recipes with a chain.",
+    "link": "link to the recipe",
+    "hint_link": "the full address of the page with the recipe. if the address reads like a title, it fills in the title for you.",
+    "badLink": "that doesn’t look like a web address. it should start with https://",
+    "duplicate": "already saved:"
+  },
   "pantry": {
     "title": "pantry",
     "empty": "the kitchen is empty",

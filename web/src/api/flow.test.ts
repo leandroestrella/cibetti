@@ -281,7 +281,7 @@ describe('mock mode: every write', () => {
       id: '', title: 'Risotto alla milanese', course: 'primi', cuisine: 'italian', servings: 4,
       prepMin: 10, cookMin: 20, restMin: null, totalMin: null, difficulty: 'medium', tags: [], language: 'it',
       source: '', sourceUrl: '', imageUrl: '', summary: '', notes: '', ingredientIds: [], timesCooked: 0,
-      lastCooked: '', favorite: false, archived: false,
+      lastCooked: '', favorite: false, archived: false, bookmark: false,
       ingredients: [
         { lineId: '', recipeId: '', sort: 9, ingredientId: 'rice-carnaroli', item: 'riso', qty: { amount: 320, unit: 'g' }, prepNote: '', optional: false, group: '' },
         { lineId: '', recipeId: '', sort: 3, ingredientId: null, item: 'zafferano', qty: { amount: null, unit: 'pinch' }, prepNote: '', optional: false, group: '' },
@@ -338,7 +338,7 @@ describe('teaching the catalog, through the client', () => {
       id: '', title: 'guiso', course: 'secondi', cuisine: 'spanish', servings: 2, prepMin: 10, cookMin: 30,
       restMin: null, totalMin: null, difficulty: 'easy', tags: [], language: 'es', source: '', sourceUrl: '',
       imageUrl: '', summary: '', notes: '', ingredientIds: [], timesCooked: 0, lastCooked: '', favorite: false,
-      archived: false, steps: [],
+      archived: false, bookmark: false, steps: [],
       ingredients: [{ lineId: '', recipeId: '', sort: 1, ingredientId: null, item: 'zanahoriitas', qty: { amount: 2, unit: 'pcs' }, prepNote: '', optional: false, group: '' }],
     }))
     const kitchen = await getKitchen()

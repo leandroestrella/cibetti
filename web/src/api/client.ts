@@ -29,6 +29,7 @@
 import { decodeJwt } from '@/auth/token'
 import { config, hasBackend } from '@/config'
 import { itemKey, needsDataIds } from '@/lib/ingredients'
+import { isWebUrl } from '@/lib/bookmark'
 import { roundForStorage, type Quantity } from '@/lib/units'
 import type { LangCode } from '@/lib/parse'
 import type {
@@ -733,6 +734,8 @@ export async function saveRecipe(recipe: RecipeFull): Promise<RecipeFull> {
   if (!hasBackend) return mockWrite(() => {
     const existing = recipe.id ? store.recipes.find((r) => r.id === recipe.id) : undefined
     if (recipe.id && !existing) throw new ApiError(`no recipe ${recipe.id}`)
+    if (recipe.bookmark && !isWebUrl(recipe.sourceUrl)) throw new ApiError('sourceUrl must be a web link starting with http:// or https://')
+    if (recipe.bookmark && (recipe.ingredients.length || recipe.steps.length)) throw new ApiError('a bookmark has no ingredients or steps: save it as a recipe instead')
     const id = recipe.id || mintRecipeId(recipe.title, recipe.course, store.lists.courseCodes, store.recipes.map((r) => r.id))
     const ingredients = recipe.ingredients.map((l, i) => ({ ...clone(l), recipeId: id, sort: i + 1, lineId: `${id}#${i + 1}` }))
     const steps = recipe.steps.map((s, i) => ({ ...clone(s), recipeId: id, step: i + 1 }))
@@ -748,6 +751,7 @@ export async function saveRecipe(recipe: RecipeFull): Promise<RecipeFull> {
       lastCooked: existing?.lastCooked ?? '',
       favorite: existing?.favorite ?? false,
       archived: existing?.archived ?? false,
+      bookmark: Boolean(recipe.bookmark),
     }
     if (existing) store.recipes[store.recipes.indexOf(existing)] = saved
     else store.recipes.push(saved)

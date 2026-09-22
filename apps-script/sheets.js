@@ -65,6 +65,7 @@ var COLUMNS = {
     lastCooked: 'Last cooked',
     favorite: 'Favorite',
     archived: 'Archived',
+    bookmark: 'Bookmark',
   },
   RecipeIngredients: {
     recipeId: 'Recipe ID',
@@ -581,6 +582,7 @@ function mapRowToRecipe(row, h) {
     lastCooked: parseDate(cell(row, h, C.lastCooked)),
     favorite: parseBool(cell(row, h, C.favorite)),
     archived: parseBool(cell(row, h, C.archived)),
+    bookmark: parseBool(cell(row, h, C.bookmark)),
   }
 }
 
@@ -619,6 +621,7 @@ function recipeToCells(recipe, lines) {
   out[C.lastCooked] = recipe.lastCooked || ''
   out[C.favorite] = !!recipe.favorite
   out[C.archived] = !!recipe.archived
+  out[C.bookmark] = !!recipe.bookmark
   return out
 }
 

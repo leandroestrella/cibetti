@@ -99,6 +99,20 @@
     "cooked_other": "cocinada {{count}} veces, la última el {{date}}",
     "neverCooked": "todavía no se cocinó"
   },
+  "bookmark": {
+    "add": "guardar un link",
+    "label": "link guardado",
+    "elsewhere": "esta receta está en {{site}}. cibetti guarda el link, no la receta.",
+    "open": "abrir en {{site}}",
+    "convert": "escribirla en cibetti",
+    "newTitle": "guardar un link",
+    "editTitle": "editar link",
+    "intro": "una receta que quieres guardar pero todavía no escribiste: el link, un título y lo que quieras recordar. aparece entre las recetas con una cadena.",
+    "link": "link a la receta",
+    "hint_link": "la dirección completa de la página con la receta. si la dirección parece un título, el título se completa solo.",
+    "badLink": "no parece una dirección web. tiene que empezar con https://",
+    "duplicate": "ya guardada:"
+  },
   "pantry": {
     "title": "despensa",
     "empty": "la cocina está vacía",

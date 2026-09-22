@@ -33,6 +33,7 @@
     "lastCooked": "",
     "favorite": true,
     "archived": false,
+    "bookmark": false,
     "ingredients": [
       {
         "lineId": "PRI-PAS-001#1",
