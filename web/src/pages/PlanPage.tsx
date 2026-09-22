@@ -88,7 +88,7 @@ export function PlanPage() {
       <ol className="space-y-3">
         {days.map((day) => (
           <li key={day} className={day === today ? 'rounded-lg border border-primary/40 p-3' : 'rounded-lg border p-3'}>
-            <h2 className="mb-1 text-sm font-medium first-letter:uppercase">
+            <h2 className="mb-1 text-sm font-medium">
               {dayLabel(day)} {day === today && <span className="ml-1 text-xs text-muted-foreground">{t('plan.today')}</span>}
             </h2>
             <ul className="divide-y">

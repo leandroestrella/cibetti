@@ -357,7 +357,7 @@
     "finishTitle": "done cooking",
     "willRecord": "this counts the cook and dates it today.",
     "willRecordPlan": "this counts the cook, dates it today, and marks today's planned meal cooked.",
-    "deduct": "take what I used out of the pantry",
+    "deduct": "take what i used out of the pantry",
     "willSubtract": "will change",
     "clamped": "not enough on the shelf: set to zero",
     "clampedLine": "{{name}}: used",

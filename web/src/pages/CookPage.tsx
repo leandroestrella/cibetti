@@ -298,7 +298,7 @@ function Step({ recipe, index }: { recipe: RecipeFull; index: number }) {
 
   return (
     <section className="space-y-6">
-      {step.group && <p className="text-xs uppercase tracking-wide text-muted-foreground">{step.group}</p>}
+      {step.group && <p className="text-xs tracking-wide text-muted-foreground">{step.group}</p>}
       <p className="text-2xl leading-snug sm:text-3xl">{step.text}</p>
       {step.minutes && !step.timer && (
         <p className="text-muted-foreground">~{formatMinutes(step.minutes)}</p>

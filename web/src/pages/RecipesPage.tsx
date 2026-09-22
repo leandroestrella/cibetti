@@ -328,7 +328,7 @@ function RecipeTable({
 
       <div className="hidden overflow-x-auto sm:block">
         <table className="w-full text-sm">
-          <thead className="border-b text-left text-xs uppercase text-muted-foreground">
+          <thead className="border-b text-left text-xs text-muted-foreground">
             <tr>
               <th className="w-0 p-3"><span className="sr-only">{t('recipes.favorites')}</span></th>
               <th className={`${head} w-full`}>{t('recipes.colRecipe')}</th>

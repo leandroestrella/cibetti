@@ -157,7 +157,7 @@ export function RecipeDetailPage() {
           there's room; without a verdict the list keeps the full width. */}
       <div className={match ? 'space-y-6 md:grid md:grid-cols-2 md:items-start md:gap-6 md:space-y-0' : undefined}>
       <section>
-        <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+        <h2 className="mb-2 text-sm font-medium tracking-wide text-muted-foreground">
           {t('recipe.ingredients')}
         </h2>
         <ul className="divide-y rounded-lg border">
@@ -186,7 +186,7 @@ export function RecipeDetailPage() {
       </div>
 
       <section>
-        <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+        <h2 className="mb-2 text-sm font-medium tracking-wide text-muted-foreground">
           {t('recipe.steps')}
         </h2>
         <ol className="space-y-3">
@@ -319,7 +319,7 @@ function MissingPanel({
 
   // Headed like the ingredients beside it, so the two columns line up.
   const heading = (
-    <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+    <h2 className="mb-2 text-sm font-medium tracking-wide text-muted-foreground">
       {t('recipe.missingPanel')}
     </h2>
   )

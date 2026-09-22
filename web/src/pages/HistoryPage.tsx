@@ -37,7 +37,8 @@ function Value({ text }: { text: string | null }) {
   if (text === null) return null
   const qty = quantityFromHistory(text)
   if (qty) return <QuantityText qty={qty} />
-  return <span>{text === '' ? '—' : text}</span>
+  // An address (a photo, a source) is shown as stored.
+  return <span className={/^https?:\/\//.test(text) ? 'normal-case break-all' : undefined}>{text === '' ? '—' : text}</span>
 }
 
 /**

@@ -77,7 +77,7 @@ export function PantryPage() {
       <div className="space-y-5">
         {groups.map(([location, rows]) => (
           <section key={location}>
-            <h2 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <h2 className="mb-1 text-xs font-medium tracking-wide text-muted-foreground">
               {location ? termOf(lists.locations, location) : t('pantry.noLocation')}
             </h2>
             <ul className="divide-y rounded-lg border">

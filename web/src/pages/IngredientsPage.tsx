@@ -79,7 +79,7 @@ export function IngredientsPage() {
 
       <p className="mb-4 text-sm text-muted-foreground">{t('ingredients.count', { count: rows.length })}</p>
       {sheetErrors > 0 && (
-        <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs dark:border-amber-800 dark:bg-amber-950">
+        <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs dark:border-amber-800 dark:bg-amber-950 normal-case">
           🦉 {t('ingredients.sheetProblems', { count: sheetErrors })}
         </p>
       )}

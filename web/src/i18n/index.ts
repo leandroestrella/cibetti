@@ -7,9 +7,9 @@ import es from './locales/es.json'
 
 /** The languages the UI ships in, with the flag shown in the switcher. */
 export const LANGUAGES = [
-  { code: 'en', label: 'English', flag: '🇬🇧' },
-  { code: 'it', label: 'Italiano', flag: '🇮🇹' },
-  { code: 'es', label: 'Español', flag: '🇪🇸' },
+  { code: 'en', label: 'english', flag: '🇬🇧' },
+  { code: 'it', label: 'italiano', flag: '🇮🇹' },
+  { code: 'es', label: 'español', flag: '🇪🇸' },
 ] as const
 
 export type LanguageCode = (typeof LANGUAGES)[number]['code']

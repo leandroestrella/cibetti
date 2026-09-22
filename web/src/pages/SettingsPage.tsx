@@ -138,7 +138,7 @@ export function SettingsPage() {
                     {row.shown}
                     {row.shown !== row.name && <span className="text-muted-foreground ml-2 text-xs">{row.name}</span>}
                   </span>
-                  <span className={cn('text-muted-foreground text-xs', list === 'courses' && 'font-mono')}>{row.aside}</span>
+                  <span className={cn('text-muted-foreground text-xs', list === 'courses' && 'font-mono normal-case')}>{row.aside}</span>
                 </button>
               </li>
             ))}

@@ -43,7 +43,8 @@ export function FieldHint({ text }: { text: string }) {
           ?
         </button>
       </TooltipTrigger>
-      <TooltipContent>{text}</TooltipContent>
+      {/* Written in lowercase already; normal-case keeps a code in it (PRI) as written. */}
+      <TooltipContent className="normal-case">{text}</TooltipContent>
     </Tooltip>
   )
 }

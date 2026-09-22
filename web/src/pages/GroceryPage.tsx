@@ -164,7 +164,7 @@ export function GroceryPage() {
       <div className="space-y-5">
         {groups.map(([aisle, rows]) => (
           <section key={aisle}>
-            <h2 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <h2 className="mb-1 text-xs font-medium tracking-wide text-muted-foreground">
               {aisle || t('grocery.noAisle')}
             </h2>
             <ul className="divide-y rounded-lg border">
