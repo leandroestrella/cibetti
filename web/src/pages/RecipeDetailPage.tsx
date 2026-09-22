@@ -87,8 +87,15 @@ export function RecipeDetailPage() {
 
   return (
     <article className="space-y-6">
+      {/* On wider screens the photo sits beside the details instead of above
+          them. A flex row rather than a grid, so a recipe without a photo (or
+          whose photo fails to load) gives the details the full width. The photo
+          is at least 16:9 and stretches (cropped) when the details run taller,
+          so its bottom edge meets the servings and cook row. */}
+      <div className="@container space-y-4 md:flex md:items-start md:gap-6 md:space-y-0">
+        <RecipeImage src={recipe.imageUrl} className="aspect-video w-full rounded-lg object-cover sm:max-w-sm md:aspect-auto md:min-h-[calc(40cqw*9/16)] md:w-2/5 md:max-w-none md:shrink-0 md:self-stretch md:[contain:size]" />
+        <div className="min-w-0 flex-1 space-y-6 md:flex md:flex-col md:gap-6 md:space-y-0 md:self-stretch">
       <header className="space-y-2">
-        <RecipeImage src={recipe.imageUrl} className="aspect-video w-full rounded-lg object-cover sm:max-w-sm" />
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-medium">{recipe.title}</h1>
           {match && <RecipePip status={match.status} />}
@@ -129,19 +136,26 @@ export function RecipeDetailPage() {
       </header>
 
       {recipe.bookmark ? <BookmarkBody recipe={recipe} canWrite={authorized} /> : (<>
+      <div className={actionRow}>
+        <ServingsScaler
+          base={recipe.servings}
+          value={wanted}
+          onChange={setServings}
+        />
+        {authorized && recipe.steps.length > 0 && (
+          <Button asChild size="lg" className="sm:h-auto">
+            <Link to={`/cook/${recipe.id}?servings=${wanted}`}>🧑‍🍳 {t('cook.cook')}</Link>
+          </Button>
+        )}
+      </div>
+      </>)}
+        </div>
+      </div>
 
-      {authorized && recipe.steps.length > 0 && (
-        <Button asChild size="lg" className="w-full sm:w-auto">
-          <Link to={`/cook/${recipe.id}?servings=${wanted}`}>🍳 {t('cook.cook')}</Link>
-        </Button>
-      )}
-
-      <ServingsScaler
-        base={recipe.servings}
-        value={wanted}
-        onChange={setServings}
-      />
-
+      {!recipe.bookmark && (<>
+      {/* The ingredients and what's missing from them, side by side when
+          there's room; without a verdict the list keeps the full width. */}
+      <div className={match ? 'space-y-6 md:grid md:grid-cols-2 md:items-start md:gap-6 md:space-y-0' : undefined}>
       <section>
         <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
           {t('recipe.ingredients')}
@@ -169,6 +183,7 @@ export function RecipeDetailPage() {
       </section>
 
       {match && <MissingPanel match={match} recipe={recipe} onAdded={reload} />}
+      </div>
 
       <section>
         <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
@@ -196,32 +211,44 @@ export function RecipeDetailPage() {
 }
 
 /**
+ * The row under a recipe's details (servings and cook, or a bookmark's two
+ * links): equal cells on wider screens, so a button stretches to the height of
+ * the card beside it and both take the wider width. Beside a photo, the row
+ * sits at the bottom, level with the photo's edge.
+ */
+const actionRow = 'grid gap-3 sm:w-fit sm:auto-cols-fr sm:grid-flow-col md:mt-auto'
+
+/**
  * A bookmark has nothing to cook from here: it says where the recipe lives,
- * opens it there, and offers to bring it into cibetti.
+ * opens it there, and offers to bring it into cibetti. A fragment, so its
+ * action row joins the details column and can sink to the bottom like
+ * servings and cook do.
  */
 function BookmarkBody({ recipe, canWrite }: { recipe: RecipeFull; canWrite: boolean }) {
   const { t } = useTranslation()
   const site = siteOf(recipe.sourceUrl)
   return (
-    <section className="space-y-4">
+    <>
       <p className="flex items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
         <Link2 aria-hidden className="size-4 shrink-0" />
         {t('bookmark.elsewhere', { site })}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button asChild size="lg">
+      {recipe.notes && <p className="whitespace-pre-line text-sm">{recipe.notes}</p>}
+      {/* Laid out like servings and cook: the outlined one first, the main
+          one on the right, both as tall as the servings card. */}
+      <div className={actionRow}>
+        {canWrite && (
+          <Button asChild size="lg" variant="outline" className="sm:h-11.5">
+            <Link to={`/recipe/${recipe.id}/edit?convert=1`}>{t('bookmark.convert')}</Link>
+          </Button>
+        )}
+        <Button asChild size="lg" className="sm:h-11.5">
           <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer">
             {t('bookmark.open', { site })}<ExternalLink aria-hidden />
           </a>
         </Button>
-        {canWrite && (
-          <Button asChild size="lg" variant="outline">
-            <Link to={`/recipe/${recipe.id}/edit?convert=1`}>{t('bookmark.convert')}</Link>
-          </Button>
-        )}
       </div>
-      {recipe.notes && <p className="whitespace-pre-line text-sm">{recipe.notes}</p>}
-    </section>
+    </>
   )
 }
 
@@ -290,11 +317,21 @@ function MissingPanel({
   const shortfalls = match.lines.filter((l) => !l.optional && (l.status === 'missing' || l.status === 'partial'))
   const unsure = match.lines.filter((l) => !l.optional && l.status === 'unknown')
 
+  // Headed like the ingredients beside it, so the two columns line up.
+  const heading = (
+    <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+      {t('recipe.missingPanel')}
+    </h2>
+  )
+
   if (shortfalls.length === 0 && unsure.length === 0) {
     return (
-      <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
-        {t('recipe.nothingMissing')}
-      </p>
+      <section>
+        {heading}
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+          {t('recipe.nothingMissing')}
+        </p>
+      </section>
     )
   }
 
@@ -313,35 +350,37 @@ function MissingPanel({
     )
 
   return (
-    <section className="rounded-lg border p-3">
-      <h2 className="mb-2 text-sm font-medium">{t('recipe.missingPanel')}</h2>
+    <section>
+      {heading}
+      <div className="rounded-lg border p-3">
 
-      <ul className="mb-3 space-y-1 text-sm">
-        {shortfalls.map((line) => <ShortfallLine key={line.lineId} line={line} />)}
-      </ul>
-
-      {/* Reported separately from the count above: a recipe can be missing two
-          things AND have a line nobody can judge, and it should say both. */}
-      {unsure.length > 0 && (
-        <ul className="mb-3 space-y-1 text-sm text-muted-foreground">
-          {unsure.map((line) => (
-            <li key={line.lineId} className="flex items-baseline gap-2">
-              <LinePip status={line.status} reason={line.reason} />
-              <span>{line.name}</span>
-              <span className="text-xs">— {t(reasonCopyKey(line.reason) || 'status.unknown')}</span>
-              {!line.ingredientId && <ThisIsButton word={line.name} />}
-            </li>
-          ))}
+        <ul className="mb-3 space-y-1 text-sm">
+          {shortfalls.map((line) => <ShortfallLine key={line.lineId} line={line} />)}
         </ul>
-      )}
 
-      {drafts.some((d) => d.qty !== null) && (
-        <Button size="sm" onClick={() => void addMissing()} disabled={busy || added}>
-          {added ? t('recipe.added') : t('recipe.addMissing')}
-        </Button>
-      )}
+        {/* Reported separately from the count above: a recipe can be missing two
+            things AND have a line nobody can judge, and it should say both. */}
+        {unsure.length > 0 && (
+          <ul className="mb-3 space-y-1 text-sm text-muted-foreground">
+            {unsure.map((line) => (
+              <li key={line.lineId} className="flex items-baseline gap-2">
+                <LinePip status={line.status} reason={line.reason} />
+                <span>{line.name}</span>
+                <span className="text-xs">— {t(reasonCopyKey(line.reason) || 'status.unknown')}</span>
+                {!line.ingredientId && <ThisIsButton word={line.name} />}
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+        {drafts.some((d) => d.qty !== null) && (
+          <Button size="sm" onClick={() => void addMissing()} disabled={busy || added}>
+            {added ? t('recipe.added') : t('recipe.addMissing')}
+          </Button>
+        )}
+
+        {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      </div>
     </section>
   )
 }

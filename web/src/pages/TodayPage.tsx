@@ -85,7 +85,7 @@ export function TodayPage() {
                 <span className="flex-1 font-medium">{card?.title ?? entry.title}</span>
                 {status && <RecipePip status={status} />}
                 {card && entry.status !== 'cooked' && (
-                  <Button asChild size="sm"><Link to={`/cook/${card.id}?servings=${entry.servings ?? card.servings}`}>🍳 {t('cook.cook')}</Link></Button>
+                  <Button asChild size="sm"><Link to={`/cook/${card.id}?servings=${entry.servings ?? card.servings}`}>🧑‍🍳 {t('cook.cook')}</Link></Button>
                 )}
                 {entry.status === 'cooked' && <span className="text-xs text-muted-foreground">✓ {t('plan.status_cooked')}</span>}
               </li>
