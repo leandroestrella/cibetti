@@ -11,6 +11,7 @@ import { useLang } from '@/hooks/useLang'
 import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { Input } from '@/components/ui/input'
 import { blankIngredient, ingredientMatchesQuery, ingredientName, needsDataIds } from '@/lib/ingredients'
 
@@ -72,7 +73,7 @@ export function IngredientsPage() {
     <>
       {slot && createPortal(toolbar, slot)}
       {adminSlot && createPortal(
-        <Button size="sm" onClick={() => setEditing(blankIngredient())}>{t('ingredients.new')}</Button>,
+        <GlyphButton size="sm" onClick={() => setEditing(blankIngredient())} glyph="➕" label={t('ingredients.new')} />,
         adminSlot,
       )}
       {editing && <IngredientEditor initial={editing} onClose={() => setEditing(null)} />}

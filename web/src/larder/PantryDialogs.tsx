@@ -139,9 +139,14 @@ export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenC
           <DialogFooter>
             <GlyphButton type="button" variant="ghost" onClick={close} glyph="❌" label={t('common.cancel')} />
             {!existing && (
-              <Button type="submit" disabled={busy || waiting || (many ? !fresh.length : !draft)}>
-                {waiting ? t('common.loading') : many ? t('pantry.addMany', { count: fresh.length }) : t('pantry.add')}
-              </Button>
+              // Several at once keep their count in words; one is just ➕.
+              many || waiting ? (
+                <Button type="submit" disabled={busy || waiting || !fresh.length}>
+                  {waiting ? t('common.loading') : t('pantry.addMany', { count: fresh.length })}
+                </Button>
+              ) : (
+                <GlyphButton type="submit" disabled={busy || !draft} glyph="➕" label={t('pantry.add')} />
+              )
             )}
           </DialogFooter>
         </form>

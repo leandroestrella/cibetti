@@ -11,6 +11,7 @@ import { LarderPending } from '@/larder/LarderPending'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { RecipePip } from '@/quantity/StatusPip'
 import { QuantityText } from '@/quantity/QuantityText'
 import { presenceStatus } from '@/lib/collection'
@@ -134,16 +135,15 @@ export function TodayPage() {
                     <span className="ml-2 text-xs text-muted-foreground">{t(`today.${why}`)}</span>
                   </span>
                   <QuantityText qty={row.qty} className="tabular-nums text-muted-foreground" />
-                  <Button
+                  <GlyphButton
                     size="sm" variant="ghost" disabled={busy}
                     onClick={() => void run(() => addGroceryItems([{
                       ingredientId: row.ingredientId, item: row.item,
                       qty: row.lowThreshold !== null ? { amount: row.lowThreshold, unit: row.qty.unit } : row.qty,
                       source: 'restock', sourceId: '',
                     }]), () => void reload())}
-                  >
-                    {t('grocery.add')}
-                  </Button>
+                    glyph="➕" label={t('grocery.add')}
+                  />
                 </li>
               ))}
             </ul>

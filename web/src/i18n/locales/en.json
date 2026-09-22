@@ -198,7 +198,7 @@
     "title": "ingredients",
     "count_one": "{{count}} ingredient",
     "count_other": "{{count}} ingredients",
-    "new": "new",
+    "new": "new ingredient",
     "newTitle": "new ingredient",
     "slug": "id: {{slug}}",
     "name_en": "name (english)",

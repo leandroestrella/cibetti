@@ -6,7 +6,7 @@ import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { LarderPending } from '@/larder/LarderPending'
 import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
-import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { Input } from '@/components/ui/input'
 import { AddPantryDialog, EditPantryDialog } from '@/larder/PantryDialogs'
 import { QuantityText } from '@/quantity/QuantityText'
@@ -61,7 +61,7 @@ export function PantryPage() {
     <>
       {slot && createPortal(toolbar, slot)}
       {adminSlot && createPortal(
-        <Button size="sm" onClick={() => setAdding(true)}>{t('pantry.add')}</Button>,
+        <GlyphButton size="sm" onClick={() => setAdding(true)} glyph="➕" label={t('pantry.add')} />,
         adminSlot,
       )}
       <AddPantryDialog open={adding} onOpenChange={setAdding} />

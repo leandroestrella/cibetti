@@ -119,7 +119,7 @@ export function GroceryPage() {
   return (
     <>
       {slot && createPortal(toolbar, slot)}
-      {adminSlot && createPortal(<Button size="sm" onClick={() => setAdding(true)}>{t('grocery.add')}</Button>, adminSlot)}
+      {adminSlot && createPortal(<GlyphButton size="sm" onClick={() => setAdding(true)} glyph="➕" label={t('grocery.add')} />, adminSlot)}
       <AddGroceryDialog open={adding} onOpenChange={setAdding} />
       {checking && (
         <BoughtDialog
@@ -151,7 +151,7 @@ export function GroceryPage() {
               <li key={`${r.ingredientId ?? ''}-${r.item}`} className="flex items-center gap-2 text-sm">
                 <span className="flex-1">{nameOf(r.ingredientId, r.item)}</span>
                 <QuantityText qty={r.qty} className="tabular-nums text-muted-foreground" />
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => addRestock([r])}>{t('grocery.add')}</Button>
+                <GlyphButton size="sm" variant="ghost" disabled={busy} onClick={() => addRestock([r])} glyph="➕" label={t('grocery.add')} />
               </li>
             ))}
           </ul>
@@ -290,7 +290,7 @@ function AddGroceryDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           {error && <p className="text-destructive text-sm">{error}</p>}
           <DialogFooter>
             <GlyphButton type="button" variant="ghost" onClick={close} glyph="❌" label={t('common.cancel')} />
-            <Button type="submit" disabled={busy || !draft}>{t('grocery.add')}</Button>
+            <GlyphButton type="submit" disabled={busy || !draft} glyph="➕" label={t('grocery.add')} />
           </DialogFooter>
         </form>
       </DialogContent>
