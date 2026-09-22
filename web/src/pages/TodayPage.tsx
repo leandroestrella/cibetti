@@ -64,86 +64,98 @@ export function TodayPage() {
   // Nothing about tonight can be said before the kitchen has been read.
   if (!ready) return <LarderPending />
 
+  // Cards like the week's days and the pantry's places: today across the top
+  // (outlined like today on the week), the rest side by side when there's room.
+  const card = 'rounded-lg border p-3'
+  const heading = 'mb-1 text-sm font-medium'
+  const empty = 'py-1.5 text-sm text-muted-foreground'
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <p className="rounded-lg border px-3 py-2 text-sm">
         <span aria-hidden className="mr-2">🦉</span>
         {t(`owl.${o.owl.key}`, o.owl.params)}
       </p>
 
-      <section>
-        <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('today.planned')}</h2>
-        {o.meals.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t('today.nothingPlanned')} <Link to="/plan" className="underline">{t('today.toPlan')}</Link>
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {o.meals.map(({ entry, card, status }) => (
-              <li key={entry.slot} className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">
-                <span className="text-xs text-muted-foreground">{termOf(lists.slots, entry.slot)}</span>
-                <span className="flex-1 font-medium">{card?.title ?? entry.title}</span>
-                {status && <RecipePip status={status} />}
-                {card && entry.status !== 'cooked' && (
-                  <Button asChild size="sm"><Link to={`/cook/${card.id}?servings=${entry.servings ?? card.servings}`}>🧑‍🍳 {t('cook.cook')}</Link></Button>
-                )}
-                {entry.status === 'cooked' && <span className="text-xs text-muted-foreground">✓ {t('plan.status_cooked')}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="grid gap-3 md:grid-cols-2">
+        <section className={`${card} border-primary/40 md:col-span-2`}>
+          <h2 className={heading}>{t('today.planned')}</h2>
+          {o.meals.length === 0 ? (
+            <p className={empty}>
+              {t('today.nothingPlanned')} <Link to="/plan" className="underline hover:text-foreground">{t('today.toPlan')}</Link>
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {o.meals.map(({ entry, card: recipe, status }) => (
+                <li key={entry.slot} className="flex flex-wrap items-center gap-2 py-1.5 text-sm">
+                  <span className="w-20 shrink-0 text-xs text-muted-foreground">{termOf(lists.slots, entry.slot)}</span>
+                  <span className="flex-1 font-medium">
+                    {recipe ? <Link to={`/recipe/${recipe.id}`} className="hover:underline">{recipe.title}</Link> : entry.title}
+                  </span>
+                  {status && <RecipePip status={status} />}
+                  {recipe && entry.status !== 'cooked' && (
+                    <Button asChild size="sm"><Link to={`/cook/${recipe.id}?servings=${entry.servings ?? recipe.servings}`}>🧑‍🍳 {t('cook.cook')}</Link></Button>
+                  )}
+                  {entry.status === 'cooked' && <span className="text-xs text-muted-foreground">✓ {t('plan.status_cooked')}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section>
-        <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('today.couldCook')}</h2>
-        {o.suggestions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('today.nothingCookable')}</p>
-        ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {o.suggestions.map(({ card, status }) => (
-              <li key={card.id}>
-                <Link to={`/recipe/${card.id}`} className="flex items-center gap-2 rounded-lg border p-3 text-sm hover:bg-accent">
-                  <span className="flex-1">{card.title}</span>
-                  <RecipePip status={status} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section className={card}>
+          <h2 className={heading}>{t('today.couldCook')}</h2>
+          {o.suggestions.length === 0 ? (
+            <p className={empty}>{t('today.nothingCookable')}</p>
+          ) : (
+            <ul className="divide-y">
+              {o.suggestions.map(({ card: recipe, status }) => (
+                <li key={recipe.id}>
+                  <Link to={`/recipe/${recipe.id}`} className="-mx-3 flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-accent">
+                    <span className="flex-1">{recipe.title}</span>
+                    <RecipePip status={status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section>
-        <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('today.low')}</h2>
-        {o.low.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('today.nothingLow')}</p>
-        ) : (
-          <ul className="divide-y rounded-lg border">
-            {o.low.map(({ row, why }) => (
-              <li key={`${row.ingredientId ?? ''}-${row.item}`} className="flex items-center gap-2 px-3 py-2 text-sm">
-                <span className="flex-1">
-                  {nameOf(row.ingredientId, row.item)}
-                  <span className="ml-2 text-xs text-muted-foreground">{t(`today.${why}`)}</span>
-                </span>
-                <QuantityText qty={row.qty} className="tabular-nums text-muted-foreground" />
-                <Button
-                  size="sm" variant="ghost" disabled={busy}
-                  onClick={() => void run(() => addGroceryItems([{
-                    ingredientId: row.ingredientId, item: row.item,
-                    qty: row.lowThreshold !== null ? { amount: row.lowThreshold, unit: row.qty.unit } : row.qty,
-                    source: 'restock', sourceId: '',
-                  }]), () => void reload())}
-                >
-                  {t('grocery.add')}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section className={card}>
+          <h2 className={heading}>{t('today.low')}</h2>
+          {o.low.length === 0 ? (
+            <p className={empty}>{t('today.nothingLow')}</p>
+          ) : (
+            <ul className="divide-y">
+              {o.low.map(({ row, why }) => (
+                <li key={`${row.ingredientId ?? ''}-${row.item}`} className="flex items-center gap-2 py-1.5 text-sm">
+                  <span className="flex-1">
+                    {nameOf(row.ingredientId, row.item)}
+                    <span className="ml-2 text-xs text-muted-foreground">{t(`today.${why}`)}</span>
+                  </span>
+                  <QuantityText qty={row.qty} className="tabular-nums text-muted-foreground" />
+                  <Button
+                    size="sm" variant="ghost" disabled={busy}
+                    onClick={() => void run(() => addGroceryItems([{
+                      ingredientId: row.ingredientId, item: row.item,
+                      qty: row.lowThreshold !== null ? { amount: row.lowThreshold, unit: row.qty.unit } : row.qty,
+                      source: 'restock', sourceId: '',
+                    }]), () => void reload())}
+                  >
+                    {t('grocery.add')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <p className="text-sm">
-        <Link to="/grocery" className="underline">{t('today.openList', { count: o.openGrocery })}</Link>
-      </p>
+        <Link to="/grocery" className={`${card} flex items-center gap-2 text-sm hover:bg-accent md:col-span-2`}>
+          <span aria-hidden>🛒</span>
+          <span className="flex-1">{t('today.openList', { count: o.openGrocery })}</span>
+          <span aria-hidden className="text-muted-foreground">→</span>
+        </Link>
+      </div>
     </div>
   )
 }
