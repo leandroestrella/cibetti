@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/AuthProvider'
-import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { Mascot } from '@/components/Mascot'
 import { LoadingAvatar } from '@/components/LoadingAvatar'
 
@@ -30,7 +30,7 @@ export function SignInWall() {
       </p>
       {configured && notAllowed && (
         <div className="mt-4">
-          <Button variant="outline" size="sm" onClick={signOut}>{t('auth.signOut')}</Button>
+          <GlyphButton variant="outline" size="sm" onClick={signOut} glyph="🚪" label={t('auth.signOut')} />
         </div>
       )}
     </div>

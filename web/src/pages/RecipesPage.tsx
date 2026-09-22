@@ -14,6 +14,7 @@ import { useWriteAction } from '@/hooks/useWriteAction'
 import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { RecipePip } from '@/quantity/StatusPip'
 import { formatMinutes } from '@/lib/format'
 import { siteOf } from '@/lib/bookmark'
@@ -210,10 +211,10 @@ export function RecipesPage() {
       {slot && createPortal(toolbar, slot)}
       {authorized && adminSlot && createPortal(
         <div className="flex gap-2">
-          <Button asChild size="sm" variant="outline">
-            <Link to="/recipe/new?bookmark=1"><Link2 aria-hidden />{t('bookmark.add')}</Link>
-          </Button>
-          <Button asChild size="sm"><Link to="/recipe/new">{t('editor.add')}</Link></Button>
+          <GlyphButton asChild size="sm" variant="outline" label={t('bookmark.add')}>
+            <Link to="/recipe/new?bookmark=1">➕🔗</Link>
+          </GlyphButton>
+          <GlyphButton asChild size="sm" label={t('editor.add')}><Link to="/recipe/new">➕📖</Link></GlyphButton>
         </div>,
         adminSlot,
       )}
@@ -412,7 +413,7 @@ function FavoriteStar({
         onClick={() => void run(() => toggleFavorite(recipe.id), () => void reload())}
         className={look}
       >
-        {recipe.favorite ? '⭐' : '➕'}
+        {recipe.favorite ? '⭐' : '☆'}
       </button>
     )
   }

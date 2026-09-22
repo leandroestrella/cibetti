@@ -304,9 +304,9 @@ export function RecipeEditorPage() {
                     value={row.text}
                     onChange={(e) => setLinesDirty(lines.map((r) => (r.key === row.key ? { ...r, text: e.target.value } : r)))}
                   />
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setLinesDirty(move(lines, i, i - 1))} aria-label={t('editor.up')}>↑</Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setLinesDirty(move(lines, i, i + 1))} aria-label={t('editor.down')}>↓</Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setLinesDirty(lines.filter((r) => r.key !== row.key))} aria-label={t('editor.remove')}>✕</Button>
+                  <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setLinesDirty(move(lines, i, i - 1))} glyph="↑" label={t('editor.up')} />
+                  <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setLinesDirty(move(lines, i, i + 1))} glyph="↓" label={t('editor.down')} />
+                  <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setLinesDirty(lines.filter((r) => r.key !== row.key))} glyph="🗑️" label={t('editor.remove')} />
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   {line.item ? (
@@ -366,11 +366,11 @@ export function RecipeEditorPage() {
                     }}
                   />
                   <div className="flex flex-col">
-                    <Button type="button" variant="ghost" size="sm" disabled={i === 0} onClick={() => setStepsDirty(move(steps, i, 0))} aria-label={t('editor.top')}>⤒</Button>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(move(steps, i, i - 1))} aria-label={t('editor.up')}>↑</Button>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(move(steps, i, i + 1))} aria-label={t('editor.down')}>↓</Button>
-                    <Button type="button" variant="ghost" size="sm" disabled={i === steps.length - 1} onClick={() => setStepsDirty(move(steps, i, steps.length - 1))} aria-label={t('editor.bottom')}>⤓</Button>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(steps.filter((s) => s.key !== step.key))} aria-label={t('editor.remove')}>✕</Button>
+                    <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" disabled={i === 0} onClick={() => setStepsDirty(move(steps, i, 0))} glyph="⤒" label={t('editor.top')} />
+                    <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setStepsDirty(move(steps, i, i - 1))} glyph="↑" label={t('editor.up')} />
+                    <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setStepsDirty(move(steps, i, i + 1))} glyph="↓" label={t('editor.down')} />
+                    <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" disabled={i === steps.length - 1} onClick={() => setStepsDirty(move(steps, i, steps.length - 1))} glyph="⤓" label={t('editor.bottom')} />
+                    <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setStepsDirty(steps.filter((s) => s.key !== step.key))} glyph="🗑️" label={t('editor.remove')} />
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">

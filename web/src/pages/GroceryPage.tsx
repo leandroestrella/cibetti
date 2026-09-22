@@ -93,13 +93,9 @@ export function GroceryPage() {
 
   const toolbar = (
     <div className="flex items-center gap-2 py-2">
-      <Button variant={hideChecked ? 'secondary' : 'ghost'} size="sm" onClick={() => setHideChecked(!hideChecked)}>
-        {t('grocery.hideChecked')}
-      </Button>
+      <GlyphButton variant={hideChecked ? 'secondary' : 'ghost'} size="sm" aria-pressed={hideChecked} onClick={() => setHideChecked(!hideChecked)} glyph="🙈" label={t('grocery.hideChecked')} />
       {checkedCount > 0 && !confirmClear && (
-        <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmClear(true)}>
-          {t('grocery.clearChecked')}
-        </Button>
+        <GlyphButton variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmClear(true)} glyph="🧹" label={t('grocery.clearChecked')} />
       )}
       {confirmClear && (
         <>
@@ -239,7 +235,7 @@ function BoughtDialog({
           </div>
           <DialogFooter>
             <GlyphButton type="button" variant="ghost" onClick={onCancel} glyph="❌" label={t('common.cancel')} />
-            <Button type="submit" size="lg" disabled={busy || !bought}>{t('grocery.gotIt')}</Button>
+            <GlyphButton type="submit" size="lg" disabled={busy || !bought} glyph="✅" label={t('grocery.gotIt')} />
           </DialogFooter>
         </form>
       </DialogContent>

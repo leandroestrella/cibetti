@@ -110,7 +110,7 @@ export function RecipeDetailPage() {
               aria-label={recipe.favorite ? t('recipes.unfavorite') : t('recipes.favorite')}
               onClick={() => void favorite(() => toggleFavorite(recipe.id), setRecipe)}
             >
-              {recipe.favorite ? '⭐' : '➕'}
+              {recipe.favorite ? '⭐' : '☆'}
             </Button>
           )}
           {authorized && (

@@ -207,9 +207,7 @@ export function EditPantryDialog({ row, onClose }: { row: PantryItem; onClose: (
         {row.needsReview && (
           <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
             <p>🦉 {t('pantry.reviewWhy')}</p>
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => save({ qty: row.qty, needsReview: false })}>
-              {t('pantry.looksRight')}
-            </Button>
+            <GlyphButton size="sm" variant="outline" disabled={busy} onClick={() => save({ qty: row.qty, needsReview: false })} glyph="✅" label={t('pantry.looksRight')} />
           </div>
         )}
 
@@ -247,16 +245,15 @@ export function EditPantryDialog({ row, onClose }: { row: PantryItem; onClose: (
             <div className="flex flex-wrap items-center justify-end gap-2 rounded-md border p-3 text-sm">
               <span className="mr-auto">{t('pantry.removeConfirm')}</span>
               <GlyphButton type="button" size="sm" variant="ghost" onClick={() => setConfirmDelete(false)} glyph="❌" label={t('common.cancel')} />
-              <Button
+              <GlyphButton
                 type="button" size="sm" variant="destructive" disabled={busy}
                 onClick={() => void run(() => deletePantryItem(row.ingredientId, row.item), apply).then(done)}
-              >
-                {t('pantry.remove')}
-              </Button>
+                glyph="🗑️" label={t('pantry.remove')}
+              />
             </div>
           ) : (
             <DialogFooter className="sm:justify-between">
-              <Button type="button" variant="ghost" onClick={() => setConfirmDelete(true)}>{t('pantry.remove')}</Button>
+              <GlyphButton type="button" variant="ghost" onClick={() => setConfirmDelete(true)} glyph="🗑️" label={t('pantry.remove')} />
               <div className="flex gap-2">
                 <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
                 <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />

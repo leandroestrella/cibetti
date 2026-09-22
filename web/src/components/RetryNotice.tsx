@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 
 /**
  * Shown when a read can't reach the backend — a cold Apps Script can time out
@@ -12,9 +12,9 @@ export function RetryNotice({ onRetry, message }: { onRetry: () => void; message
   return (
     <div className="py-12 text-center">
       <p className="text-sm text-muted-foreground">{message ?? t('common.loadFailed')}</p>
-      <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
-        {t('common.retry')}
-      </Button>
+      <div className="mt-3">
+        <GlyphButton variant="outline" size="sm" onClick={onRetry} glyph="🔄" label={t('common.retry')} />
+      </div>
     </div>
   )
 }

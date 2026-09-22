@@ -2,7 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { saveRecipeImage } from '@/api/client'
 import { RecipeImage } from '@/components/RecipeImage'
-import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { FieldLabel } from '@/components/FieldHint'
 import { Input } from '@/components/ui/input'
 import { useWriteAction } from '@/hooks/useWriteAction'
@@ -62,16 +62,10 @@ export function RecipeImageField({
       <Input id="r-image" type="url" value={value} onChange={(e) => onChange(e.target.value)} />
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {camera && (
-          <Button type="button" size="sm" variant="outline" disabled={busy || !saved} onClick={() => cameraRef.current?.click()}>
-            {t('editor.imageCamera')}
-          </Button>
+          <GlyphButton type="button" size="sm" variant="outline" disabled={busy || !saved} onClick={() => cameraRef.current?.click()} glyph="📷" label={t('editor.imageCamera')} />
         )}
-        <Button type="button" size="sm" variant="outline" disabled={busy || !saved} onClick={() => fileRef.current?.click()}>
-          {t('editor.imageUpload')}
-        </Button>
-        <Button type="button" size="sm" variant="outline" disabled={busy || !copyable} onClick={() => store(async () => ({ url: value.trim() }))}>
-          {t('editor.imageCopy')}
-        </Button>
+        <GlyphButton type="button" size="sm" variant="outline" disabled={busy || !saved} onClick={() => fileRef.current?.click()} glyph="📤" label={t('editor.imageUpload')} />
+        <GlyphButton type="button" size="sm" variant="outline" disabled={busy || !copyable} onClick={() => store(async () => ({ url: value.trim() }))} glyph="📥" label={t('editor.imageCopy')} />
         {busy && <span className="text-muted-foreground text-xs">{t('editor.imageSaving')}</span>}
       </div>
       <p className="text-muted-foreground text-xs">{saved ? t('editor.imageHint') : t('editor.imageNeedsRecipe')}</p>

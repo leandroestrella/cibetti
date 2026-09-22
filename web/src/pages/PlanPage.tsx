@@ -63,7 +63,7 @@ export function PlanPage() {
       <Button variant="ghost" size="sm" onClick={() => setAnchor(addDays(anchor, -7))} aria-label={t('plan.previous')}>←</Button>
       <span className="tabular-nums">{weekKey(anchor)}</span>
       <Button variant="ghost" size="sm" onClick={() => setAnchor(addDays(anchor, 7))} aria-label={t('plan.next')}>→</Button>
-      {!days.includes(today) && <Button variant="ghost" size="sm" onClick={() => setAnchor(today)}>{t('plan.thisWeek')}</Button>}
+      {!days.includes(today) && <GlyphButton variant="ghost" size="sm" onClick={() => setAnchor(today)} glyph="📍" label={t('plan.thisWeek')} />}
     </div>
   )
 
@@ -71,9 +71,7 @@ export function PlanPage() {
     <>
       {slot && createPortal(toolbar, slot)}
       {adminSlot && createPortal(
-        <Button size="sm" disabled={inWeek.every((e) => !e.recipeId || e.status === 'skipped')} onClick={() => setGenerating(true)}>
-          {t('plan.generate')}
-        </Button>,
+        <GlyphButton size="sm" disabled={inWeek.every((e) => !e.recipeId || e.status === 'skipped')} onClick={() => setGenerating(true)} glyph="🛒" label={t('plan.generate')} />,
         adminSlot,
       )}
       {editing && <MealDialog entry={editing} onClose={() => setEditing(null)} />}
@@ -229,9 +227,7 @@ function MealDialog({ entry, onClose }: { entry: MealPlanEntry; onClose: () => v
           {error && <p className="text-destructive text-sm">{error}</p>}
           <DialogFooter className="sm:justify-between">
             {!isNew ? (
-              <Button type="button" variant="ghost" disabled={busy} onClick={() => void run(() => deletePlanEntry(entry.date, entry.slot), apply).then((ok) => { if (ok) onClose() })}>
-                {t('pantry.remove')}
-              </Button>
+              <GlyphButton type="button" variant="ghost" disabled={busy} onClick={() => void run(() => deletePlanEntry(entry.date, entry.slot), apply).then((ok) => { if (ok) onClose() })} glyph="🗑️" label={t('pantry.remove')} />
             ) : <span />}
             <div className="flex gap-2">
               <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />

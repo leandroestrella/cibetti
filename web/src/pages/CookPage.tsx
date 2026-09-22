@@ -242,7 +242,7 @@ function CookRunner() {
       </main>
 
       <footer className="sticky bottom-0 flex gap-3 border-t bg-background px-4 py-3">
-        <Button variant="outline" size="lg" className="flex-1" disabled={page === 0} onClick={() => go(-1)}>{t('cook.previous')}</Button>
+        <GlyphButton variant="outline" size="lg" disabled={page === 0} onClick={() => go(-1)} glyph="◀️" label={t('cook.previous')} />
         <Button size="lg" className="flex-1" disabled={page === last} onClick={() => go(1)}>
           {page === 0 ? t('cook.start') : page === last - 1 ? t('cook.toFinish') : t('cook.next')}
         </Button>
@@ -309,12 +309,12 @@ function Step({ recipe, index }: { recipe: RecipeFull; index: number }) {
           <p className={`text-5xl tabular-nums ${T.isDone(timer, now) ? 'text-amber-600' : ''}`}>{formatClock(T.remainingMs(timer, now) / 1000)}</p>
           <div className="flex flex-wrap justify-center gap-2">
             {T.isRunning(timer) ? (
-              <Button size="lg" variant="outline" onClick={() => update(id, T.pause)}>{t('cook.pause')}</Button>
+              <GlyphButton size="lg" variant="outline" onClick={() => update(id, T.pause)} glyph="⏸️" label={t('cook.pause')} />
             ) : (
-              <Button size="lg" onClick={() => update(id, T.start)}>{t('cook.startTimer')}</Button>
+              <GlyphButton size="lg" onClick={() => update(id, T.start)} glyph="▶️" label={t('cook.startTimer')} />
             )}
             <Button size="lg" variant="outline" onClick={() => update(id, T.addMinute)}>+1 min</Button>
-            <Button size="lg" variant="ghost" onClick={() => update(id, (x) => T.reset(x))}>{t('cook.reset')}</Button>
+            <GlyphButton size="lg" variant="ghost" onClick={() => update(id, (x) => T.reset(x))} glyph="🔄" label={t('cook.reset')} />
           </div>
         </div>
       )}

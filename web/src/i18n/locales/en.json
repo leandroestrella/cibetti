@@ -260,7 +260,7 @@
     "imageUpload": "upload a photo",
     "imageCopy": "save a copy",
     "imageSaving": "saving the photo…",
-    "imageHint": "the camera and the upload keep the photo on our own host. \"save a copy\" does the same with the link above, so the recipe stops depending on another site.",
+    "imageHint": "📷 and 📤 keep the photo on our own host. 📥 (save a copy) does the same with the link above, so the recipe stops depending on another site.",
     "imageNeedsRecipe": "save the recipe first, then you can add a photo.",
     "summary": "one line about it",
     "notes": "notes",
