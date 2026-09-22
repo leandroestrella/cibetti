@@ -105,11 +105,11 @@ export function RecipeDetailPage() {
           )}
           {authorized && (
             <Button
-              size="sm" variant="ghost" aria-pressed={recipe.favorite}
+              size="sm" variant="ghost" className="text-xs" aria-pressed={recipe.favorite}
               aria-label={recipe.favorite ? t('recipes.unfavorite') : t('recipes.favorite')}
               onClick={() => void favorite(() => toggleFavorite(recipe.id), setRecipe)}
             >
-              {recipe.favorite ? '★' : '☆'}
+              {recipe.favorite ? '⭐' : '➕'}
             </Button>
           )}
           {authorized && (
