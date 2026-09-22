@@ -73,6 +73,12 @@
     "favorite": "agregar a favoritas",
     "unfavorite": "quitar de favoritas",
     "noneCookable": "con lo que hay en la cocina no sale nada. la lista de la compra está a un toque.",
+    "filters": "filtros",
+    "viewCards": "ver como tarjetas",
+    "viewTable": "ver como tabla",
+    "colRecipe": "receta",
+    "colStatus": "se puede hacer",
+    "colTime": "tiempo",
     "noneArchived": "nada archivado. todas las recetas siguen en juego."
   },
   "recipe": {

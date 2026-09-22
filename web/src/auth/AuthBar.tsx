@@ -39,11 +39,12 @@ export function AuthBar() {
     return (
       <div key="signed-in" className="flex min-w-0 items-center gap-2">
         <div className="min-w-0 text-right leading-tight">
-          <div className="truncate text-sm">{name}</div>
+          {/* On phones the picture stands for the name, which stays for screen readers. */}
+          <div className={`truncate text-sm ${picture ? 'sr-only sm:not-sr-only' : ''}`}>{name}</div>
           {!authorized && <div className="text-muted-foreground text-xs">{t('auth.notAuthorized')}</div>}
         </div>
         {picture && (
-          <img src={picture} alt="" className="size-7 shrink-0 rounded-full" referrerPolicy="no-referrer" />
+          <img src={picture} alt="" title={name} className="size-7 shrink-0 rounded-full" referrerPolicy="no-referrer" />
         )}
         <Button variant="outline" size="sm" className="shrink-0" onClick={signOut}>
           {t('auth.signOut')}

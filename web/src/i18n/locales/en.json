@@ -73,6 +73,12 @@
     "favorite": "add to favourites",
     "unfavorite": "remove from favourites",
     "noneCookable": "nothing you can make with what's in the kitchen. the shopping list is one tap away.",
+    "filters": "filters",
+    "viewCards": "show as cards",
+    "viewTable": "show as a table",
+    "colRecipe": "recipe",
+    "colStatus": "can you make it",
+    "colTime": "time",
     "noneArchived": "nothing archived. every recipe is still in play."
   },
   "recipe": {
