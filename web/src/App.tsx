@@ -9,6 +9,7 @@ import { AdminSlotContext, SubHeaderContext } from '@/components/subheader'
 import { LoadingAvatar } from '@/components/LoadingAvatar'
 import { Mascot } from '@/components/Mascot'
 import { useHideOnScroll } from '@/hooks/useHideOnScroll'
+import { useLoadingAvatarShown } from '@/hooks/useLoadingAvatarShown'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
@@ -66,11 +67,14 @@ function Layout({ children }: { children: ReactNode }) {
   const [adminSlot, setAdminSlot] = useState<HTMLDivElement | null>(null)
   const [avatarHovered, setAvatarHovered] = useState(false)
   const hidden = useHideOnScroll()
+  const loadingShown = useLoadingAvatarShown()
   // The hover lightbox is a fun extra, not something to show over more
   // important things on screen: auth still resolving, a write in flight
-  // (LoadingOverlay), or a page telling a signed-in-but-not-allowlisted
-  // visitor they can't use the app.
-  const avatarHoverDisabled = status === 'loading' || busy || (status === 'signed-in' && !authorized)
+  // (LoadingOverlay), a page or section showing the loading avatar, or a page
+  // telling a signed-in-but-not-allowlisted visitor they can't use the app.
+  // The hover itself is always tracked, so the lightbox closes when one of
+  // these starts and comes back when it ends if the pointer is still there.
+  const avatarHoverDisabled = status === 'loading' || busy || loadingShown || (status === 'signed-in' && !authorized)
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -179,10 +183,10 @@ function Layout({ children }: { children: ReactNode }) {
               to="/about"
               aria-label={t('nav.about')}
               title={t('nav.about')}
-              onMouseEnter={() => !avatarHoverDisabled && setAvatarHovered(true)}
+              onMouseEnter={() => setAvatarHovered(true)}
               onMouseLeave={() => setAvatarHovered(false)}
             >
-              <Mascot className="w-8 sm:w-10" />
+              <Mascot footer className="w-8 sm:w-10" />
             </Link>
             {avatarHovered &&
               !avatarHoverDisabled &&

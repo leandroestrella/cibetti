@@ -13,6 +13,7 @@ import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subhe
 import { SignInWall } from '@/components/SignInWall'
 import { FieldLabel } from '@/components/FieldHint'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
@@ -62,7 +63,7 @@ export function PlanPage() {
       <Button variant="ghost" size="sm" onClick={() => setAnchor(addDays(anchor, -7))} aria-label={t('plan.previous')}>←</Button>
       <span className="tabular-nums">{weekKey(anchor)}</span>
       <Button variant="ghost" size="sm" onClick={() => setAnchor(addDays(anchor, 7))} aria-label={t('plan.next')}>→</Button>
-      {!days.includes(today) && <Button variant="ghost" size="sm" onClick={() => setAnchor(today)}>{t('plan.thisWeek')}</Button>}
+      {!days.includes(today) && <GlyphButton variant="ghost" size="sm" onClick={() => setAnchor(today)} glyph="📍" label={t('plan.thisWeek')} />}
     </div>
   )
 
@@ -70,9 +71,7 @@ export function PlanPage() {
     <>
       {slot && createPortal(toolbar, slot)}
       {adminSlot && createPortal(
-        <Button size="sm" disabled={inWeek.every((e) => !e.recipeId || e.status === 'skipped')} onClick={() => setGenerating(true)}>
-          {t('plan.generate')}
-        </Button>,
+        <GlyphButton size="sm" disabled={inWeek.every((e) => !e.recipeId || e.status === 'skipped')} onClick={() => setGenerating(true)} glyph="🛒" label={t('plan.generate')} />,
         adminSlot,
       )}
       {editing && <MealDialog entry={editing} onClose={() => setEditing(null)} />}
@@ -88,7 +87,7 @@ export function PlanPage() {
       <ol className="space-y-3">
         {days.map((day) => (
           <li key={day} className={day === today ? 'rounded-lg border border-primary/40 p-3' : 'rounded-lg border p-3'}>
-            <h2 className="mb-1 text-sm font-medium first-letter:uppercase">
+            <h2 className="mb-1 text-sm font-medium">
               {dayLabel(day)} {day === today && <span className="ml-1 text-xs text-muted-foreground">{t('plan.today')}</span>}
             </h2>
             <ul className="divide-y">
@@ -228,13 +227,11 @@ function MealDialog({ entry, onClose }: { entry: MealPlanEntry; onClose: () => v
           {error && <p className="text-destructive text-sm">{error}</p>}
           <DialogFooter className="sm:justify-between">
             {!isNew ? (
-              <Button type="button" variant="ghost" disabled={busy} onClick={() => void run(() => deletePlanEntry(entry.date, entry.slot), apply).then((ok) => { if (ok) onClose() })}>
-                {t('pantry.remove')}
-              </Button>
+              <GlyphButton type="button" variant="ghost" disabled={busy} onClick={() => void run(() => deletePlanEntry(entry.date, entry.slot), apply).then((ok) => { if (ok) onClose() })} glyph="🗑️" label={t('pantry.remove')} />
             ) : <span />}
             <div className="flex gap-2">
-              <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
-              <Button type="submit" disabled={busy || !valid}>{t('common.save')}</Button>
+              <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
+              <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
             </div>
           </DialogFooter>
         </form>
@@ -292,7 +289,7 @@ function GenerateDialog({ days, onClose }: { days: string[]; onClose: () => void
         {preview && preview.unknownCount > 0 && <p className="text-xs text-muted-foreground">{t('plan.unknowns', { count: preview.unknownCount })}</p>}
         {error && <p className="text-destructive text-sm">{error}</p>}
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
+          <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
           <Button
             type="button"
             disabled={busy || !preview || preview.lines.length === 0}

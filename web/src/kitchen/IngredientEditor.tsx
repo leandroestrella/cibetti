@@ -6,7 +6,7 @@ import type { Ingredient } from '@/api/types'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { FieldHint, FieldLabel } from '@/components/FieldHint'
-import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
@@ -152,16 +152,15 @@ export function IngredientEditor({
           {error && <p className="text-destructive text-sm">{error}</p>}
           <DialogFooter className="sm:justify-between">
             {!isNew ? (
-              <Button
+              <GlyphButton
                 type="button" variant="ghost" disabled={busy}
                 onClick={() => void run(() => archiveIngredient(initial.id), (archived) => { upsertIngredient(archived); onClose() })}
-              >
-                {t('ingredients.archive')}
-              </Button>
+                glyph="🗃️" label={t('ingredients.archive')}
+              />
             ) : <span />}
             <div className="flex gap-2">
-              <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
-              <Button type="submit" disabled={busy || !valid}>{t('common.save')}</Button>
+              <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
+              <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
             </div>
           </DialogFooter>
         </form>

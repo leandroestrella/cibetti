@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { FieldLabel } from '@/components/FieldHint'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
@@ -120,9 +121,9 @@ export function SettingsPage() {
                 {t(`settings.list_${key}`)}
               </Button>
             ))}
-            <Button size="sm" className="ml-auto" onClick={() => setEditing({ draft: blankTerm(list), isNew: true })}>
-              {t('settings.add')}
-            </Button>
+            <span className="ml-auto">
+              <GlyphButton size="sm" onClick={() => setEditing({ draft: blankTerm(list), isNew: true })} glyph="➕" label={t('settings.add')} />
+            </span>
           </div>
 
           <p className="text-muted-foreground text-sm">{t('settings.count', { count: rows.length })}</p>
@@ -138,7 +139,7 @@ export function SettingsPage() {
                     {row.shown}
                     {row.shown !== row.name && <span className="text-muted-foreground ml-2 text-xs">{row.name}</span>}
                   </span>
-                  <span className={cn('text-muted-foreground text-xs', list === 'courses' && 'font-mono')}>{row.aside}</span>
+                  <span className={cn('text-muted-foreground text-xs', list === 'courses' && 'font-mono normal-case')}>{row.aside}</span>
                 </button>
               </li>
             ))}

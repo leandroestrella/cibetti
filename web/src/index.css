@@ -132,8 +132,22 @@
   * {
     @apply border-border outline-ring/50;
     }
+  /* Everything reads in lowercase, including what comes from the sheet
+     (titles, names, list terms). It's display only: the sheet keeps what was
+     typed, so search and matching don't change. On body rather than the app
+     root so dialogs, tooltips and the lightbox, which portal here, follow. */
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground lowercase;
+    }
+  /* The preflight turns the transform off on buttons and selects; they follow
+     the page like any other text. */
+  button, select {
+    text-transform: inherit;
+    }
+  /* Kept as they are: what's being typed (saved as typed), code, and anything
+     marked normal-case (addresses, ids, a course's code). */
+  input, textarea, code, pre, kbd {
+    text-transform: none;
     }
   html {
     @apply font-sans;

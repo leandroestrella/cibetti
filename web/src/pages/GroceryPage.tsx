@@ -14,6 +14,7 @@ import { SignInWall } from '@/components/SignInWall'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { FieldLabel } from '@/components/FieldHint'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -92,13 +93,9 @@ export function GroceryPage() {
 
   const toolbar = (
     <div className="flex items-center gap-2 py-2">
-      <Button variant={hideChecked ? 'secondary' : 'ghost'} size="sm" onClick={() => setHideChecked(!hideChecked)}>
-        {t('grocery.hideChecked')}
-      </Button>
+      <GlyphButton variant={hideChecked ? 'secondary' : 'ghost'} size="sm" aria-pressed={hideChecked} onClick={() => setHideChecked(!hideChecked)} glyph="🙈" label={t('grocery.hideChecked')} />
       {checkedCount > 0 && !confirmClear && (
-        <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmClear(true)}>
-          {t('grocery.clearChecked')}
-        </Button>
+        <GlyphButton variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmClear(true)} glyph="🧹" label={t('grocery.clearChecked')} />
       )}
       {confirmClear && (
         <>
@@ -109,7 +106,7 @@ export function GroceryPage() {
           >
             {t('grocery.clear')}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setConfirmClear(false)}>{t('common.cancel')}</Button>
+          <GlyphButton variant="ghost" size="sm" onClick={() => setConfirmClear(false)} glyph="❌" label={t('common.cancel')} />
         </>
       )}
     </div>
@@ -118,7 +115,7 @@ export function GroceryPage() {
   return (
     <>
       {slot && createPortal(toolbar, slot)}
-      {adminSlot && createPortal(<Button size="sm" onClick={() => setAdding(true)}>{t('grocery.add')}</Button>, adminSlot)}
+      {adminSlot && createPortal(<GlyphButton size="sm" onClick={() => setAdding(true)} glyph="➕" label={t('grocery.add')} />, adminSlot)}
       <AddGroceryDialog open={adding} onOpenChange={setAdding} />
       {checking && (
         <BoughtDialog
@@ -150,7 +147,7 @@ export function GroceryPage() {
               <li key={`${r.ingredientId ?? ''}-${r.item}`} className="flex items-center gap-2 text-sm">
                 <span className="flex-1">{nameOf(r.ingredientId, r.item)}</span>
                 <QuantityText qty={r.qty} className="tabular-nums text-muted-foreground" />
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => addRestock([r])}>{t('grocery.add')}</Button>
+                <GlyphButton size="sm" variant="ghost" disabled={busy} onClick={() => addRestock([r])} glyph="➕" label={t('grocery.add')} />
               </li>
             ))}
           </ul>
@@ -164,7 +161,7 @@ export function GroceryPage() {
       <div className="space-y-5">
         {groups.map(([aisle, rows]) => (
           <section key={aisle}>
-            <h2 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <h2 className="mb-1 text-xs font-medium tracking-wide text-muted-foreground">
               {aisle || t('grocery.noAisle')}
             </h2>
             <ul className="divide-y rounded-lg border">
@@ -237,8 +234,8 @@ function BoughtDialog({
             <Input id="grocery-bought" autoFocus inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!bought} />
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onCancel}>{t('common.cancel')}</Button>
-            <Button type="submit" size="lg" disabled={busy || !bought}>{t('grocery.gotIt')}</Button>
+            <GlyphButton type="button" variant="ghost" onClick={onCancel} glyph="❌" label={t('common.cancel')} />
+            <GlyphButton type="submit" size="lg" disabled={busy || !bought} glyph="✅" label={t('grocery.gotIt')} />
           </DialogFooter>
         </form>
       </DialogContent>
@@ -288,8 +285,8 @@ function AddGroceryDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           )}
           {error && <p className="text-destructive text-sm">{error}</p>}
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={close}>{t('common.cancel')}</Button>
-            <Button type="submit" disabled={busy || !draft}>{t('grocery.add')}</Button>
+            <GlyphButton type="button" variant="ghost" onClick={close} glyph="❌" label={t('common.cancel')} />
+            <GlyphButton type="submit" disabled={busy || !draft} glyph="➕" label={t('grocery.add')} />
           </DialogFooter>
         </form>
       </DialogContent>

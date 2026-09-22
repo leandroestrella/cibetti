@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { useAuth } from './AuthProvider'
 
 /**
@@ -46,9 +47,7 @@ export function AuthBar() {
         {picture && (
           <img src={picture} alt="" title={name} className="size-7 shrink-0 rounded-full" referrerPolicy="no-referrer" />
         )}
-        <Button variant="outline" size="sm" className="shrink-0" onClick={signOut}>
-          {t('auth.signOut')}
-        </Button>
+        <GlyphButton variant="outline" size="sm" className="shrink-0" onClick={signOut} glyph="🚪" label={t('auth.signOut')} />
       </div>
     )
   }

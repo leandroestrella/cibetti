@@ -11,6 +11,7 @@ import { useLang } from '@/hooks/useLang'
 import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { Input } from '@/components/ui/input'
 import { blankIngredient, ingredientMatchesQuery, ingredientName, needsDataIds } from '@/lib/ingredients'
 
@@ -72,14 +73,14 @@ export function IngredientsPage() {
     <>
       {slot && createPortal(toolbar, slot)}
       {adminSlot && createPortal(
-        <Button size="sm" onClick={() => setEditing(blankIngredient())}>{t('ingredients.new')}</Button>,
+        <GlyphButton size="sm" onClick={() => setEditing(blankIngredient())} glyph="➕" label={t('ingredients.new')} />,
         adminSlot,
       )}
       {editing && <IngredientEditor initial={editing} onClose={() => setEditing(null)} />}
 
       <p className="mb-4 text-sm text-muted-foreground">{t('ingredients.count', { count: rows.length })}</p>
       {sheetErrors > 0 && (
-        <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs dark:border-amber-800 dark:bg-amber-950">
+        <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs dark:border-amber-800 dark:bg-amber-950 normal-case">
           🦉 {t('ingredients.sheetProblems', { count: sheetErrors })}
         </p>
       )}

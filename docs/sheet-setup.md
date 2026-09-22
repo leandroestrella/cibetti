@@ -139,7 +139,7 @@ two pairs are read **by row**:
 
 `Cuisines`, `Tags`, `Slots` and `Locations` are plain lists.
 
-the app's settings page writes to this tab: it adds a term to any of these lists, and changes a term's translations, its aisle or its course code. it never renames the plain column, because that's the name the other tabs store — renaming a term here doesn't rename it on rows that already use it. add the new one, change the rows, then remove the old one, and do that last part in the sheet.
+the app's settings page writes to this tab: it adds a term to any of these lists, and changes a term's translations, its aisle or its course code. it never renames the plain column, because that's the name the other tabs store — renaming a term here doesn't rename it on rows that already use it. add the new one, change the rows, then remove the old one from the same page. it refuses to remove a term any recipe, ingredient, pantry row, shopping line or planned meal still uses, and says how many; a category takes its aisle out of the shopping-mode order when it was the last one in it.
 
 ### `Users` — who may sign in
 

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { LoadingDots } from '@/components/LoadingDots'
 import { Mascot } from '@/components/Mascot'
+import { useCountAsLoadingAvatar } from '@/hooks/useLoadingAvatarShown'
 
 /**
  * The shared "loading" visual: the mascot with a speech bubble above it (a
@@ -8,9 +9,12 @@ import { Mascot } from '@/components/Mascot'
  * square — leaves a clean rim at the tip). Used wherever a page is waiting on
  * data or a save instead of a plain skeleton or a line of text. The mascot is
  * the animated gif at lightbox size, as georgie and linkulino show it.
+ * While one is on screen the footer mascot's hover lightbox stays shut, so
+ * there's never a second large mascot on top of it.
  */
 export function LoadingAvatar() {
   const { t } = useTranslation()
+  useCountAsLoadingAvatar()
 
   return (
     <div className="flex flex-col items-center gap-6 py-8 text-center">

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { useLarder } from './LarderProvider'
 import { LoadingAvatar } from '@/components/LoadingAvatar'
 
@@ -17,7 +17,7 @@ export function LarderPending() {
   return (
     <div className="py-12 text-center">
       <p className="text-sm text-muted-foreground">{t('common.loadFailed')}</p>
-      <Button className="mt-3" variant="outline" size="sm" onClick={() => void reload()}>{t('common.retry')}</Button>
+      <div className="mt-3"><GlyphButton variant="outline" size="sm" onClick={() => void reload()} glyph="🔄" label={t('common.retry')} /></div>
     </div>
   )
 }

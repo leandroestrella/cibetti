@@ -37,7 +37,7 @@ flowchart LR
 - 🔗 **link a ricette altrove** — trovata su un blog o in un video e non hai voglia di trascriverla? salva il link. sta tra le ricette con una catena, filtri e preferiti funzionano anche lì, e quando la cucini davvero "trascrivila in cibetti" la trasforma in una ricetta vera senza perdere foto né numero
 - 📷 **una foto che resta** — scattala col telefono, prendila dal dispositivo, oppure incolla un link e premi "salvane una copia": l'immagine finisce sul tuo hosting, col nome della ricetta, e si vede ancora anni dopo che la pagina dove l'avevi trovata è sparita
 - 🕘 **un registro delle attività** — ogni modifica annotata con chi, quando, e cos'era esattamente prima
-- ⚙️ **le liste le allunghi tu** — portate, cucine, etichette, categorie, momenti del pasto e posti in dispensa vengono tutti da una scheda del foglio. una pagina di impostazioni li aggiunge da dentro l'app, così archiviare una ricetta sotto una cucina che nessuno ha ancora digitato non vuol più dire aprire il foglio di calcolo
+- ⚙️ **le liste le allunghi tu** — portate, cucine, etichette, categorie, momenti del pasto e posti in dispensa vengono tutti da una scheda del foglio. una pagina di impostazioni li aggiunge, e toglie quelli che non usa più niente, da dentro l'app, così archiviare una ricetta sotto una cucina che nessuno ha ancora digitato non vuol più dire aprire il foglio di calcolo
 - 🌍 **interfaccia in english, italiano ed español** — le ricette restano nella lingua in cui le hai scritte; nessuno dovrebbe tradurre tre volte la calligrafia di sua nonna. scegli la lingua sul tuo account e cibetti si apre in quella su ogni dispositivo in cui accedi
 
 ## stack tecnologico

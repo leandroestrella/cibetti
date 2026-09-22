@@ -198,7 +198,7 @@
     "title": "ingredienti",
     "count_one": "{{count}} ingrediente",
     "count_other": "{{count}} ingredienti",
-    "new": "nuovo",
+    "new": "nuovo ingrediente",
     "newTitle": "nuovo ingrediente",
     "slug": "id: {{slug}}",
     "name_en": "nome (inglese)",
@@ -260,7 +260,7 @@
     "imageUpload": "carica una foto",
     "imageCopy": "salvane una copia",
     "imageSaving": "sto salvando la foto…",
-    "imageHint": "la fotocamera e il caricamento tengono la foto sul nostro host. \"salvane una copia\" fa lo stesso con il link qui sopra, così la ricetta non dipende più da un altro sito.",
+    "imageHint": "📷 e 📤 tengono la foto sul nostro host. 📥 (salvane una copia) fa lo stesso con il link qui sopra, così la ricetta non dipende più da un altro sito.",
     "imageNeedsRecipe": "salva prima la ricetta, poi puoi aggiungere una foto.",
     "summary": "una riga per descriverla",
     "notes": "note",
@@ -507,6 +507,19 @@
     "newAisle": "\"{{aisle}}\" è un reparto nuovo, quindi serve una posizione",
     "courseCode": "codice",
     "hint_courseCode": "le tre lettere con cui inizia l’id di ogni ricetta di questa portata: primi → PRI. un id si assegna una volta sola e non cambia più, quindi sceglilo con cura.",
-    "renameNote": "togliere un termine resta un lavoro da foglio di calcolo: prima va spostato tutto ciò che lo usa."
+    "renameNote": "per rinominare un termine, aggiungi la parola nuova, sposta lì tutto ciò che usa la vecchia, poi toglila da qui.",
+    "remove": "togli",
+    "removeConfirm": "togliere \"{{name}}\" da questa lista?",
+    "inUse": "\"{{name}}\" è ancora usato da {{where}}. spostali prima su un'altra parola, poi toglilo.",
+    "use_recipes_one": "{{count}} ricetta",
+    "use_recipes_other": "{{count}} ricette",
+    "use_ingredients_one": "{{count}} ingrediente",
+    "use_ingredients_other": "{{count}} ingredienti",
+    "use_pantry_one": "{{count}} riga della dispensa",
+    "use_pantry_other": "{{count}} righe della dispensa",
+    "use_grocery_one": "{{count}} voce della lista",
+    "use_grocery_other": "{{count}} voci della lista",
+    "use_plan_one": "{{count}} pasto in programma",
+    "use_plan_other": "{{count}} pasti in programma"
   }
 }

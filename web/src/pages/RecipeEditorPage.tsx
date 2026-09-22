@@ -14,6 +14,7 @@ import { FieldHint, FieldLabel } from '@/components/FieldHint'
 import { RecipeImageField } from '@/components/RecipeImageField'
 import { SignInWall } from '@/components/SignInWall'
 import { Button } from '@/components/ui/button'
+import { GlyphButton } from '@/components/GlyphButton'
 import { Input } from '@/components/ui/input'
 import { QuantityText } from '@/quantity/QuantityText'
 import { resolveIngredient } from '@/lib/ingredients'
@@ -303,9 +304,9 @@ export function RecipeEditorPage() {
                     value={row.text}
                     onChange={(e) => setLinesDirty(lines.map((r) => (r.key === row.key ? { ...r, text: e.target.value } : r)))}
                   />
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setLinesDirty(move(lines, i, i - 1))} aria-label={t('editor.up')}>↑</Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setLinesDirty(move(lines, i, i + 1))} aria-label={t('editor.down')}>↓</Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setLinesDirty(lines.filter((r) => r.key !== row.key))} aria-label={t('editor.remove')}>✕</Button>
+                  <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setLinesDirty(move(lines, i, i - 1))} glyph="↑" label={t('editor.up')} />
+                  <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setLinesDirty(move(lines, i, i + 1))} glyph="↓" label={t('editor.down')} />
+                  <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setLinesDirty(lines.filter((r) => r.key !== row.key))} glyph="🗑️" label={t('editor.remove')} />
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   {line.item ? (
@@ -365,11 +366,11 @@ export function RecipeEditorPage() {
                     }}
                   />
                   <div className="flex flex-col">
-                    <Button type="button" variant="ghost" size="sm" disabled={i === 0} onClick={() => setStepsDirty(move(steps, i, 0))} aria-label={t('editor.top')}>⤒</Button>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(move(steps, i, i - 1))} aria-label={t('editor.up')}>↑</Button>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(move(steps, i, i + 1))} aria-label={t('editor.down')}>↓</Button>
-                    <Button type="button" variant="ghost" size="sm" disabled={i === steps.length - 1} onClick={() => setStepsDirty(move(steps, i, steps.length - 1))} aria-label={t('editor.bottom')}>⤓</Button>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setStepsDirty(steps.filter((s) => s.key !== step.key))} aria-label={t('editor.remove')}>✕</Button>
+                    <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" disabled={i === 0} onClick={() => setStepsDirty(move(steps, i, 0))} glyph="⤒" label={t('editor.top')} />
+                    <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setStepsDirty(move(steps, i, i - 1))} glyph="↑" label={t('editor.up')} />
+                    <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setStepsDirty(move(steps, i, i + 1))} glyph="↓" label={t('editor.down')} />
+                    <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" disabled={i === steps.length - 1} onClick={() => setStepsDirty(move(steps, i, steps.length - 1))} glyph="⤓" label={t('editor.bottom')} />
+                    <GlyphButton type="button" variant="ghost" size="sm" className="min-w-8" onClick={() => setStepsDirty(steps.filter((s) => s.key !== step.key))} glyph="🗑️" label={t('editor.remove')} />
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -409,22 +410,24 @@ export function RecipeEditorPage() {
           confirmArchive ? (
             <span className="flex items-center gap-2 text-sm">
               {t('editor.archiveConfirm')}
-              <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={() => void run(() => archiveRecipe(base.id), () => { setDirty(false); void reload(); navigate('/') })}>
-                {t('ingredients.archive')}
-              </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmArchive(false)}>{t('common.cancel')}</Button>
+              <GlyphButton
+                type="button" size="sm" variant="destructive" disabled={busy}
+                onClick={() => void run(() => archiveRecipe(base.id), () => { setDirty(false); void reload(); navigate('/') })}
+                glyph="🗃️" label={t('ingredients.archive')}
+              />
+              <GlyphButton type="button" size="sm" variant="ghost" onClick={() => setConfirmArchive(false)} glyph="❌" label={t('common.cancel')} />
             </span>
           ) : (
-            <Button type="button" variant="ghost" onClick={() => setConfirmArchive(true)}>{t('ingredients.archive')}</Button>
+            <GlyphButton type="button" variant="ghost" onClick={() => setConfirmArchive(true)} glyph="🗃️" label={t('ingredients.archive')} />
           )
         )}
         <div className="ml-auto flex gap-2">
-          <Button asChild variant="ghost">
+          <GlyphButton asChild variant="ghost" label={t('common.cancel')}>
             <Link to={cancelHref} onClick={(e) => { if (dirty && !window.confirm(t('editor.discard'))) e.preventDefault() }}>
-              {t('common.cancel')}
+              ❌
             </Link>
-          </Button>
-          <Button type="submit" disabled={busy || !valid}>{t('common.save')}</Button>
+          </GlyphButton>
+          <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
         </div>
       </footer>
     </form>

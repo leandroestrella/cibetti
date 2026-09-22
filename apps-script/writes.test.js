@@ -80,7 +80,7 @@ const q = (amount, unit) => ({ amount, unit })
 
 const GATED = ['kitchen', 'history', 'validate', ...['savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
   'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'saveRecipeImage',
-  'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'saveLanguage']]
+  'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'deleteTerm', 'saveLanguage']]
 
 test('every gated action refuses a missing, invalid, expired, foreign, unverified or unlisted token', () => {
   const exp = String(NOW.getTime() / 1000 + 600)
@@ -679,6 +679,56 @@ test('saveTerm takes a cuisine, which carries no translations', () => {
   assert.equal(res.ok, true)
   assert.ok(res.lists.cuisines.includes('japanese'))
   assert.deepEqual(w.history().map((e) => e.changes), ['list: cuisines; name: japanese; names: {"en":"japanese","it":"","es":""}'])
+})
+
+test('deleteTerm refuses a term some row still uses, saying where', () => {
+  const w = world()
+  assert.deepEqual(w.post({ action: 'deleteTerm', list: 'locations', name: 'FRIDGE' }), { ok: false, error: 'still in use: Pantry 1' })
+  const res = w.post({ action: 'deleteTerm', list: 'categories', name: 'dairy' })
+  assert.equal(res.ok, false)
+  assert.match(res.error, /^still in use: Ingredients \d+, Grocery 1$/)
+  assert.equal(w.post({ action: 'deleteTerm', list: 'slots', name: 'dinner' }).error, 'still in use: MealPlan 1')
+  assert.deepEqual(w.post({ action: 'deleteTerm', list: 'colours', name: 'red' }), { ok: false, error: 'unknown list: colours' })
+  assert.deepEqual(w.writes, [], 'a refused delete writes nothing')
+})
+
+test('deleteTerm drops an unused term, leaving the other lists on its row alone, and lands once when retried', () => {
+  const w = world()
+  w.post({ action: 'saveTerm', list: 'locations', name: 'cellar', names: { it: 'cantina', es: 'sótano' } })
+  const res = w.post({ action: 'deleteTerm', list: 'locations', name: 'Cellar' })
+  assert.equal(res.ok, true)
+  assert.ok(!res.lists.locations.some((l) => l.name === 'cellar'))
+  // The category that shares the row stays where it was.
+  assert.equal(res.lists.categories[3].name, 'bakery')
+  const again = w.post({ action: 'deleteTerm', list: 'locations', name: 'cellar' })
+  assert.deepEqual(again.lists, res.lists)
+  assert.deepEqual(w.history().slice(-1).map((e) => [e.entity, e.action, e.entityId]), [['list', 'delete', 'locations:cellar']])
+  assert.equal(w.history().filter((e) => e.action === 'delete' && e.entity === 'list').length, 1)
+})
+
+test('deleteTerm takes the last category of an aisle out of the walk, and hands the position on otherwise', () => {
+  const w = world()
+  w.post({ action: 'saveTerm', list: 'categories', name: 'pet food', aisle: 'pets', aisleOrder: 9 })
+  w.post({ action: 'saveTerm', list: 'categories', name: 'pet toys', aisle: 'pets' })
+  // A hand-edited sheet: only the first pets row carries the position.
+  const h = gas.indexHeaders(w.tabs.Lists[0])
+  const toys = w.tabs.Lists.findIndex((r) => r[h.Categories] === 'pet toys')
+  w.tabs.Lists[toys][h['Aisle order']] = ''
+  let res = w.post({ action: 'deleteTerm', list: 'categories', name: 'pet food' })
+  assert.equal(res.ok, true)
+  assert.equal(res.lists.aisleOrder.pets, 9, 'pet toys keeps the aisle in its place')
+  res = w.post({ action: 'deleteTerm', list: 'categories', name: 'pet toys' })
+  assert.equal(res.ok, true)
+  assert.equal(res.lists.aisleOrder.pets, undefined)
+  assert.equal(res.lists.categoryToAisle['pet toys'], undefined)
+})
+
+test('deleteTerm drops a cuisine, and a tag only once no recipe carries it', () => {
+  const w = world()
+  w.post({ action: 'saveTerm', list: 'cuisines', name: 'japanese' })
+  assert.ok(!w.post({ action: 'deleteTerm', list: 'cuisines', name: 'japanese' }).lists.cuisines.includes('japanese'))
+  const tagged = w.post({ action: 'deleteTerm', list: 'tags', name: 'quick' })
+  assert.match(tagged.error, /^still in use: Recipes \d+$/)
 })
 
 test('saveLanguage writes the caller own row, and only that row', () => {

@@ -21,7 +21,7 @@ the language is picked in this order: `?lng=es` in the url (handy for sharing a 
 edit the value in all three locale files. keys are grouped by area (`nav`, `pantry`, `grocery`, `recipe`, `cook`, `owl`…) and used in components as `t('grocery.add')`, so the three files must keep the same keys.
 
 - **plurals** use i18next's suffixes: `count_one` and `count_other`, picked by the `count` you pass.
-- **lowercase.** the interface is lowercase throughout; keep translations lowercase unless the language needs a capital.
+- **lowercase.** the interface is lowercase throughout, and the page shows it that way whatever the copy says (a `lowercase` transform on `body`, which also covers names and titles from the sheet). write the copy in lowercase anyway: some of it is shown as written (below). what's typed into a field, code, and anything marked `normal-case` (a course's code, a web address, the hint tooltips and the sheet-check notice, which quote `PRI` or `validateSheet`) keep their case.
 - **second person, short.** the app talks to you, and a phone screen is narrow.
 - **the owl** (`owl.*`) says one true thing at a time. keep it dry, never cute.
 - **field hints** (`hint_*`) are the "?" beside a form field: one sentence on what goes in that field, and what the app does with it. they live in the same area as the label they explain, so `editor.title` is explained by `editor.hint_title`.
@@ -30,7 +30,7 @@ edit the value in all three locale files. keys are grouped by area (`nav`, `pant
 
 a language is more than a locale file, because people type quantities in it. say you're adding french, `fr`:
 
-1. **the interface.** copy `en.json` to `fr.json` and translate it. add `{ code: 'fr', label: 'Français', flag: '🇫🇷' }` to `LANGUAGES` and `fr` to `resources` in `web/src/i18n/index.ts`. add `editor.lang_fr` to every locale, so the recipe editor can offer it.
+1. **the interface.** copy `en.json` to `fr.json` and translate it. add `{ code: 'fr', label: 'français', flag: '🇫🇷' }` to `LANGUAGES` and `fr` to `resources` in `web/src/i18n/index.ts`. add `editor.lang_fr` to every locale, so the recipe editor can offer it.
 2. **the parser.** add `'fr'` to `LangCode` and `LANG_CODES` in `web/src/lib/parse.ts`, then give it an entry in `UNIT_ALIASES` (`cuillère à soupe`, `pincée`, `selon le goût`…) and in `DISPLAY_UNIT`, add its connector words (`de`, `du`, `d'`) to `CONNECTORS`, and add it to `UNIT_LABEL` in `format.ts`. typescript points at every table still missing the new code. a word that now means different units in two languages stops parsing when the language isn't known, so check the new aliases against the existing tables, then run `npm test`.
 3. **the backend.** add `'fr'` to `LANG_CODES` in `apps-script/sheets.js`, a `Name (fr)` column to `COLUMNS.Ingredients` (read and written next to the others in `mapRowToIngredient` / `ingredientToCells`), and `'fr'` to `LIST_LANGS` in `apps-script/setup.js`. check that `ARTICLES` in `apps-script/ids.js` and `web/src/api/ids.ts` covers the language's articles (they're skipped when a recipe id takes its letters from the title; see [recipe ids](recipe-ids.md); french's already are) and french names to the starter data in `apps-script/seed.js`. run `npm test` in `apps-script/`.
 4. **the sheet.** push the backend and run `setupSheets` again: it appends `Name (fr)` to `Ingredients` and a `(fr)` sibling to each translated column of `Lists`. fill them in as you go; a blank translation falls back to the name in another language.
