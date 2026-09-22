@@ -113,8 +113,8 @@ export function RecipeDetailPage() {
             </Button>
           )}
           {authorized && (
-            <Button asChild size="sm" variant="ghost" className="ml-auto">
-              <Link to={`/recipe/${recipe.id}/edit`}>{t('editor.edit')}</Link>
+            <Button asChild size="sm" variant="ghost" className="ml-auto min-w-12 text-base">
+              <Link to={`/recipe/${recipe.id}/edit`} aria-label={t('editor.edit')} title={t('editor.edit')}>✏️</Link>
             </Button>
           )}
         </div>
