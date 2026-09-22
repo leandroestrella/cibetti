@@ -30,6 +30,7 @@ import { decodeJwt } from '@/auth/token'
 import { config, hasBackend } from '@/config'
 import { itemKey, needsDataIds } from '@/lib/ingredients'
 import { isWebUrl } from '@/lib/bookmark'
+import { termInUse, termUsage, withoutTerm } from '@/lib/terms'
 import { roundForStorage, type Quantity } from '@/lib/units'
 import type { LangCode } from '@/lib/parse'
 import type {
@@ -389,7 +390,7 @@ function send<T>(url: string, init: RequestInit, read: boolean, writeTimeoutMs =
  * of reporting an error for a save that worked. Every other write still goes
  * exactly once — replaying "add to the list" would add it twice.
  */
-const REPEATABLE_WRITES = new Set(['saveTerm', 'saveLanguage'])
+const REPEATABLE_WRITES = new Set(['saveTerm', 'deleteTerm', 'saveLanguage'])
 
 /** A repeatable write: confirmed like any write, then retried on a transient failure. */
 async function sendRepeatable<T>(url: string, init: RequestInit): Promise<T> {
@@ -1060,6 +1061,41 @@ export async function saveTerm(draft: TermDraft): Promise<Lists> {
   }
   invalidate(KEY.bootstrap)
   const data = await post<{ lists: Lists }>({ action: 'saveTerm', ...draft })
+  return data.lists
+}
+
+/**
+ * Drop a term from its list: the last step of a rename, once every row that
+ * used it has moved to another word. A term still in use is refused, here and
+ * by the backend, with where it's used. Answers with the whole taxonomy as it
+ * now reads.
+ */
+export async function deleteTerm(list: ListKey, name: string): Promise<Lists> {
+  if (!hasBackend) {
+    const usage = termUsage(list, name, store)
+    if (termInUse(usage)) {
+      const tabs = { recipes: 'Recipes', ingredients: 'Ingredients', pantry: 'Pantry', grocery: 'Grocery', plan: 'MealPlan' } as const
+      const where = (Object.keys(tabs) as (keyof typeof tabs)[]).filter((k) => usage[k] > 0).map((k) => `${tabs[k]} ${usage[k]}`)
+      throw new ApiError(`still in use: ${where.join(', ')}`)
+    }
+    const wanted = name.trim().toLowerCase()
+    const term = list === 'cuisines'
+      ? store.lists.cuisines.find((c) => c.toLowerCase() === wanted)
+      : store.lists[list].find((tm) => tm.name.toLowerCase() === wanted)?.name
+    if (term === undefined) return clone(store.lists)
+    const before = {
+      list, name: term,
+      names: list === 'cuisines' ? { en: term, it: '', es: '' } : store.lists[list].find((tm) => tm.name === term)!.names,
+      aisle: list === 'categories' ? store.lists.categoryToAisle[term] ?? '' : '',
+      aisleOrder: list === 'categories' ? store.lists.aisleOrder[store.lists.categoryToAisle[term]] ?? null : null,
+      courseCode: list === 'courses' ? store.lists.courseCodes[term] ?? '' : '',
+    }
+    store.lists = withoutTerm(store.lists, list, term)
+    mockLog('list', `${list}:${term}`, term, before, null)
+    return clone(store.lists)
+  }
+  invalidate(KEY.bootstrap)
+  const data = await post<{ lists: Lists }>({ action: 'deleteTerm', list, name })
   return data.lists
 }
 

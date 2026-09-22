@@ -507,6 +507,19 @@
     "newAisle": "\"{{aisle}}\" is a new aisle, so it needs a position",
     "courseCode": "code",
     "hint_courseCode": "the three letters every recipe id in this course opens with: primi → PRI. an id is minted once and never changes, so choose it with care.",
-    "renameNote": "removing a term is still a job for the spreadsheet: whatever uses it has to move first."
+    "renameNote": "to rename a term, add the new word, move whatever uses the old one over, then remove it here.",
+    "remove": "remove",
+    "removeConfirm": "remove \"{{name}}\" from this list?",
+    "inUse": "\"{{name}}\" is still used by {{where}}. move those to another word first, then remove it.",
+    "use_recipes_one": "{{count}} recipe",
+    "use_recipes_other": "{{count}} recipes",
+    "use_ingredients_one": "{{count}} ingredient",
+    "use_ingredients_other": "{{count}} ingredients",
+    "use_pantry_one": "{{count}} pantry row",
+    "use_pantry_other": "{{count}} pantry rows",
+    "use_grocery_one": "{{count}} shopping line",
+    "use_grocery_other": "{{count}} shopping lines",
+    "use_plan_one": "{{count}} planned meal",
+    "use_plan_other": "{{count}} planned meals"
   }
 }

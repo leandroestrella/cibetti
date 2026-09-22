@@ -37,7 +37,7 @@ flowchart LR
 - 🔗 **links to recipes elsewhere** — found one on a blog or in a video and not ready to type it out? save the link. it sits in the recipe list with a chain on it, filters and favourites work on it, and when you do cook it, "write it out in cibetti" turns it into a real recipe without losing its photo or its number
 - 📷 **a photo that stays** — take one with the phone, pick one from the device, or paste a link and press "save a copy": the picture lands on your own hosting, named after the recipe, so it keeps showing years after the page you found it on is gone
 - 🕘 **an activity log** — every change recorded with who, when, and exactly what it was before
-- ⚙️ **the lists are yours to extend** — courses, cuisines, tags, categories, meal slots and pantry places all come from one tab of the sheet. a settings page adds to them from inside the app, so filing a recipe under a cuisine nobody has typed yet no longer means opening the spreadsheet
+- ⚙️ **the lists are yours to extend** — courses, cuisines, tags, categories, meal slots and pantry places all come from one tab of the sheet. a settings page adds to them and removes what nothing uses any more from inside the app, so filing a recipe under a cuisine nobody has typed yet no longer means opening the spreadsheet
 - 🌍 **interface in english, italiano and español** — recipes stay in whichever language you wrote them; nobody should have to translate their grandmother's handwriting three times. pick the language on your account and cibetti opens in it on every device you sign in on
 
 ## tech stack

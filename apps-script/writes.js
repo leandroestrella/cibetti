@@ -28,7 +28,7 @@
 var WRITE_ACTIONS = [
   'savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
   'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'saveRecipeImage',
-  'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'saveLanguage',
+  'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'deleteTerm', 'saveLanguage',
 ]
 
 // ---------------------------------------------------------------------------
@@ -996,8 +996,9 @@ function listsFromContext_(ctx) {
  * there. The English name is what every other tab stores, so it is the key a
  * term is found by and the one thing a save never rewrites: renaming it here
  * would leave the rows that use it pointing at a word the list no longer has
- * (the sheet notes say to add the new term, move the rows, then drop the old
- * one). What a save does change is the translations and the paired cells.
+ * (the way to rename is to add the new term, move the rows, then drop the old
+ * one with deleteTerm). What a save does change is the translations and the
+ * paired cells.
  */
 WRITE_HANDLERS.saveTerm = function (body, ctx) {
   var specs = listSpecs()
@@ -1062,6 +1063,115 @@ WRITE_HANDLERS.saveTerm = function (body, ctx) {
     entity: 'list', entityId: key + ':' + term.name, label: term.name,
     before: existing ? existing.obj : null, after: term,
   })
+  return { lists: listsFromContext_(ctx) }
+}
+
+/**
+ * Where each list's terms are used: the tab, the column, and whether the cell
+ * holds several terms (a recipe's tags). An archived ingredient is gone from
+ * the app, so it doesn't hold a category; an archived recipe can still be
+ * opened and changed, so it does hold its course, cuisine and tags.
+ */
+function termUses_() {
+  return {
+    categories: [
+      { tab: 'Ingredients', column: COLUMNS.Ingredients.category, skipArchived: true },
+      { tab: 'Grocery', column: COLUMNS.Grocery.category },
+    ],
+    courses: [{ tab: 'Recipes', column: COLUMNS.Recipes.course }],
+    cuisines: [{ tab: 'Recipes', column: COLUMNS.Recipes.cuisine }],
+    tags: [{ tab: 'Recipes', column: COLUMNS.Recipes.tags, multi: true }],
+    slots: [{ tab: 'MealPlan', column: COLUMNS.MealPlan.slot }],
+    locations: [{ tab: 'Pantry', column: COLUMNS.Pantry.location }],
+  }
+}
+
+/**
+ * How many rows of each tab still use a term, matched case-insensitively,
+ * keyed by tab. Tabs where it isn't used are left out.
+ * @return {Object<string, number>}
+ */
+function termUsage_(ctx, key, name) {
+  var wanted = name.toLowerCase()
+  var uses = termUses_()[key] || []
+  var out = {}
+  for (var u = 0; u < uses.length; u++) {
+    var use = uses[u]
+    var table = ctx.table(use.tab)
+    if (table.h[use.column] === undefined) continue
+    var count = 0
+    for (var r = 0; r < table.rows.length; r++) {
+      var row = table.rows[r]
+      if (use.skipArchived && parseBool(cell(row, table.h, COLUMNS.Ingredients.archived))) continue
+      var value = cellToString(row[table.h[use.column]])
+      var words = use.multi ? splitMulti(value) : [value]
+      for (var w = 0; w < words.length; w++) {
+        if (words[w].toLowerCase() === wanted) { count++; break }
+      }
+    }
+    if (count) out[use.tab] = (out[use.tab] || 0) + count
+  }
+  return out
+}
+
+/**
+ * { list, name } → { lists }
+ *
+ * Drops a term from its list: the last step of a rename (add the new term,
+ * move the rows over, then drop the old one). A term some row still uses is
+ * refused, with the count per tab, so no recipe, ingredient, pantry, grocery
+ * or plan row is left holding a word the list no longer has. The Lists tab is
+ * columns of different lengths, so only this list's cells on the term's row
+ * are cleared — a category's aisle and aisle order with it — and the other
+ * lists sharing the row keep theirs. A term already gone is not an error, so
+ * a retried request lands once.
+ */
+WRITE_HANDLERS.deleteTerm = function (body, ctx) {
+  var L = COLUMNS.Lists
+  var specs = listSpecs()
+  var key = cellToString(body.list)
+  if (!Object.prototype.hasOwnProperty.call(specs, key)) throw new Error('unknown list: ' + body.list)
+  var spec = specs[key]
+  var table = ctx.table('Lists')
+  if (table.h[spec.column] === undefined) throw new Error('the Lists tab has no ' + spec.column + ' column')
+  var name = requireText_(body.name, 'name')
+
+  var usage = termUsage_(ctx, key, name)
+  var inUse = Object.keys(usage)
+  if (inUse.length) {
+    throw new Error('still in use: ' + inUse.map(function (tab) { return tab + ' ' + usage[tab] }).join(', '))
+  }
+
+  var wanted = name.toLowerCase()
+  var idx = termColumns_(table, spec)
+  var removed = null
+  for (var r = 0; r < table.rows.length; r++) {
+    var term = listTermOf_(table.rows[r], table, key, spec)
+    if (!term || term.name.toLowerCase() !== wanted) continue
+    if (!removed) removed = term
+    for (var c = 0; c < idx.length; c++) table.rows[r][idx[c]] = ''
+    table.dirty = true
+  }
+  if (!removed) return { lists: listsFromContext_(ctx) }
+
+  // Another category may still be in this aisle without a position of its own,
+  // having leant on the row just cleared: hand the position to it, so the
+  // aisle keeps its place in the walk. The last category out takes the aisle
+  // with it.
+  if (key === 'categories' && removed.aisle && removed.aisleOrder !== null) {
+    var aisleCol = table.h[L.aisle]
+    var orderCol = table.h[L.aisleOrder]
+    var heir = -1
+    var placed = false
+    for (var a = 0; a < table.rows.length && aisleCol !== undefined; a++) {
+      if (cellToString(table.rows[a][aisleCol]) !== removed.aisle) continue
+      if (parseNumber(cell(table.rows[a], table.h, L.aisleOrder)) !== null) { placed = true; break }
+      if (heir === -1) heir = a
+    }
+    if (!placed && heir !== -1 && orderCol !== undefined) table.rows[heir][orderCol] = removed.aisleOrder
+  }
+
+  ctx.log({ entity: 'list', entityId: key + ':' + removed.name, label: removed.name, before: removed, after: null })
   return { lists: listsFromContext_(ctx) }
 }
 

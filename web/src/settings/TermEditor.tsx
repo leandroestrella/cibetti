@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { saveTerm, type TermDraft } from '@/api/client'
+import { deleteTerm, saveTerm, type TermDraft } from '@/api/client'
 import type { ListKey } from '@/api/types'
 import { useKitchen } from '@/kitchen/KitchenProvider'
+import { useLarder } from '@/larder/LarderProvider'
+import { termInUse, termUsage, type TermUsage } from '@/lib/terms'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { FieldLabel } from '@/components/FieldHint'
 import { GlyphButton } from '@/components/GlyphButton'
+import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
@@ -21,16 +24,24 @@ const TRANSLATED: ListKey[] = ['categories', 'courses', 'tags', 'slots', 'locati
  * so an existing term's is shown but not editable: renaming it here would leave
  * every row that uses it pointing at a word the list no longer has. The way to
  * rename is the one the sheet notes give — add the new term, move the rows over,
- * then drop the old one. Translations and the paired fields (a category's aisle,
- * a course's code) are free to change: nothing else stores those.
+ * then remove the old one here. Translations and the paired fields (a
+ * category's aisle, a course's code) are free to change: nothing else stores
+ * those.
+ *
+ * Removing asks first, and is refused while any recipe, ingredient, pantry row,
+ * shopping line or planned meal still uses the term, saying how many: those
+ * rows would otherwise hold a word the list no longer has. A category takes its
+ * aisle out of the walk round the shop when it's the last one in it.
  */
 export function TermEditor({
   initial, isNew, onClose,
 }: { initial: TermDraft; isNew: boolean; onClose: () => void }) {
-  const { t } = useTranslation()
-  const { lists, applyLists } = useKitchen()
+  const { t, i18n } = useTranslation()
+  const { lists, applyLists, recipes, ingredients } = useKitchen()
+  const { pantry, grocery, plan, ready } = useLarder()
   const { run, busy, error } = useWriteAction()
   const list = initial.list
+  const [removing, setRemoving] = useState(false)
 
   const [name, setName] = useState(initial.name)
   const [names, setNames] = useState(initial.names)
@@ -70,6 +81,14 @@ export function TermEditor({
 
   const save = () => void run(() => saveTerm(draft), (saved) => {
     applyLists(saved)
+    onClose()
+  })
+
+  // Counted only once the pantry, list and plan have arrived; the backend
+  // checks again in any case.
+  const usage = ready ? termUsage(list, initial.name, { recipes, ingredients, pantry, grocery, plan }) : null
+  const remove = () => void run(() => deleteTerm(list, initial.name), (next) => {
+    applyLists(next)
     onClose()
   })
 
@@ -148,12 +167,37 @@ export function TermEditor({
           )}
 
           {error && <p className="text-destructive text-sm">{error}</p>}
-          <DialogFooter>
-            <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
-            <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
-          </DialogFooter>
+          {removing && usage ? (
+            <div className="flex flex-wrap items-center justify-end gap-2 rounded-md border p-3 text-sm">
+              {termInUse(usage) ? (
+                <span className="mr-auto">{t('settings.inUse', { name: initial.name, where: usageText(usage, t, i18n.resolvedLanguage) })}</span>
+              ) : (<>
+                <span className="mr-auto">{t('settings.removeConfirm', { name: initial.name })}</span>
+                <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={remove}>{t('settings.remove')}</Button>
+              </>)}
+              <GlyphButton type="button" size="sm" variant="ghost" onClick={() => setRemoving(false)} glyph="❌" label={t('common.cancel')} />
+            </div>
+          ) : (
+            <DialogFooter className={isNew ? undefined : 'sm:justify-between'}>
+              {!isNew && (
+                <Button type="button" variant="ghost" disabled={busy || !usage} onClick={() => setRemoving(true)}>{t('settings.remove')}</Button>
+              )}
+              <div className="flex gap-2">
+                <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
+                <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
+              </div>
+            </DialogFooter>
+          )}
         </form>
       </DialogContent>
     </Dialog>
   )
+}
+
+/** "2 recipes and 1 pantry row", in the reader's language. */
+function usageText(usage: TermUsage, t: (key: string, options?: Record<string, unknown>) => string, lang?: string): string {
+  const parts = (Object.keys(usage) as (keyof TermUsage)[])
+    .filter((k) => usage[k] > 0)
+    .map((k) => t(`settings.use_${k}`, { count: usage[k] }))
+  return new Intl.ListFormat(lang, { type: 'conjunction' }).format(parts)
 }

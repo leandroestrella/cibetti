@@ -507,6 +507,19 @@
     "newAisle": "\"{{aisle}}\" es una sección nueva, así que necesita una posición",
     "courseCode": "código",
     "hint_courseCode": "las tres letras con las que empieza el id de cada receta de este tiempo: primi → PRI. un id se asigna una sola vez y no cambia, así que elígelo con cuidado.",
-    "renameNote": "quitar un término sigue siendo tarea de la hoja de cálculo: primero hay que mover lo que lo usa."
+    "renameNote": "para renombrar un término, agrega la palabra nueva, pasa a ella lo que usa la vieja y después quítala desde aquí.",
+    "remove": "quitar",
+    "removeConfirm": "¿quitar \"{{name}}\" de esta lista?",
+    "inUse": "\"{{name}}\" todavía se usa en {{where}}. pásalos primero a otra palabra y después quítalo.",
+    "use_recipes_one": "{{count}} receta",
+    "use_recipes_other": "{{count}} recetas",
+    "use_ingredients_one": "{{count}} ingrediente",
+    "use_ingredients_other": "{{count}} ingredientes",
+    "use_pantry_one": "{{count}} fila de la despensa",
+    "use_pantry_other": "{{count}} filas de la despensa",
+    "use_grocery_one": "{{count}} línea de la lista",
+    "use_grocery_other": "{{count}} líneas de la lista",
+    "use_plan_one": "{{count}} comida planificada",
+    "use_plan_other": "{{count}} comidas planificadas"
   }
 }

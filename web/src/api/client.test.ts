@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  addGroceryItems, checkGroceryItem, clearCheckedGrocery, fetchMe, getBootstrap, getHistory,
+  addGroceryItems, checkGroceryItem, clearCheckedGrocery, deleteTerm, fetchMe, getBootstrap, getHistory,
   getKitchen, getRecipe, resetMockStore, saveLanguage, savePantryItem, saveTerm, uncheckGroceryItem,
 } from './client'
 import { itemKey } from '@/lib/ingredients'
@@ -162,6 +162,26 @@ describe('the taxonomy', () => {
     expect((await getHistory()).entries[0]).toMatchObject({
       entity: 'list', action: 'create', entityId: 'cuisines:japanese', label: 'japanese',
     })
+  })
+})
+
+describe('removing a term', () => {
+  it('drops an unused term, logs it, and answers with the taxonomy without it', async () => {
+    await saveTerm({ list: 'locations', name: 'cellar', names: { en: '', it: 'cantina', es: 'sótano' } })
+    const lists = await deleteTerm('locations', 'Cellar')
+    expect(lists.locations.some((l) => l.name === 'cellar')).toBe(false)
+    expect((await getBootstrap()).lists.locations.some((l) => l.name === 'cellar')).toBe(false)
+    expect((await getHistory()).entries[0]).toMatchObject({ entity: 'list', action: 'delete', entityId: 'locations:cellar' })
+  })
+
+  it('refuses a term something still uses, saying where', async () => {
+    await expect(deleteTerm('courses', 'primi')).rejects.toThrow(/^still in use: Recipes \d+$/)
+    expect((await getBootstrap()).lists.courses.some((c) => c.name === 'primi')).toBe(true)
+  })
+
+  it('takes a new aisle out of the walk with its last category', async () => {
+    await saveTerm({ list: 'categories', name: 'pet food', names: { en: '', it: '', es: '' }, aisle: 'pets', aisleOrder: 9 })
+    expect((await deleteTerm('categories', 'pet food')).aisleOrder.pets).toBeUndefined()
   })
 })
 
