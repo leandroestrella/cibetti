@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { archiveRecipe, getRecipe, saveRecipe } from '@/api/client'
+import { archiveRecipe, deleteRecipe, getRecipe, saveRecipe } from '@/api/client'
 import { mintRecipeId } from '@/api/ids'
 import type { Difficulty, RecipeFull, RecipeIngredient, RecipeStep } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
@@ -90,7 +90,8 @@ export function RecipeEditorPage() {
   const [paste, setPaste] = useState('')
   const [tags, setTags] = useState('')
   const [dirty, setDirty] = useState(false)
-  const [confirmArchive, setConfirmArchive] = useState(false)
+  // Archive and delete each ask first; only one question shows at a time.
+  const [confirming, setConfirming] = useState<'archive' | 'delete' | null>(null)
   // Which read failed, so a new recipe or a retry starts without the notice.
   const [reloadKey, setReloadKey] = useState(0)
   const [failedRead, setFailedRead] = useState<string | null>(null)
@@ -403,22 +404,29 @@ export function RecipeEditorPage() {
       </section>
       </>)}
 
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      {error && <p className="text-destructive text-sm">{/recipe in use/.test(error) ? t('editor.deleteInUse') : error}</p>}
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
         {!isNew && base && (
-          confirmArchive ? (
-            <span className="flex items-center gap-2 text-sm">
-              {t('editor.archiveConfirm')}
+          confirming ? (
+            <span className="flex flex-wrap items-center gap-2 text-sm">
+              {confirming === 'archive' ? t('editor.archiveConfirm') : t('editor.deleteConfirm')}
               <GlyphButton
                 type="button" size="sm" variant="destructive" disabled={busy}
-                onClick={() => void run(() => archiveRecipe(base.id), () => { setDirty(false); void reload(); navigate('/') })}
-                glyph="🗃️" label={t('ingredients.archive')}
+                onClick={() => void run(
+                  async () => { if (confirming === 'archive') await archiveRecipe(base.id); else await deleteRecipe(base.id) },
+                  () => { setDirty(false); void reload(); navigate('/') },
+                )}
+                glyph={confirming === 'archive' ? '🗃️' : '🗑️'}
+                label={confirming === 'archive' ? t('ingredients.archive') : t('editor.delete')}
               />
-              <GlyphButton type="button" size="sm" variant="ghost" onClick={() => setConfirmArchive(false)} glyph="❌" label={t('common.cancel')} />
+              <GlyphButton type="button" size="sm" variant="ghost" onClick={() => setConfirming(null)} glyph="❌" label={t('common.cancel')} />
             </span>
           ) : (
-            <GlyphButton type="button" variant="ghost" onClick={() => setConfirmArchive(true)} glyph="🗃️" label={t('ingredients.archive')} />
+            <span className="flex items-center gap-2">
+              <GlyphButton type="button" variant="ghost" onClick={() => setConfirming('archive')} glyph="🗃️" label={t('ingredients.archive')} />
+              <GlyphButton type="button" variant="ghost" onClick={() => setConfirming('delete')} glyph="🗑️" label={t('editor.delete')} />
+            </span>
           )
         )}
         <div className="ml-auto flex gap-2">

@@ -79,7 +79,7 @@ const q = (amount, unit) => ({ amount, unit })
 // ---------------------------------------------------------------------------
 
 const GATED = ['kitchen', 'history', 'validate', ...['savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
-  'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'saveRecipeImage',
+  'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'deleteRecipe', 'toggleFavorite', 'saveRecipeImage',
   'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'deleteTerm', 'saveLanguage']]
 
 test('every gated action refuses a missing, invalid, expired, foreign, unverified or unlisted token', () => {
@@ -455,6 +455,43 @@ test('archiveRecipe and toggleFavorite change only their flag', () => {
   assert.equal(archived.recipe.archived, true)
   assert.equal(gas.readBootstrap(w.deps.readTab).recipes.find((r) => r.id === w.ids.pomodoro).archived, true)
   assert.deepEqual(w.history().map((e) => e.action), ['favorite', 'favorite', 'archive'])
+})
+
+test('deleteRecipe removes the card, its lines and its steps, keeping it all in History', () => {
+  const w = world()
+  const id = w.ids.tiramisu
+  const lines = w.tabs.RecipeIngredients.length
+  const had = gas.readRecipe(w.deps.readTab, id)
+  assert.deepEqual(w.post({ action: 'deleteRecipe', id }), { ok: true, id })
+  assert.equal(gas.readRecipe(w.deps.readTab, id), null)
+  assert.equal(gas.readBootstrap(w.deps.readTab).recipes.some((r) => r.id === id), false)
+  assert.equal(w.read('RecipeIngredients', gas.mapRowToRecipeIngredient).some((l) => l.recipeId === id), false)
+  assert.equal(w.read('RecipeSteps', gas.mapRowToRecipeStep).some((st) => st.recipeId === id), false)
+  assert.equal(w.tabs.RecipeIngredients.length, lines - had.ingredients.length)
+  const last = w.history().at(-1)
+  assert.equal(last.action, 'delete')
+  assert.equal(last.entityId, id)
+  assert.equal(w.locks(), 1)
+  assert.match(w.post({ action: 'deleteRecipe', id }).error, /no recipe/)
+})
+
+test('deleteRecipe refuses a recipe still on a planned meal, and allows it once cooked', () => {
+  const w = world()
+  const id = w.ids.pomodoro
+  assert.match(w.post({ action: 'deleteRecipe', id }).error, /recipe in use: 1 planned meal/)
+  assert.notEqual(gas.readRecipe(w.deps.readTab, id), null)
+  w.post({ action: 'savePlanEntry', entry: { date: '2026-09-17', slot: 'dinner', recipeId: id, title: 'pasta al pomodoro', status: 'cooked' } })
+  assert.equal(w.post({ action: 'deleteRecipe', id }).ok, true)
+})
+
+test('a deleted recipe number is never minted again', () => {
+  const w = world()
+  const id = w.ids.tiramisu
+  const { course } = gas.readRecipe(w.deps.readTab, id)
+  w.post({ action: 'deleteRecipe', id })
+  const next = w.post({ action: 'saveRecipe', recipe: newRecipe({ title: 'panna cotta', course }) }).recipe.id
+  assert.equal(next.slice(0, 3), id.slice(0, 3))
+  assert.notEqual(next.split('-')[2], id.split('-')[2])
 })
 
 test('saveRecipeImage stores a photo from the device and points the recipe at it', () => {

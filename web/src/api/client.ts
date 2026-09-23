@@ -781,6 +781,22 @@ export async function archiveRecipe(id: string, archived = true): Promise<Recipe
   return data.recipe
 }
 
+/**
+ * Delete a recipe for good: its card, lines and steps. The backend refuses one
+ * still on a planned meal. History keeps what it was.
+ */
+export async function deleteRecipe(id: string): Promise<void> {
+  if (!hasBackend) return mockWrite(() => {
+    mockRecipe(id)
+    if (store.plan.some((p) => p.recipeId === id && p.status !== 'cooked')) {
+      throw new ApiError('recipe in use: take it off the plan first')
+    }
+    store.recipes = store.recipes.filter((r) => r.id !== id)
+  })
+  invalidate(KEY.bootstrap, KEY.recipe(id))
+  await post<{ id: string }>({ action: 'deleteRecipe', id })
+}
+
 /** Star or unstar a recipe; without `favorite`, flips it. */
 export async function toggleFavorite(id: string, favorite?: boolean): Promise<RecipeFull> {
   if (!hasBackend) return mockWrite(() => {
