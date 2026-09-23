@@ -43,6 +43,7 @@ do this once per environment. each step ends with a way to check it worked; don'
    *check:* `curl -sL "https://script.google.com/macros/s/<deployment id>/exec?action=health"` answers `{"ok":true,…}`.
 6. **create the sign-in client** in the [google cloud console](https://console.cloud.google.com/apis/credentials): an oauth client id of type *web application*, with your site's origin (and `http://localhost:5173` for development) under authorized javascript origins. the consent screen only needs the basic sign-in scopes. while it's in *testing*, only the test users you list can sign in; add everyone on your `Users` tab, or publish it.
 7. **tell the backend about it.** in the editor, Project Settings → Script Properties, add `OAUTH_CLIENT_ID` with the client id. without it every sign-in is refused.
+   optional: `GEMINI_API_KEY` there too lets **import a recipe** ask gemini to read a recipe; without it the copy-the-prompt route still works. see [recipe import](recipe-import.md).
 8. **allow people in.** add a row per person to the `Users` tab: `Email` (their google account) and `Name`.
    *check:* sign in on the app; the pantry opens instead of the sign-in wall.
 

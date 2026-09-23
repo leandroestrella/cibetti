@@ -245,6 +245,11 @@ function BookmarkBody({ recipe, canWrite }: { recipe: RecipeFull; canWrite: bool
             <Link to={`/recipe/${recipe.id}/edit?convert=1`}>{t('bookmark.convert')}</Link>
           </Button>
         )}
+        {canWrite && (
+          <Button asChild size="lg" variant="outline" className="sm:h-11.5">
+            <Link to={`/recipe/import?bookmark=${encodeURIComponent(recipe.id)}`}>🪄 {t('bookmark.import')}</Link>
+          </Button>
+        )}
         <Button asChild size="lg" className="sm:h-11.5">
           <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer">
             {t('bookmark.open', { site })}<ExternalLink aria-hidden />

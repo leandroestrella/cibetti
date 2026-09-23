@@ -117,7 +117,8 @@
     "link": "link to the recipe",
     "hint_link": "the full address of the page with the recipe. if the address reads like a title, it fills in the title for you.",
     "badLink": "that doesn’t look like a web address. it should start with https://",
-    "duplicate": "already saved:"
+    "duplicate": "already saved:",
+    "import": "import it from its link"
   },
   "pantry": {
     "title": "pantry",
@@ -524,5 +525,36 @@
     "use_grocery_other": "{{count}} shopping lines",
     "use_plan_one": "{{count}} planned meal",
     "use_plan_other": "{{count}} planned meals"
+  },
+  "import": {
+    "title": "import a recipe",
+    "bookmarkTitle": "import “{{title}}” from its link",
+    "intro": "give it a link to a recipe page, or paste the recipe from a message, a note or a PDF. an AI reads it and the recipe opens in the editor, unsaved, for you to check.",
+    "link": "link to the recipe",
+    "hint_link": "the page is read by the app’s server, since a browser can’t read other sites. if a site refuses, paste the recipe below instead.",
+    "text": "or paste the recipe",
+    "textInstead": "or paste the recipe instead of reading the page",
+    "hint_text": "anything with the recipe in it: ingredients, method, servings, times. pasted text is used instead of the link.",
+    "automatic": "read it with AI",
+    "manual": "copy the prompt",
+    "demo": "sample data: both buttons give a made-up recipe, and nothing is sent anywhere.",
+    "working": "reading the recipe… this can take up to a minute.",
+    "unreadable": "that page couldn’t be read (the site may block it, or need a browser to show the recipe). paste the recipe text instead.",
+    "pasteInstead": "paste the text",
+    "noModel": "no AI model is set up for this kitchen. use “copy the prompt” instead: it works with any assistant you already use.",
+    "busy": "the AI model is busy right now. try again in a minute, or use “copy the prompt”.",
+    "manualTitle": "with your own assistant",
+    "manualStep1": "copy the prompt and paste it into any AI assistant (claude.ai, ChatGPT…).",
+    "manualStep2": "paste its whole answer below and use it.",
+    "prompt": "the prompt",
+    "hint_prompt": "it holds the recipe, the kitchen’s ingredient names so the lines match them, and what shape the answer should take.",
+    "copy": "copy the prompt",
+    "copied": "copied",
+    "reply": "the assistant’s answer",
+    "hint_reply": "paste all of it: extra words around the recipe are fine.",
+    "useReply": "use this answer",
+    "sampleReply": "fill in a sample answer",
+    "noJson": "that answer has no recipe in the shape asked for. check you pasted all of it, or ask the assistant again.",
+    "noRecipe": "that answer has no title, ingredients or steps in it."
   }
 }

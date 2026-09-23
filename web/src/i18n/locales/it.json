@@ -117,7 +117,8 @@
     "link": "link alla ricetta",
     "hint_link": "l’indirizzo completo della pagina con la ricetta. se l’indirizzo sembra un titolo, il titolo si compila da solo.",
     "badLink": "non sembra un indirizzo web. deve iniziare con https://",
-    "duplicate": "già salvata:"
+    "duplicate": "già salvata:",
+    "import": "importala dal link"
   },
   "pantry": {
     "title": "dispensa",
@@ -524,5 +525,36 @@
     "use_grocery_other": "{{count}} voci della lista",
     "use_plan_one": "{{count}} pasto in programma",
     "use_plan_other": "{{count}} pasti in programma"
+  },
+  "import": {
+    "title": "importa una ricetta",
+    "bookmarkTitle": "importa “{{title}}” dal suo link",
+    "intro": "dai il link a una pagina con la ricetta, oppure incollala da un messaggio, una nota o un PDF. un’IA la legge e la ricetta si apre nell’editor, non ancora salvata, da controllare.",
+    "link": "link alla ricetta",
+    "hint_link": "la pagina la legge il server dell’app, perché il browser non può leggere altri siti. se un sito rifiuta, incolla qui sotto la ricetta.",
+    "text": "oppure incolla la ricetta",
+    "textInstead": "oppure incolla la ricetta invece di leggere la pagina",
+    "hint_text": "qualsiasi testo con la ricetta: ingredienti, procedimento, porzioni, tempi. il testo incollato si usa al posto del link.",
+    "automatic": "leggila con l’IA",
+    "manual": "copia il prompt",
+    "demo": "dati di esempio: tutti e due i pulsanti danno una ricetta inventata, e non si manda niente da nessuna parte.",
+    "working": "sto leggendo la ricetta… può volerci fino a un minuto.",
+    "unreadable": "non sono riuscito a leggere quella pagina (il sito può bloccarla, o avere bisogno di un browser per mostrare la ricetta). incolla il testo della ricetta.",
+    "pasteInstead": "incolla il testo",
+    "noModel": "per questa cucina non c’è un modello di IA configurato. usa “copia il prompt”: funziona con qualsiasi assistente che usi già.",
+    "busy": "il modello di IA è occupato. riprova tra un minuto, o usa “copia il prompt”.",
+    "manualTitle": "con il tuo assistente",
+    "manualStep1": "copia il prompt e incollalo in un assistente di IA (claude.ai, ChatGPT…).",
+    "manualStep2": "incolla qui sotto tutta la risposta e usala.",
+    "prompt": "il prompt",
+    "hint_prompt": "contiene la ricetta, i nomi degli ingredienti della cucina perché le righe corrispondano, e la forma che deve avere la risposta.",
+    "copy": "copia il prompt",
+    "copied": "copiato",
+    "reply": "la risposta dell’assistente",
+    "hint_reply": "incollala tutta: le parole in più intorno alla ricetta vanno bene.",
+    "useReply": "usa questa risposta",
+    "sampleReply": "metti una risposta di esempio",
+    "noJson": "in quella risposta non c’è una ricetta nella forma chiesta. controlla di averla incollata tutta, o richiedila all’assistente.",
+    "noRecipe": "in quella risposta non ci sono titolo, ingredienti o passaggi."
   }
 }

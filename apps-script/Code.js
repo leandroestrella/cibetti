@@ -12,6 +12,7 @@
  *   - auth.js    allowlist decisions on verified token claims
  *   - history.js the before → after text written to the History tab
  *   - validate.js the sheet check validateSheet reports
+ *   - importer.js a recipe page's source, and the import prompt's reply
  *
  * Endpoints:
  *   GET  (public — recipes are shared by link)
@@ -21,7 +22,7 @@
  *        me | kitchen | history | validate | savePantry | deletePantry | deductPantry | addGrocery | checkGrocery |
  *        uncheckGrocery | clearChecked | saveIngredient | archiveIngredient |
  *        saveRecipe | archiveRecipe | toggleFavorite | saveRecipeImage |
- *        savePlanEntry | deletePlanEntry | recordCooked
+ *        savePlanEntry | deletePlanEntry | recordCooked | readRecipePage | importRecipe
  *
  * Run `setupSheets` once from the editor's Run menu on a new sheet (it also
  * grants the spreadsheet scope). Re-running it is safe: it adds missing tabs
@@ -33,13 +34,19 @@
  *
  * Scopes: `spreadsheets.currentonly` (the script only ever opens the sheet it
  * is bound to) and `script.external_request` (the tokeninfo call that checks a
- * sign-in token, and the recipe-image upload). Script Property
+ * sign-in token, the recipe-image upload, and a recipe import's page and model
+ * call). Script Property
  * `OAUTH_CLIENT_ID` must hold the web client id; without it every gated request
  * is refused. `IMAGE_UPLOAD_URL` and `IMAGE_UPLOAD_SECRET` point at the image
  * host (see cpanel/README.md); without them only `saveRecipeImage` is refused.
  * `IMAGE_UPLOAD_PREFIX` (optional, `dev-` on the development script) is put in
  * front of every filename, so two sheets sharing one host never overwrite each
  * other's photos.
+ *
+ * `GEMINI_API_KEY` (a Google AI Studio free-tier key) lets `importRecipe` ask
+ * Gemini for a recipe; `GEMINI_MODEL` overrides the model. Without the key only
+ * `importRecipe` is refused, and the app's copy-the-prompt route still works.
+ * See docs/recipe-import.md.
  */
 
 /**
@@ -78,6 +85,8 @@ function doPost(e) {
     withLock: withScriptLock_,
     fetchImage: fetchImage_,
     uploadImage: uploadImage_,
+    fetchPage: fetchPage_,
+    askModel: askGemini_,
   }))
 }
 
@@ -144,6 +153,82 @@ function fetchImage_(url) {
   } catch (err) {
     return { status: 0, contentType: '', bytes: 0, image: '' }
   }
+}
+
+/**
+ * Fetches another site's page for a recipe import. A request that cannot be
+ * made at all is status 0, as with images.
+ * @param {string} url
+ * @return {{status: number, contentType: string, html: string}}
+ */
+function fetchPage_(url) {
+  try {
+    var res = UrlFetchApp.fetch(url, {
+      muteHttpExceptions: true,
+      followRedirects: true,
+      // Some recipe sites refuse a request that doesn't look like a browser's.
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; cibetti recipe import)', 'Accept': 'text/html,application/xhtml+xml' },
+    })
+    var headers = res.getHeaders()
+    return {
+      status: res.getResponseCode(),
+      contentType: String(headers['Content-Type'] || headers['content-type'] || ''),
+      html: res.getContentText(),
+    }
+  } catch (err) {
+    return { status: 0, contentType: '', html: '' }
+  }
+}
+
+/**
+ * A free-tier Flash model. Google's free-tier model ids change faster than this
+ * file does (2.0 Flash was shut down in June 2026, and 2.5 Flash Lite answers
+ * 404 to free-tier keys); `GEMINI_MODEL` overrides it without a deploy.
+ */
+var DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'
+/** A long recipe as JSON, with room for the thinking newer Flash models spend from the same budget. */
+var GEMINI_MAX_OUTPUT_TOKENS = 8192
+
+/**
+ * Asks Gemini (the `generateContent` endpoint) for a JSON reply and returns its
+ * text. The key travels in a header, never in the address.
+ * @param {string} system
+ * @param {string} user
+ * @return {string}
+ */
+function askGemini_(system, user) {
+  var props = PropertiesService.getScriptProperties()
+  var apiKey = props.getProperty('GEMINI_API_KEY')
+  if (!apiKey) {
+    throw new Error('no AI model is set up (GEMINI_API_KEY); use "copy the prompt" instead, which needs no key')
+  }
+  var model = props.getProperty('GEMINI_MODEL') || DEFAULT_GEMINI_MODEL
+  var res = UrlFetchApp.fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
+    {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'x-goog-api-key': apiKey },
+      payload: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: user }] }],
+        generationConfig: { maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS, responseMimeType: 'application/json' },
+      }),
+      muteHttpExceptions: true,
+    },
+  )
+  var code = res.getResponseCode()
+  if (code === 404) throw new Error('Gemini model "' + model + '" not found: set GEMINI_MODEL to a current free-tier Flash model')
+  if (code === 429) throw new Error('the AI model is busy (free-tier limit reached); try again in a minute, or copy the prompt')
+  if (code !== 200) throw new Error('Gemini answered HTTP ' + code + ': ' + res.getContentText().slice(0, 300))
+  var body = JSON.parse(res.getContentText())
+  var candidate = body.candidates && body.candidates[0]
+  var text = ((candidate && candidate.content && candidate.content.parts) || [])
+    .map(function (part) { return part.text || '' })
+    .join('')
+  if (candidate && candidate.finishReason === 'MAX_TOKENS') throw new Error('the AI reply was cut off before it finished')
+  if (!text) throw new Error('Gemini answered with no text')
+  return text
 }
 
 /**

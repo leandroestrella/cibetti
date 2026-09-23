@@ -39,7 +39,7 @@ import type {
 } from './types'
 import { historyEntry } from '@/lib/history'
 import { mintGroceryId, mintIngredientId, mintRecipeId } from './ids'
-import { freshMockStore, mockBootstrap, mockKitchen, type MockStore } from './mock'
+import { freshMockStore, MOCK_IMPORT_REPLY, MOCK_IMPORT_SOURCE, mockBootstrap, mockKitchen, type MockStore } from './mock'
 
 /** Shape of every backend JSON response. */
 type ApiEnvelope<T> = ({ ok: true } & T) | { ok: false; error: string }
@@ -89,8 +89,14 @@ const HEDGE_AFTER_MS = 5_000
  */
 const RETRY_DELAYS_MS = [1_000, 3_000]
 
+/**
+ * A recipe import waits longer too: the backend may fetch another site's page
+ * and then waits for the AI model, which alone can take tens of seconds.
+ */
+const IMPORT_TIMEOUT_MS = 120_000
+
 /** POST actions that only read, and so are safe to send again. */
-const READ_ACTIONS = new Set(['me', 'kitchen', 'history', 'validate'])
+const READ_ACTIONS = new Set(['me', 'kitchen', 'history', 'validate', 'readRecipePage'])
 
 // ---------------------------------------------------------------------------
 // Read cache
@@ -421,6 +427,9 @@ async function post<T>(body: Record<string, unknown>, writeTimeoutMs = WRITE_TIM
     body: JSON.stringify(token ? { ...body, idToken: token } : body),
   }
   if (REPEATABLE_WRITES.has(String(body.action))) return sendRepeatable<T>(config.apiUrl, init)
+  // An import writes nothing, so there is no shown data to confirm first; it is
+  // sent once all the same, since each try spends the AI model's quota.
+  if (body.action === 'importRecipe') return attempt<T>(config.apiUrl, init, writeTimeoutMs)
   return send<T>(config.apiUrl, init, READ_ACTIONS.has(String(body.action)), writeTimeoutMs)
 }
 
@@ -1113,4 +1122,42 @@ export async function saveLanguage(language: LangCode | ''): Promise<Me> {
   }
   const data = await post<{ me: Me }>({ action: 'saveLanguage', language })
   return data.me
+}
+
+// ---------------------------------------------------------------------------
+// Starting a recipe from a link or a text
+// ---------------------------------------------------------------------------
+
+/** What a recipe page gives to read: its schema.org Recipe data, or its text. */
+export interface RecipePageSource {
+  source: string
+  kind: 'recipe-data' | 'page-text'
+}
+
+/**
+ * Fetches a recipe page through the backend (a browser can't read another
+ * site's page) for the copy-the-prompt route. A page that can't be read fails
+ * with an error starting "page unreadable".
+ */
+export async function readRecipePage(url: string): Promise<RecipePageSource> {
+  if (!hasBackend) return { source: MOCK_IMPORT_SOURCE, kind: 'page-text' }
+  const data = await post<RecipePageSource>({ action: 'readRecipePage', url })
+  return { source: data.source, kind: data.kind }
+}
+
+/**
+ * Sends the import prompt to the AI model through the backend, with the page at
+ * `url` or the pasted `text` put in as its source, and answers with the model's
+ * raw reply. Mock mode answers with a sample reply, as the model would.
+ */
+export async function importRecipe(
+  prompt: { system: string; user: string },
+  from: { url: string } | { text: string },
+): Promise<string> {
+  if (!hasBackend) {
+    await sleep(600)
+    return MOCK_IMPORT_REPLY
+  }
+  const data = await post<{ reply: string }>({ action: 'importRecipe', ...prompt, ...from }, IMPORT_TIMEOUT_MS)
+  return data.reply
 }

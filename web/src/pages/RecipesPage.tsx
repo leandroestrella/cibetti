@@ -214,6 +214,9 @@ export function RecipesPage() {
           <GlyphButton asChild size="sm" variant="outline" label={t('bookmark.add')}>
             <Link to="/recipe/new?bookmark=1">➕🔗</Link>
           </GlyphButton>
+          <GlyphButton asChild size="sm" variant="outline" label={t('import.title')}>
+            <Link to="/recipe/import">🪄</Link>
+          </GlyphButton>
           <GlyphButton asChild size="sm" label={t('editor.add')}><Link to="/recipe/new">➕📖</Link></GlyphButton>
         </div>,
         adminSlot,

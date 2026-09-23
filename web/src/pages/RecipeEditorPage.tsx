@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { archiveRecipe, getRecipe, saveRecipe } from '@/api/client'
 import { mintRecipeId } from '@/api/ids'
@@ -20,7 +20,8 @@ import { QuantityText } from '@/quantity/QuantityText'
 import { resolveIngredient } from '@/lib/ingredients'
 import { isWebUrl, sameLink, titleFromUrl } from '@/lib/bookmark'
 import { LANG_CODES, type LangCode } from '@/lib/parse'
-import { lineFromText, lineToText, splitIngredientList, splitStepList, suggestTimer, durationMinutes } from '@/lib/recipeDraft'
+import { lineFromText, lineToText, splitIngredientList, splitStepList, suggestTimer, durationMinutes, type PastedLine, type PastedStep } from '@/lib/recipeDraft'
+import { withImport, type ImportHandoff } from '@/lib/recipeImport'
 import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 const selectClass = 'border-input bg-background h-9 w-full rounded-md border px-3 text-sm'
@@ -32,6 +33,9 @@ interface StepRow { key: number; text: string; minutes: string; timer: boolean; 
 
 let nextKey = 1
 const key = () => nextKey++
+
+const lineRow = (p: PastedLine): LineRow => ({ key: key(), text: p.text, optional: false, group: p.group })
+const stepRow = (p: PastedStep): StepRow => ({ key: key(), text: p.text, minutes: p.minutes === null ? '' : String(p.minutes), timer: false, group: p.group })
 
 function emptyRecipe(lang: LangCode, bookmark: boolean): RecipeFull {
   return {
@@ -65,6 +69,10 @@ const minutesOf = (text: string): number | null => {
  * `?bookmark=1` creates a bookmark instead: a link to a recipe on another site,
  * with no lines or steps. `?convert=1` on a bookmark opens it as a recipe to
  * write out, keeping its id, link and photo.
+ *
+ * A recipe read by the import page arrives in the router's state and opens
+ * unsaved: on `/recipe/new` as a new recipe, on a bookmark's convert as what
+ * the bookmark doesn't already have.
  */
 export function RecipeEditorPage() {
   const { id } = useParams()
@@ -75,22 +83,26 @@ export function RecipeEditorPage() {
   const { recipes, lists, termOf, index, reload } = useKitchen()
   const { run, busy, error } = useWriteAction()
   const [params] = useSearchParams()
+  const location = useLocation()
   const convert = params.get('convert') === '1'
+  // Read once: a reload of the editor keeps the router state, and that is fine,
+  // since the recipe it holds was never saved.
+  const [handoff] = useState<ImportHandoff | null>(() => (location.state as ImportHandoff | null) ?? null)
 
   const [base, setBase] = useState<RecipeFull | null>(
     isNew ? emptyRecipe((i18n.resolvedLanguage ?? 'en') as LangCode, params.get('bookmark') === '1') : null,
   )
-  const [card, setCard] = useState<RecipeFull | null>(base)
+  const [card, setCard] = useState<RecipeFull | null>(() => (base && handoff ? withImport(base, handoff, false) : base))
   // The row "add a line" / "add a step" just created. It takes the focus, so
   // typing goes into it instead of pressing the still-focused button again
   // (a space on a focused button clicks it).
   const [added, setAdded] = useState<number | null>(null)
-  const [lines, setLines] = useState<LineRow[]>([])
-  const [steps, setSteps] = useState<StepRow[]>([])
+  const [lines, setLines] = useState<LineRow[]>(() => (isNew && handoff ? handoff.imported.lines.map(lineRow) : []))
+  const [steps, setSteps] = useState<StepRow[]>(() => (isNew && handoff ? handoff.imported.steps.map(stepRow) : []))
   const [paste, setPaste] = useState('')
   const [stepPaste, setStepPaste] = useState('')
-  const [tags, setTags] = useState('')
-  const [dirty, setDirty] = useState(false)
+  const [tags, setTags] = useState(() => (isNew && handoff ? (handoff.imported.fields.tags ?? []).join(', ') : ''))
+  const [dirty, setDirty] = useState(isNew && handoff !== null)
   const [confirmArchive, setConfirmArchive] = useState(false)
   // Which read failed, so a new recipe or a retry starts without the notice.
   const [reloadKey, setReloadKey] = useState(0)
@@ -106,11 +118,16 @@ export function RecipeEditorPage() {
         if (cancelled || !recipe) return
         setBase(recipe)
         if (convert && recipe.bookmark) {
-          setCard({ ...recipe, bookmark: false, servings: recipe.servings > 0 ? recipe.servings : 2 })
+          // A bookmark's servings stand for nothing, so the import's win.
+          const filled = handoff ? withImport({ ...recipe, servings: 0 }, handoff, true) : recipe
+          setCard({ ...filled, bookmark: false, servings: filled.servings > 0 ? filled.servings : recipe.servings > 0 ? recipe.servings : 2 })
+          setTags(filled.tags.join(', '))
+          setLines(handoff ? handoff.imported.lines.map(lineRow) : [])
+          setSteps(handoff ? handoff.imported.steps.map(stepRow) : [])
           setDirty(true)
-        } else {
-          setCard(recipe)
+          return
         }
+        setCard(recipe)
         setTags(recipe.tags.join(', '))
         setLines(recipe.ingredients.map((l) => ({ key: key(), text: lineToText(l, recipe.language), optional: l.optional, group: l.group })))
         setSteps(recipe.steps.map((s) => ({ key: key(), text: s.text, minutes: s.minutes === null ? '' : String(s.minutes), timer: s.timer, group: s.group })))
@@ -122,7 +139,7 @@ export function RecipeEditorPage() {
         trackReadFailed('editor', id, err)
       })
     return () => { cancelled = true }
-  }, [id, isNew, authorized, read, convert])
+  }, [id, isNew, authorized, read, convert, handoff])
 
   // Leaving with unsaved edits asks first (reload, tab close).
   useEffect(() => {
@@ -155,8 +172,7 @@ export function RecipeEditorPage() {
 
   // A list still sitting in the paste box counts as lines: saving without
   // pressing "split into lines" used to drop it silently.
-  const pastedRows = (text: string): LineRow[] =>
-    splitIngredientList(text).map((p) => ({ key: key(), text: p.text, optional: false, group: p.group }))
+  const pastedRows = (text: string): LineRow[] => splitIngredientList(text).map(lineRow)
   const addPasted = () => {
     const pasted = pastedRows(paste)
     if (!pasted.length) return
@@ -164,8 +180,7 @@ export function RecipeEditorPage() {
     setPaste('')
   }
   // The same for a pasted method: whatever is left in its box counts as steps.
-  const pastedStepRows = (text: string): StepRow[] =>
-    splitStepList(text).map((p) => ({ key: key(), text: p.text, minutes: p.minutes === null ? '' : String(p.minutes), timer: false, group: p.group }))
+  const pastedStepRows = (text: string): StepRow[] => splitStepList(text).map(stepRow)
   const addPastedSteps = () => {
     const pasted = pastedStepRows(stepPaste)
     if (!pasted.length) return

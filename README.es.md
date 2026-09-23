@@ -35,6 +35,7 @@ flowchart LR
 - 🍳 **modo cocina** — los pasos, a pantalla completa, con sus temporizadores, y al final un "saca esto de la cocina" opcional que resta lo que has usado. nunca resta lo que no sabe medir, y nunca deja que una fila de la despensa baje de cero
 - 🥕 **un catálogo de ingredientes trilingüe** — cada ingrediente lleva su nombre en inglés, italiano y español más todos los sinónimos que le enseñes, así una receta escrita en italiano encaja con una despensa llevada en inglés. cibetti nunca adivina un parecido; pregunta una vez, aprende la palabra, y a partir de ahí la conoce en los tres idiomas
 - 🔗 **links a recetas en otros sitios** — ¿la encontraste en un blog o en un video y no tienes ganas de escribirla? guarda el link. aparece entre las recetas con una cadena, los filtros y los favoritos también funcionan, y cuando la cocines de verdad "escribirla en cibetti" la convierte en una receta de verdad sin perder la foto ni el número
+- 🪄 **importar desde un enlace o un texto pegado** — dale la dirección de una página con la receta, o pégala desde un mensaje o un pdf, y un modelo de ia la lee en el editor para que la revises antes de guardar. puede pasar por el plan gratuito de gemini de google, o copias el prompt en el asistente que ya usas y pegas la respuesta: sin claves, sin cuentas
 - 📷 **una foto que se queda** — sácala con el móvil, elígela del dispositivo, o pega un enlace y pulsa "guarda una copia": la imagen acaba en tu propio hosting, con el nombre de la receta, y sigue viéndose años después de que la página donde la encontraste haya desaparecido
 - 🕘 **un registro de actividad** — cada cambio anotado con quién, cuándo, y qué era exactamente antes
 - ⚙️ **las listas las alargas tú** — tiempos, cocinas, etiquetas, categorías, momentos de comida y lugares de la despensa salen todos de una pestaña de la hoja. una página de ajustes los agrega, y quita los que ya nada usa, desde dentro de la app, así que archivar una receta bajo una cocina que nadie ha escrito todavía ya no significa abrir la hoja de cálculo
@@ -55,7 +56,7 @@ flowchart LR
 ```
 web/          la spa (vite + react)
 apps-script/  la api de backend (sincronizada con clasp)
-docs/         guías de mantenimiento (hoja, unidades, ids de recetas, traducciones, despliegue, copias de seguridad)
+docs/         guías de mantenimiento (hoja, unidades, ids de recetas, traducciones, despliegue, copias de seguridad, importar recetas)
 cpanel/       el receptor de fotos, para el hosting del propio sitio
 assets/       material de marca
 ```
@@ -83,6 +84,7 @@ los dos valores de configuración se pueden publicar sin problema — el client 
 - [traducciones](docs/translations.md) — añadir un idioma, o cambiar las palabras de uno que ya está
 - [despliegue](docs/deployment.md) — la separación entre desarrollo y producción, los secrets del repositorio, y cómo publicar los cambios
 - [copias de seguridad](docs/backups.md) — la copia diaria de la hoja guardada en el hosting, cómo probar una ejecución, y cómo restaurar una
+- [importar recetas](docs/recipe-import.md) — la clave de gemini, el camino de copiar el prompt, qué pide el prompt, y qué pasa cuando un sitio no se deja leer
 
 ## desarrollo
 

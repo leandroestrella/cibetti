@@ -35,6 +35,7 @@ flowchart LR
 - 🍳 **modalità cucina** — i passaggi, a tutto schermo, con i loro timer, e alla fine un "togli questo dalla cucina" facoltativo che scala quello che hai usato. non scala mai quello che non sa misurare, e non lascia mai andare una riga della dispensa sotto zero
 - 🥕 **un catalogo di ingredienti trilingue** — ogni ingrediente porta il suo nome inglese, italiano e spagnolo più tutti i sinonimi che gli insegni, così una ricetta scritta in italiano si aggancia a una dispensa tenuta in inglese. cibetti non tira mai a indovinare su una somiglianza; chiede una volta, impara la parola, e da lì in poi la conosce in tutte e tre le lingue
 - 🔗 **link a ricette altrove** — trovata su un blog o in un video e non hai voglia di trascriverla? salva il link. sta tra le ricette con una catena, filtri e preferiti funzionano anche lì, e quando la cucini davvero "trascrivila in cibetti" la trasforma in una ricetta vera senza perdere foto né numero
+- 🪄 **importa da un link o da un testo incollato** — dai l'indirizzo di una pagina con la ricetta, o incollala da un messaggio o da un pdf, e un modello di ia la legge nell'editor, da controllare prima di salvare. può passare dal piano gratuito di gemini di google, oppure copi il prompt nell'assistente che usi già e incolli la risposta: niente chiavi, niente account
 - 📷 **una foto che resta** — scattala col telefono, prendila dal dispositivo, oppure incolla un link e premi "salvane una copia": l'immagine finisce sul tuo hosting, col nome della ricetta, e si vede ancora anni dopo che la pagina dove l'avevi trovata è sparita
 - 🕘 **un registro delle attività** — ogni modifica annotata con chi, quando, e cos'era esattamente prima
 - ⚙️ **le liste le allunghi tu** — portate, cucine, etichette, categorie, momenti del pasto e posti in dispensa vengono tutti da una scheda del foglio. una pagina di impostazioni li aggiunge, e toglie quelli che non usa più niente, da dentro l'app, così archiviare una ricetta sotto una cucina che nessuno ha ancora digitato non vuol più dire aprire il foglio di calcolo
@@ -55,7 +56,7 @@ flowchart LR
 ```
 web/          la spa (vite + react)
 apps-script/  l'api di backend (sincronizzata con clasp)
-docs/         guide per chi mantiene (foglio, unità, id ricette, traduzioni, deploy, backup)
+docs/         guide per chi mantiene (foglio, unità, id ricette, traduzioni, deploy, backup, importazione ricette)
 cpanel/       il ricevitore delle foto, da mettere sull'hosting del sito
 assets/       materiale di brand
 ```
@@ -83,6 +84,7 @@ entrambi i valori di configurazione si possono pubblicare senza problemi — il 
 - [traduzioni](docs/translations.md) — aggiungere una lingua, o cambiare le parole di una già presente
 - [deploy](docs/deployment.md) — la separazione tra sviluppo e produzione, i secret del repository, e come pubblicare le modifiche
 - [backup](docs/backups.md) — la copia giornaliera del foglio salvata sull'hosting, come provare un'esecuzione, e come ripristinarne una
+- [importare ricette](docs/recipe-import.md) — la chiave gemini, la strada del copia il prompt, cosa chiede il prompt, e cosa succede quando un sito non si lascia leggere
 
 ## sviluppo
 

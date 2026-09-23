@@ -9,7 +9,7 @@ const path = require('node:path')
 const vm = require('node:vm')
 
 /** The files Apps Script runs, in the alphabetical order it loads them. */
-const SOURCES = ['Code.js', 'api.js', 'auth.js', 'history.js', 'ids.js', 'seed.js', 'setup.js', 'sheets.js', 'validate.js', 'writes.js']
+const SOURCES = ['Code.js', 'api.js', 'auth.js', 'history.js', 'ids.js', 'importer.js', 'seed.js', 'setup.js', 'sheets.js', 'validate.js', 'writes.js']
 
 /**
  * @param {Object=} globals extra globals (fakes for SpreadsheetApp and friends)

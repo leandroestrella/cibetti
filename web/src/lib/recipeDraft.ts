@@ -29,10 +29,18 @@ const BULLET_RE = /^\s*(?:[-*•·–—▪◦]|\d+[.)]\s)\s*/u
  * where it starts the prep note ("2 onions, finely chopped").
  */
 export function splitIngredientList(text: string): PastedLine[] {
+  const source = String(text ?? '').trim()
+  return ingredientLines(/\n/.test(source) ? source.split(/\r?\n/) : splitPantryText(source))
+}
+
+/**
+ * Lines already apart, one ingredient each (an import's list): bullets and
+ * numbering dropped, blanks skipped, headings kept as groups. A comma stays
+ * inside its line.
+ */
+export function ingredientLines(rawLines: string[]): PastedLine[] {
   const out: PastedLine[] = []
   let group = ''
-  const source = String(text ?? '').trim()
-  const rawLines = /\n/.test(source) ? source.split(/\r?\n/) : splitPantryText(source)
   for (const rawLine of rawLines) {
     const line = rawLine.replace(BULLET_RE, '').trim()
     if (!line) continue
