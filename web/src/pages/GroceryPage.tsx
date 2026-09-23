@@ -9,7 +9,7 @@ import { useLarder } from '@/larder/LarderProvider'
 import { LarderPending } from '@/larder/LarderPending'
 import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
-import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
+import { useAdminSlotContainer } from '@/components/subheader'
 import { SignInWall } from '@/components/SignInWall'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { FieldLabel } from '@/components/FieldHint'
@@ -40,7 +40,6 @@ export function GroceryPage() {
   const { grocery, pantry, loading, ready, apply, reload } = useLarder()
   const { aisleRank, nameOf, recipes, conversionOf } = useKitchen()
   const { run, busy, error } = useWriteAction()
-  const slot = useSubHeaderContainer()
   const adminSlot = useAdminSlotContainer()
   const [hideChecked, setHideChecked] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
@@ -91,8 +90,10 @@ export function GroceryPage() {
     return ''
   }
 
+  // On one line with ➕ in the header's action row, rather than a toolbar row of their own.
   const toolbar = (
-    <div className="flex items-center gap-2 py-2">
+    <div className="flex flex-wrap items-center gap-2">
+      <GlyphButton size="sm" onClick={() => setAdding(true)} glyph="➕" label={t('grocery.add')} />
       <GlyphButton variant={hideChecked ? 'secondary' : 'ghost'} size="sm" aria-pressed={hideChecked} onClick={() => setHideChecked(!hideChecked)} glyph="🙈" label={t('grocery.hideChecked')} />
       {checkedCount > 0 && !confirmClear && (
         <GlyphButton variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmClear(true)} glyph="🧹" label={t('grocery.clearChecked')} />
@@ -114,8 +115,7 @@ export function GroceryPage() {
 
   return (
     <>
-      {slot && createPortal(toolbar, slot)}
-      {adminSlot && createPortal(<GlyphButton size="sm" onClick={() => setAdding(true)} glyph="➕" label={t('grocery.add')} />, adminSlot)}
+      {adminSlot && createPortal(toolbar, adminSlot)}
       <AddGroceryDialog open={adding} onOpenChange={setAdding} />
       {checking && (
         <BoughtDialog

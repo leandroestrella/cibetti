@@ -260,7 +260,7 @@
     "imageUpload": "sube una foto",
     "imageCopy": "guarda una copia",
     "imageSaving": "guardando la foto…",
-    "imageHint": "📷 y 📤 dejan la foto en nuestro propio host. 📥 (guarda una copia) hace lo mismo con el enlace de arriba, así la receta deja de depender de otro sitio.",
+    "imageHint": "📷 y 📁 dejan la foto en nuestro propio host. 🌐 (guarda una copia) hace lo mismo con el enlace de arriba, así la receta deja de depender de otro sitio.",
     "imageNeedsRecipe": "guarda primero la receta y después le añades una foto.",
     "summary": "una línea sobre ella",
     "notes": "notas",
