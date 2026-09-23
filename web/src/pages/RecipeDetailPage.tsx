@@ -13,6 +13,7 @@ import { RetryNotice } from '@/components/RetryNotice'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { Button } from '@/components/ui/button'
 import { GlyphButton } from '@/components/GlyphButton'
+import { cn } from '@/lib/utils'
 import { LinePip, RecipePip } from '@/quantity/StatusPip'
 import { QuantityText } from '@/quantity/QuantityText'
 import { formatMinutes } from '@/lib/format'
@@ -238,17 +239,18 @@ function BookmarkBody({ recipe, canWrite }: { recipe: RecipeFull; canWrite: bool
       </p>
       {recipe.notes && <p className="whitespace-pre-line text-sm">{recipe.notes}</p>}
       {/* Laid out like servings and cook: the outlined one first, the main
-          one on the right, both as tall as the servings card. */}
-      <div className={actionRow}>
+          one on the right, both as tall as the servings card. Importing is a
+          glyph between them, so the two worded buttons keep their width. */}
+      <div className={cn(actionRow, canWrite && 'sm:grid-cols-[1fr_auto_1fr]')}>
         {canWrite && (
           <Button asChild size="lg" variant="outline" className="sm:h-11.5">
             <Link to={`/recipe/${recipe.id}/edit?convert=1`}>{t('bookmark.convert')}</Link>
           </Button>
         )}
         {canWrite && (
-          <Button asChild size="lg" variant="outline" className="sm:h-11.5">
-            <Link to={`/recipe/import?bookmark=${encodeURIComponent(recipe.id)}`}>🪄 {t('bookmark.import')}</Link>
-          </Button>
+          <GlyphButton asChild size="lg" variant="outline" className="sm:h-11.5" label={t('bookmark.import')}>
+            <Link to={`/recipe/import?bookmark=${encodeURIComponent(recipe.id)}`}>🪄</Link>
+          </GlyphButton>
         )}
         <Button asChild size="lg" className="sm:h-11.5">
           <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer">
