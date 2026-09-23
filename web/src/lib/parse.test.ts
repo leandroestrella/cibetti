@@ -75,6 +75,16 @@ describe('vague amounts', () => {
     expect(p('sal al gusto')).toMatchObject({ amount: null, unit: 'qb', name: 'sal' })
   })
 
+  it('reads a to-taste marker set off by a comma as the quantity, not a note', () => {
+    expect(p('pepe, q.b.')).toMatchObject({ amount: null, unit: 'qb', name: 'pepe', note: '' })
+    expect(p('sale fino, a piacere')).toMatchObject({ amount: null, unit: 'qb', name: 'sale fino', note: '' })
+    expect(p('salt, to taste')).toMatchObject({ amount: null, unit: 'qb', name: 'salt' })
+    expect(p('sal, a gusto')).toMatchObject({ amount: null, unit: 'qb', name: 'sal' })
+    expect(p('prezzemolo, tritato, q.b.')).toMatchObject({ amount: null, unit: 'qb', name: 'prezzemolo', note: 'tritato' })
+    // With an amount of its own, the marker stays what it was: a note.
+    expect(p('2 cipolle, q.b.')).toMatchObject({ amount: 2, unit: 'pcs', name: 'cipolle', note: 'q.b.' })
+  })
+
   it('reads a pinch as a real, tiny amount', () => {
     expect(p('1 pizzico di sale')).toMatchObject({ amount: 1, unit: 'pinch', name: 'sale' })
     expect(p('a pinch of salt')).toMatchObject({ unit: 'pinch', name: 'salt' })
@@ -179,5 +189,7 @@ describe('formatQuantityText', () => {
 
   it('keeps the prep note', () => {
     expect(formatQuantityText(parseQuantityText('2 cipolle, tritate'), 'it')).toBe('2 cipolle, tritate')
+    // A to-taste line keeps its note too, so reopening it in the editor loses nothing.
+    expect(formatQuantityText(parseQuantityText('prezzemolo q.b., tritato', 'it'), 'it')).toBe('prezzemolo q.b., tritato')
   })
 })

@@ -2,7 +2,7 @@
  * Turning typed and pasted recipe text into lines and steps, for the editor.
  *
  * Pure. The parser (`parse.ts`) does the quantity work; this adds what an
- * editor needs around it: splitting a pasted list, keeping section headings as
+ * editor needs around it: splitting a pasted list or method, keeping headings as
  * groups, writing a line back out for its input, and noticing when a step's
  * text names a duration worth a timer.
  */
@@ -29,10 +29,18 @@ const BULLET_RE = /^\s*(?:[-*•·–—▪◦]|\d+[.)]\s)\s*/u
  * where it starts the prep note ("2 onions, finely chopped").
  */
 export function splitIngredientList(text: string): PastedLine[] {
+  const source = String(text ?? '').trim()
+  return ingredientLines(/\n/.test(source) ? source.split(/\r?\n/) : splitPantryText(source))
+}
+
+/**
+ * Lines already apart, one ingredient each (an import's list): bullets and
+ * numbering dropped, blanks skipped, headings kept as groups. A comma stays
+ * inside its line.
+ */
+export function ingredientLines(rawLines: string[]): PastedLine[] {
   const out: PastedLine[] = []
   let group = ''
-  const source = String(text ?? '').trim()
-  const rawLines = /\n/.test(source) ? source.split(/\r?\n/) : splitPantryText(source)
   for (const rawLine of rawLines) {
     const line = rawLine.replace(BULLET_RE, '').trim()
     if (!line) continue
@@ -41,6 +49,40 @@ export function splitIngredientList(text: string): PastedLine[] {
       continue
     }
     out.push({ text: line, group })
+  }
+  return out
+}
+
+/** One step of a pasted method, with the heading it sat under. */
+export interface PastedStep {
+  text: string
+  group: string
+  minutes: number | null
+}
+
+// "1." "2)" "Step 3:" "Passo 3 -" "Paso 3." and bullets. A number must not run
+// into another digit, so "1.5 kg…" at the start of a step is left alone.
+const STEP_MARK_RE = /^\s*(?:[-*•·–—▪◦]\s*|\d+[.)](?!\d)\s*|(?:step|passo|passaggio|paso)\s*\d+\s*[:.)–—-]?\s*)/iu
+
+/**
+ * Split a pasted method into steps: one per line, blank lines skipped, list
+ * numbering and bullets dropped. A line ending in ":" ("for the sauce:") is a
+ * heading, and becomes the group of the steps under it. Each step's minutes
+ * come from a duration in its text, as when typed.
+ *
+ * A single paragraph stays one step: sentences often don't match steps.
+ */
+export function splitStepList(text: string): PastedStep[] {
+  const out: PastedStep[] = []
+  let group = ''
+  for (const rawLine of String(text ?? '').split(/\r?\n/)) {
+    const line = rawLine.replace(STEP_MARK_RE, '').trim()
+    if (!line) continue
+    if (/:\s*$/.test(line) && !/\d/.test(line)) {
+      group = line.replace(/:\s*$/, '').trim()
+      continue
+    }
+    out.push({ text: line, group, minutes: durationMinutes(line) })
   }
   return out
 }

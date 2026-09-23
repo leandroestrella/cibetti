@@ -117,7 +117,8 @@
     "link": "link a la receta",
     "hint_link": "la dirección completa de la página con la receta. si la dirección parece un título, el título se completa solo.",
     "badLink": "no parece una dirección web. tiene que empezar con https://",
-    "duplicate": "ya guardada:"
+    "duplicate": "ya guardada:",
+    "import": "importarla desde el enlace"
   },
   "pantry": {
     "title": "despensa",
@@ -304,7 +305,10 @@
     "hint_notes": "todo lo demás que valga la pena recordar: cambios, qué salió mal la última vez.",
     "hint_lines": "\"opcional\" marca lo que se puede dejar afuera. un grupo divide la lista en partes: para la salsa, para la base.",
     "hint_steps": "los minutos son lo que dura el paso; \"cuenta regresiva\" ofrece un temporizador mientras cocinas. el grupo divide los pasos igual que los ingredientes.",
-    "hint_paste": "un ingrediente por línea, o todos en una línea separados por comas. una línea que termina en dos puntos le da nombre al grupo de las líneas que siguen."
+    "hint_paste": "un ingrediente por línea, o todos en una línea separados por comas. una línea que termina en dos puntos le da nombre al grupo de las líneas que siguen.",
+    "pasteSteps": "o pega el método entero: un paso por línea",
+    "splitSteps": "separar en pasos",
+    "hint_pasteSteps": "un paso por línea; la numeración como \"1.\" o \"Paso 2:\" se quita. una línea que termina en dos puntos le da nombre al grupo de los pasos que siguen. un solo párrafo queda como un paso."
   },
   "plan": {
     "previous": "semana anterior",
@@ -524,5 +528,37 @@
     "use_grocery_other": "{{count}} líneas de la lista",
     "use_plan_one": "{{count}} comida planificada",
     "use_plan_other": "{{count}} comidas planificadas"
+  },
+  "import": {
+    "title": "importar una receta",
+    "bookmarkTitle": "importar “{{title}}” desde su enlace",
+    "intro": "dale un enlace a una página con la receta, o pégala desde un mensaje, una nota o un PDF. una IA la lee y la receta se abre en el editor, sin guardar, para que la revises.",
+    "link": "enlace a la receta",
+    "hint_link": "la página la lee el servidor de la app, porque el navegador no puede leer otros sitios. si un sitio se niega, pega la receta abajo.",
+    "text": "o pega la receta",
+    "textInstead": "o pega la receta en lugar de leer la página",
+    "hint_text": "cualquier texto con la receta: ingredientes, preparación, porciones, tiempos. el texto pegado se usa en lugar del enlace.",
+    "automatic": "leerla con IA",
+    "manual": "copiar el prompt",
+    "demo": "datos de ejemplo: los dos botones dan una receta inventada, y no se envía nada a ningún lado.",
+    "working": "leyendo la receta… puede tardar hasta un minuto.",
+    "unreadable": "no se pudo leer esa página (el sitio puede bloquearla, o necesitar un navegador para mostrar la receta). pega el texto de la receta.",
+    "pasteInstead": "pegar el texto",
+    "openPage": "abrir la página para copiarla",
+    "noModel": "esta cocina no tiene un modelo de IA configurado. usa “copiar el prompt”: funciona con cualquier asistente que ya uses.",
+    "busy": "el modelo de IA está ocupado. prueba de nuevo en un minuto, o usa “copiar el prompt”.",
+    "manualTitle": "con tu propio asistente",
+    "manualStep1": "copia el prompt y pégalo en cualquier asistente de IA (claude.ai, ChatGPT…).",
+    "manualStep2": "pega abajo la respuesta entera y úsala.",
+    "prompt": "el prompt",
+    "hint_prompt": "lleva la receta, los nombres de los ingredientes de la cocina para que las líneas coincidan, y la forma que debe tener la respuesta.",
+    "copy": "copiar el prompt",
+    "copied": "copiado",
+    "reply": "la respuesta del asistente",
+    "hint_reply": "pégala entera: no pasa nada si hay palabras de más alrededor de la receta.",
+    "useReply": "usar esta respuesta",
+    "sampleReply": "poner una respuesta de ejemplo",
+    "noJson": "esa respuesta no tiene una receta con la forma pedida. revisa que la pegaste entera, o pídesela de nuevo al asistente.",
+    "noRecipe": "esa respuesta no tiene título, ingredientes ni pasos."
   }
 }

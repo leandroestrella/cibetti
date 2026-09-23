@@ -566,3 +566,37 @@ export function mockBootstrap(store: MockStore): Bootstrap {
 export function mockKitchen(store: MockStore): Kitchen {
   return { pantry: store.pantry, grocery: store.grocery, plan: store.plan }
 }
+
+/**
+ * Demo mode's recipe import: the page text a link "reads as", and the reply
+ * the AI model "gives", fenced and wrapped in chatter the way real replies
+ * often are, so the demo goes through the same forgiving parser.
+ */
+export const MOCK_IMPORT_SOURCE = [
+  'Lentil soup',
+  'Serves 4 · prep 10 min · cook 40 min',
+  '- 1 onion, chopped',
+  '- 2 carrots, diced',
+  '- 250 g lentils',
+  '- 1 l water',
+  '- salt to taste',
+  'Fry the onion and carrots in a little oil for 5 min.',
+  'Add the lentils and water and simmer 35 min.',
+  'Season and serve.',
+].join('\n')
+
+export const MOCK_IMPORT_REPLY = `Sure! Here is the recipe:
+\`\`\`json
+${JSON.stringify({
+  title: 'Lentil soup',
+  language: 'en',
+  servings: 4,
+  prepMin: 10,
+  cookMin: 40,
+  course: 'primi',
+  tags: ['comfort', 'vegetarian'],
+  summary: 'A thick, plain soup for a cold evening.',
+  ingredients: ['1 onion, chopped', '2 carrots, diced', '250 g lentils', '1 l water', 'salt to taste'],
+  steps: ['Fry the onion and carrots in a little oil for 5 min.', 'Add the lentils and water and simmer 35 min.', 'Season and serve.'],
+}, null, 2)}
+\`\`\``

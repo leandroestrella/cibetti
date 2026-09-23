@@ -24,6 +24,7 @@ const RecipeDetailPage = lazy(() =>
 const PantryPage = lazy(() => import('@/pages/PantryPage').then((m) => ({ default: m.PantryPage })))
 const GroceryPage = lazy(() => import('@/pages/GroceryPage').then((m) => ({ default: m.GroceryPage })))
 const RecipeEditorPage = lazy(() => import('@/pages/RecipeEditorPage').then((m) => ({ default: m.RecipeEditorPage })))
+const ImportRecipePage = lazy(() => import('@/pages/ImportRecipePage').then((m) => ({ default: m.ImportRecipePage })))
 const CookPage = lazy(() => import('@/pages/CookPage').then((m) => ({ default: m.CookPage })))
 const TodayPage = lazy(() => import('@/pages/TodayPage').then((m) => ({ default: m.TodayPage })))
 const HistoryPage = lazy(() => import('@/pages/HistoryPage').then((m) => ({ default: m.HistoryPage })))
@@ -249,6 +250,7 @@ function AppShell({ demo }: { demo: boolean }) {
             <Route path="/" element={<RecipesPage />} />
             {/* /recipe/new must come before /recipe/:id, or "new" reads as an id. */}
             <Route path="/recipe/new" element={<RecipeEditorPage />} />
+            <Route path="/recipe/import" element={<ImportRecipePage />} />
             <Route path="/recipe/:id" element={<RecipeDetailPage />} />
             <Route path="/recipe/:id/edit" element={<RecipeEditorPage key="edit" />} />
             <Route path="/pantry" element={<PantryPage />} />

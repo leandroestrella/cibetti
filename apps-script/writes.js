@@ -13,6 +13,8 @@
  *   deps.withLock(fn)           runs fn holding the script lock
  *   deps.fetchImage(url)        an image link's bytes, base64, with its type
  *   deps.uploadImage(id, ...)   stores an image on the app's own host
+ *   deps.fetchPage(url)         another site's page: status, type and HTML
+ *   deps.askModel(system, user) the AI model's raw reply (importer.js)
  *
  * A write runs entirely in memory: the handler loads the tabs it needs, checks
  * the request (finite numbers, known ids, one pantry row per ingredient…),
@@ -23,6 +25,9 @@
  * The client computes quantities (matching, shortfalls, deductions) and sends
  * the resulting rows; the server only validates and stores them.
  */
+
+/** Gated actions that read or write nothing on the sheet: starting a recipe from a link or text (importer.js). */
+var IMPORT_ACTIONS = ['readRecipePage', 'importRecipe']
 
 /** Actions that change the sheet, and so take the lock. */
 var WRITE_ACTIONS = [
@@ -46,7 +51,8 @@ function handlePost(body, deps) {
     var b = body || {}
     var action = b.action
     var isWrite = WRITE_ACTIONS.indexOf(action) !== -1
-    if (action !== 'me' && action !== 'kitchen' && action !== 'history' && action !== 'validate' && !isWrite) {
+    var isImport = IMPORT_ACTIONS.indexOf(action) !== -1
+    if (action !== 'me' && action !== 'kitchen' && action !== 'history' && action !== 'validate' && !isWrite && !isImport) {
       return { ok: false, error: 'unknown action: ' + action }
     }
     var who = authorize(b, deps)
@@ -61,6 +67,14 @@ function handlePost(body, deps) {
     }
     if (action === 'validate') {
       return { ok: true, problems: validateTabs(deps.readTab), needsData: needsDataIngredientIds(deps.readTab) }
+    }
+    if (action === 'readRecipePage') {
+      var read = handleReadRecipePage(b, deps)
+      return { ok: true, source: read.source, kind: read.kind, imageUrl: read.imageUrl }
+    }
+    if (action === 'importRecipe') {
+      var imported = handleImportRecipe(b, deps)
+      return { ok: true, reply: imported.reply, kind: imported.kind, imageUrl: imported.imageUrl }
     }
 
     // Storing an image talks to two other hosts, which can take seconds; it

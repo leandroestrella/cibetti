@@ -80,7 +80,7 @@ const q = (amount, unit) => ({ amount, unit })
 
 const GATED = ['kitchen', 'history', 'validate', ...['savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
   'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'deleteRecipe', 'toggleFavorite', 'saveRecipeImage',
-  'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'deleteTerm', 'saveLanguage']]
+  'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'deleteTerm', 'saveLanguage'], 'readRecipePage', 'importRecipe']
 
 test('every gated action refuses a missing, invalid, expired, foreign, unverified or unlisted token', () => {
   const exp = String(NOW.getTime() / 1000 + 600)

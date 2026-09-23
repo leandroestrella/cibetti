@@ -10,5 +10,6 @@
 !sheets.js
 !auth.js
 !history.js
+!importer.js
 !writes.js
 !validate.js
