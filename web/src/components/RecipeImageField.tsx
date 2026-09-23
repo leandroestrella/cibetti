@@ -64,8 +64,8 @@ export function RecipeImageField({
         {camera && (
           <GlyphButton type="button" size="sm" variant="outline" disabled={busy || !saved} onClick={() => cameraRef.current?.click()} glyph="📷" label={t('editor.imageCamera')} />
         )}
-        <GlyphButton type="button" size="sm" variant="outline" disabled={busy || !saved} onClick={() => fileRef.current?.click()} glyph="📤" label={t('editor.imageUpload')} />
-        <GlyphButton type="button" size="sm" variant="outline" disabled={busy || !copyable} onClick={() => store(async () => ({ url: value.trim() }))} glyph="📥" label={t('editor.imageCopy')} />
+        <GlyphButton type="button" size="sm" variant="outline" disabled={busy || !saved} onClick={() => fileRef.current?.click()} glyph="📁" label={t('editor.imageUpload')} />
+        <GlyphButton type="button" size="sm" variant="outline" disabled={busy || !copyable} onClick={() => store(async () => ({ url: value.trim() }))} glyph="🌐" label={t('editor.imageCopy')} />
         {busy && <span className="text-muted-foreground text-xs">{t('editor.imageSaving')}</span>}
       </div>
       <p className="text-muted-foreground text-xs">{saved ? t('editor.imageHint') : t('editor.imageNeedsRecipe')}</p>

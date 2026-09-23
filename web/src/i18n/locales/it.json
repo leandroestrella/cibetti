@@ -261,7 +261,7 @@
     "imageUpload": "carica una foto",
     "imageCopy": "salvane una copia",
     "imageSaving": "sto salvando la foto…",
-    "imageHint": "📷 e 📤 tengono la foto sul nostro host. 📥 (salvane una copia) fa lo stesso con il link qui sopra, così la ricetta non dipende più da un altro sito.",
+    "imageHint": "📷 e 📁 tengono la foto sul nostro host. 🌐 (salvane una copia) fa lo stesso con il link qui sopra, così la ricetta non dipende più da un altro sito.",
     "imageNeedsRecipe": "salva prima la ricetta, poi puoi aggiungere una foto.",
     "summary": "una riga per descriverla",
     "notes": "note",

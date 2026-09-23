@@ -1,6 +1,6 @@
 # importing a recipe
 
-typing a recipe in field by field is slow. **import a recipe** (🪄 next to ➕📖 on the recipe list) starts one from something you already have: a link to a recipe page, or the recipe pasted from a message, a note or a pdf. an ai model reads it, and the result opens in the editor **unsaved**, so nothing reaches the sheet until you've checked it and pressed 💾.
+typing a recipe in field by field is slow. **import a recipe** (🪄 next to 📖 on the recipe list) starts one from something you already have: a link to a recipe page, or the recipe pasted from a message, a note or a pdf. an ai model reads it, and the result opens in the editor **unsaved**, so nothing reaches the sheet until you've checked it and pressed 💾.
 
 a saved link can be imported the same way: on its page, **import it from its link** reads the page and opens the link as a recipe to write out. it keeps its own id, title and photo, and takes everything else from the import. **write it out in cibetti** still opens it empty, with no model involved.
 
