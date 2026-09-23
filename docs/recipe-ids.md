@@ -8,7 +8,7 @@ every recipe has an id like `PRI-RIS-043`, a nod to the numbered recipes in artu
 
 - **`COURSE`**: the three-letter `Course code` of the recipe's course, from the `Lists` tab (`PRI` for primi, `DOL` for dolci…). a recipe with no course, or whose course has no valid code, gets `MIS`.
 - **`TTL`**: three letters from the title, as below.
-- **`NNN`**: a serial counted **per course code**: one more than the highest serial any recipe under that code already has, whatever its title letters. three digits, zero-padded; after `999` it simply grows to four.
+- **`NNN`**: a serial counted **per course code**: one more than the highest serial any recipe under that code already has, whatever its title letters. a deleted recipe still counts, through its History entry, so its number is never given to another recipe and an old shared link can't open the wrong dish. three digits, zero-padded; after `999` it simply grows to four.
 
 so the first primo is `PRI-…-001`, the next one `PRI-…-002`, and the first dolce `DOL-…-001`.
 

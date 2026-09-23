@@ -32,7 +32,7 @@ var IMPORT_ACTIONS = ['readRecipePage', 'importRecipe']
 /** Actions that change the sheet, and so take the lock. */
 var WRITE_ACTIONS = [
   'savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
-  'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'toggleFavorite', 'saveRecipeImage',
+  'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'deleteRecipe', 'toggleFavorite', 'saveRecipeImage',
   'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'deleteTerm', 'saveLanguage',
 ]
 
@@ -635,7 +635,7 @@ WRITE_HANDLERS.saveRecipe = function (body, ctx) {
       throw new Error('a bookmark has no ingredients or steps: save it as a recipe instead')
     }
   }
-  var existingIds = rowsOf_(ctx.table('Recipes'), mapRowToRecipe).map(function (r) { return r.obj.id })
+  var existingIds = usedRecipeIds_(ctx)
   var id = cellToString(input.id)
   var existing = null
   if (id) {
@@ -701,6 +701,43 @@ WRITE_HANDLERS.saveRecipe = function (body, ctx) {
     after: recipeForHistory_(saved, saved.ingredients, saved.steps),
   })
   return { recipe: saved }
+}
+
+/**
+ * Every recipe id the sheet has used: the ones on it, and the deleted ones
+ * History remembers. Minting past all of them means a deleted recipe's number
+ * is never given to another, so an old shared link can't open the wrong dish.
+ */
+function usedRecipeIds_(ctx) {
+  var ids = rowsOf_(ctx.table('Recipes'), mapRowToRecipe).map(function (r) { return r.obj.id })
+  rowsOf_(ctx.table('History'), mapRowToHistoryEntry).forEach(function (r) {
+    if (r.obj.entity === 'recipe') ids.push(r.obj.entityId)
+  })
+  return ids
+}
+
+/**
+ * { id } → { id }. Deletes a recipe for good: its card, lines and steps. A
+ * recipe still on a planned meal is refused, so the plan never points at
+ * nothing; a meal already cooked keeps its own title and doesn't count. History
+ * keeps the whole recipe as its "before", which is the way back.
+ */
+WRITE_HANDLERS.deleteRecipe = function (body, ctx) {
+  var id = cellToString(body.id)
+  var found = findRecipe_(ctx, id)
+  if (!found) throw new Error('no recipe ' + id)
+  var planned = rowsOf_(ctx.table('MealPlan'), mapRowToMealPlanEntry).filter(function (r) {
+    return r.obj.recipeId === id && r.obj.status !== 'cooked'
+  })
+  if (planned.length) {
+    throw new Error('recipe in use: ' + planned.length + ' planned meal(s); take it off the plan first')
+  }
+  var before = recipeFromContext_(ctx, id)
+  removeRows_(ctx.table('Recipes'), [found.card.index])
+  removeRows_(ctx.table('RecipeIngredients'), found.lines.map(function (r) { return r.index }))
+  removeRows_(ctx.table('RecipeSteps'), found.steps.map(function (r) { return r.index }))
+  ctx.log({ action: 'delete', entity: 'recipe', entityId: id, label: before.title, before: recipeForHistory_(before, before.ingredients, before.steps), after: null })
+  return { id: id }
 }
 
 /** Applies a change to one recipe card and logs it. */

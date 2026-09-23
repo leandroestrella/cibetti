@@ -21,7 +21,7 @@
  *        Apps Script cannot answer; carries the Google ID token as `idToken`)
  *        me | kitchen | history | validate | savePantry | deletePantry | deductPantry | addGrocery | checkGrocery |
  *        uncheckGrocery | clearChecked | saveIngredient | archiveIngredient |
- *        saveRecipe | archiveRecipe | toggleFavorite | saveRecipeImage |
+ *        saveRecipe | archiveRecipe | deleteRecipe | toggleFavorite | saveRecipeImage |
  *        savePlanEntry | deletePlanEntry | recordCooked | readRecipePage | importRecipe
  *
  * Run `setupSheets` once from the editor's Run menu on a new sheet (it also
