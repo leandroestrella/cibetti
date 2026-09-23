@@ -20,7 +20,7 @@ import { QuantityText } from '@/quantity/QuantityText'
 import { resolveIngredient } from '@/lib/ingredients'
 import { isWebUrl, sameLink, titleFromUrl } from '@/lib/bookmark'
 import { LANG_CODES, type LangCode } from '@/lib/parse'
-import { lineFromText, lineToText, splitIngredientList, suggestTimer, durationMinutes } from '@/lib/recipeDraft'
+import { lineFromText, lineToText, splitIngredientList, splitStepList, suggestTimer, durationMinutes } from '@/lib/recipeDraft'
 import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 const selectClass = 'border-input bg-background h-9 w-full rounded-md border px-3 text-sm'
@@ -88,6 +88,7 @@ export function RecipeEditorPage() {
   const [lines, setLines] = useState<LineRow[]>([])
   const [steps, setSteps] = useState<StepRow[]>([])
   const [paste, setPaste] = useState('')
+  const [stepPaste, setStepPaste] = useState('')
   const [tags, setTags] = useState('')
   const [dirty, setDirty] = useState(false)
   const [confirmArchive, setConfirmArchive] = useState(false)
@@ -162,6 +163,15 @@ export function RecipeEditorPage() {
     setLinesDirty([...lines, ...pasted])
     setPaste('')
   }
+  // The same for a pasted method: whatever is left in its box counts as steps.
+  const pastedStepRows = (text: string): StepRow[] =>
+    splitStepList(text).map((p) => ({ key: key(), text: p.text, minutes: p.minutes === null ? '' : String(p.minutes), timer: false, group: p.group }))
+  const addPastedSteps = () => {
+    const pasted = pastedStepRows(stepPaste)
+    if (!pasted.length) return
+    setStepsDirty([...steps, ...pasted])
+    setStepPaste('')
+  }
 
   const bookmark = card.bookmark
   const urlOk = isWebUrl(card.sourceUrl)
@@ -178,12 +188,13 @@ export function RecipeEditorPage() {
       sourceUrl: card.sourceUrl.trim(),
       tags: tags.split(',').map((x) => x.trim()).filter(Boolean),
       ingredients: bookmark ? [] : [...drafts.map((d): RecipeIngredient => d.line), ...pending],
-      steps: bookmark ? [] : steps.map((s, i): RecipeStep => ({
+      steps: bookmark ? [] : [...steps, ...pastedStepRows(stepPaste)].map((s, i): RecipeStep => ({
         recipeId: card.id, step: i + 1, text: s.text.trim(), minutes: minutesOf(s.minutes), timer: s.timer, group: s.group.trim(),
       })),
     }
     void run(() => saveRecipe(recipe), (saved) => {
       setPaste('')
+      setStepPaste('')
       setDirty(false)
       void reload()
       navigate(`/recipe/${saved.id}`)
@@ -400,6 +411,11 @@ export function RecipeEditorPage() {
         }}>
           {t('editor.addStep')}
         </Button>
+        <div className="space-y-1">
+          <FieldLabel htmlFor="r-paste-steps" hint={t('editor.hint_pasteSteps')}>{t('editor.pasteSteps')}</FieldLabel>
+          <textarea id="r-paste-steps" className="border-input bg-background min-h-20 w-full rounded-md border p-2 text-sm" value={stepPaste} onChange={(e) => { setStepPaste(e.target.value); setDirty(true) }} />
+          <Button type="button" variant="outline" size="sm" disabled={!stepPaste.trim()} onClick={addPastedSteps}>{t('editor.splitSteps')}</Button>
+        </div>
       </section>
       </>)}
 

@@ -301,7 +301,10 @@
     "hint_notes": "anything else worth remembering: swaps, what went wrong last time.",
     "hint_lines": "\"optional\" marks what can be left out. a group splits the list into parts: for the sauce, for the base.",
     "hint_steps": "minutes is how long the step takes; \"countdown\" offers a timer while you cook. a group splits the steps as it does the ingredients.",
-    "hint_paste": "one ingredient per line, or all on one line separated by commas. a line that ends in a colon names the group for the lines under it."
+    "hint_paste": "one ingredient per line, or all on one line separated by commas. a line that ends in a colon names the group for the lines under it.",
+    "pasteSteps": "or paste a whole method: one step per line",
+    "splitSteps": "split into steps",
+    "hint_pasteSteps": "one step per line; numbering like \"1.\" or \"Step 2:\" is dropped. a line that ends in a colon names the group for the steps under it. a single paragraph stays one step."
   },
   "plan": {
     "previous": "previous week",

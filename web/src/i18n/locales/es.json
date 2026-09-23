@@ -301,7 +301,10 @@
     "hint_notes": "todo lo demás que valga la pena recordar: cambios, qué salió mal la última vez.",
     "hint_lines": "\"opcional\" marca lo que se puede dejar afuera. un grupo divide la lista en partes: para la salsa, para la base.",
     "hint_steps": "los minutos son lo que dura el paso; \"cuenta regresiva\" ofrece un temporizador mientras cocinas. el grupo divide los pasos igual que los ingredientes.",
-    "hint_paste": "un ingrediente por línea, o todos en una línea separados por comas. una línea que termina en dos puntos le da nombre al grupo de las líneas que siguen."
+    "hint_paste": "un ingrediente por línea, o todos en una línea separados por comas. una línea que termina en dos puntos le da nombre al grupo de las líneas que siguen.",
+    "pasteSteps": "o pega el método entero: un paso por línea",
+    "splitSteps": "separar en pasos",
+    "hint_pasteSteps": "un paso por línea; la numeración como \"1.\" o \"Paso 2:\" se quita. una línea que termina en dos puntos le da nombre al grupo de los pasos que siguen. un solo párrafo queda como un paso."
   },
   "plan": {
     "previous": "semana anterior",

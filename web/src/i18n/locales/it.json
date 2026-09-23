@@ -301,7 +301,10 @@
     "hint_notes": "tutto il resto che vale la pena ricordare: sostituzioni, cos’è andato storto l’ultima volta.",
     "hint_lines": "\"facoltativo\" segna quello che si può lasciare fuori. un gruppo divide l’elenco in parti: per il sugo, per la base.",
     "hint_steps": "i minuti sono quanto dura il passaggio; \"conto alla rovescia\" offre un timer mentre cucini. il gruppo divide i passaggi come fa con gli ingredienti.",
-    "hint_paste": "un ingrediente per riga, o tutti su una riga separati da virgole. una riga che finisce con i due punti dà il nome al gruppo delle righe che seguono."
+    "hint_paste": "un ingrediente per riga, o tutti su una riga separati da virgole. una riga che finisce con i due punti dà il nome al gruppo delle righe che seguono.",
+    "pasteSteps": "oppure incolla tutto il procedimento: un passaggio per riga",
+    "splitSteps": "dividi in passaggi",
+    "hint_pasteSteps": "un passaggio per riga; la numerazione come \"1.\" o \"Passo 2:\" viene tolta. una riga che finisce con i due punti dà il nome al gruppo dei passaggi che seguono. un solo paragrafo resta un passaggio."
   },
   "plan": {
     "previous": "settimana prima",

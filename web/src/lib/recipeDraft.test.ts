@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MOCK_INGREDIENTS } from '@/api/mock'
 import { buildIngredientIndex } from './ingredients'
-import { durationMinutes, lineFromText, lineToText, splitIngredientList, suggestTimer } from './recipeDraft'
+import { durationMinutes, lineFromText, lineToText, splitIngredientList, splitStepList, suggestTimer } from './recipeDraft'
 
 const index = buildIngredientIndex(MOCK_INGREDIENTS)
 
@@ -89,5 +89,45 @@ describe('steps: durations and timers', () => {
     expect(suggestTimer('chop the onions ~5 min')).toBe(false)
     expect(suggestTimer('trita la cipolla, circa 5 minuti')).toBe(false)
     expect(suggestTimer('stir')).toBe(false)
+  })
+})
+
+describe('splitStepList: a pasted method', () => {
+  it('makes one step per line, dropping numbering and bullets in all three languages', () => {
+    const pasted = [
+      '1. Chop the onions.',
+      '',
+      '2) Fry them 10 min.',
+      'Step 3: Add the passata.',
+      'Passo 4 - Cuoci 20 minuti.',
+      'Paso 5. Servir.',
+      '- Taste.',
+      '• Enjoy.',
+    ].join('\n')
+    expect(splitStepList(pasted).map((s) => s.text)).toEqual([
+      'Chop the onions.', 'Fry them 10 min.', 'Add the passata.', 'Cuoci 20 minuti.', 'Servir.', 'Taste.', 'Enjoy.',
+    ])
+  })
+
+  it('keeps a heading as the group of the steps under it', () => {
+    expect(splitStepList('For the sauce:\nFry the onion.\nAdd tomato.\nPer servire:\nGrate cheese.')).toEqual([
+      { text: 'Fry the onion.', group: 'For the sauce', minutes: null },
+      { text: 'Add tomato.', group: 'For the sauce', minutes: null },
+      { text: 'Grate cheese.', group: 'Per servire', minutes: null },
+    ])
+  })
+
+  it('fills minutes from a duration in the text, as when typed', () => {
+    expect(splitStepList('Simmer 20 min\nRest 1-2 h\nChop ~5 min').map((s) => s.minutes)).toEqual([20, 120, 5])
+  })
+
+  it('leaves a single paragraph as one step, and a decimal at the start alone', () => {
+    expect(splitStepList('Mix everything. Bake it. Serve.')).toEqual([{ text: 'Mix everything. Bake it. Serve.', group: '', minutes: null }])
+    expect(splitStepList('1.5 kg of flour goes in first')[0].text).toBe('1.5 kg of flour goes in first')
+  })
+
+  it('handles Windows line endings, a bare step label and an empty paste', () => {
+    expect(splitStepList('Boil water\r\nStep 2:\r\nAdd pasta\r\n').map((s) => s.text)).toEqual(['Boil water', 'Add pasta'])
+    expect(splitStepList('')).toEqual([])
   })
 })
