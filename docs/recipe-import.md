@@ -34,7 +34,7 @@ the prompt is built in the app ([`web/src/lib/recipeImport.ts`](../web/src/lib/r
 - to leave out anything the source doesn't state rather than guess, and never invent quantities, times or steps;
 - to keep the recipe in its own language;
 - to write each ingredient the way you'd type it in the editor (`2 onions, finely chopped`), and to use your catalog's name when the ingredient is one you have. the prompt lists the catalog in all three languages for that;
-- to write an ingredient with no amount as "to taste", with no comma before the marker (`sale q.b.`). if a comma slips in anyway (`pepe, q.b.`), the parser still reads it as "to taste", as it does for a typed line;
+- to write an ingredient with no amount as "to taste", with no comma before the marker (`sale q.b.`). if a comma slips in anyway (`pepe, q.b.`), the parser still reads it as "to taste", as it does for a typed line. a line that still comes back with no amount at all (`burro`) is turned into "to taste" in the recipe's language, rather than read as one piece;
 - to set the course, cuisine and tags only when the source states them, and only from your lists. a salad isn't filed as a first course because it looks like one;
 - to put a part's name ("for the sauce:") before its lines.
 
@@ -52,7 +52,9 @@ an answer with no json in it, or json with no title, ingredients or steps, is re
 
 the backend fetches the page (`readRecipePage`, and inside `importRecipe`). when the page carries schema.org `Recipe` data, which most recipe sites include for search engines, that's what goes to the model: it's already structured and small. otherwise the page's text goes, with scripts, styles and markup stripped.
 
-the photo the recipe data names is read by the backend itself and sent back alongside the answer, so the recipe gets it even when the model leaves it out. a pasted text has no photo; add one in the editor.
+the photo the recipe data names is read by the backend itself and sent back alongside the answer, so the recipe gets it even when the model leaves it out; without one there, the page's share photo (`og:image`) stands in. a pasted text has no photo; add one in the editor.
+
+some sites write their recipe data with a raw line break inside a text value, which isn't valid json. the backend retries such a block with those characters turned into spaces, so the recipe data is still used rather than the whole page's text (cucchiaio.it does this).
 
 - **size:** at most 20,000 characters of source go to the model. recipe data is a few kb; a page's text is cut there.
 - **time:** apps script gives a fetch about a minute and has no shorter timeout to set. the app waits up to two minutes for the whole import.

@@ -8,7 +8,7 @@
  * from here: the editor shows the result to check first.
  */
 import type { Ingredient, Lists, RecipeFull, Term } from '@/api/types'
-import { LANG_CODES, type LangCode } from './parse'
+import { formatQuantityText, LANG_CODES, parseQuantityText, type LangCode } from './parse'
 import { ingredientLines, splitStepList, type PastedLine, type PastedStep } from './recipeDraft'
 
 /** Where the source goes in the prompt. The backend puts a fetched page or pasted text there. */
@@ -157,6 +157,18 @@ export function parseImportReply(reply: string, lists: Lists): ImportedRecipe {
   if (title) fields.title = title
   const language = str(obj.language).toLowerCase()
   if ((LANG_CODES as readonly string[]).includes(language)) fields.language = language as LangCode
+  if (fields.language) {
+    const lang = fields.language
+    // A line with no amount at all ("burro", "sale") is one the source gave no
+    // amount for: "to taste" says so, where the editor would otherwise read
+    // "1 piece". The model is asked for this, and doesn't always do it.
+    for (const line of lines) {
+      const parsed = parseQuantityText(line.text, lang)
+      if (parsed.confidence === 'implied-count') {
+        line.text = formatQuantityText({ ...parsed, amount: null, unit: 'qb', confidence: 'exact' }, lang)
+      }
+    }
+  }
   const servings = positive(obj.servings)
   if (servings) fields.servings = servings
   for (const key of ['prepMin', 'cookMin', 'restMin'] as const) {

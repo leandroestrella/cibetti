@@ -70,6 +70,16 @@ describe('parseImportReply', () => {
       .toEqual([{ text: '2 onions, finely chopped', group: '' }])
   })
 
+  it('reads a line with no amount as to taste, in the recipe language', () => {
+    const reply = (language: string, ingredients: string[]) => JSON.stringify({ title: 'x', language, ingredients })
+    expect(parseImportReply(reply('it', ['burro', 'sale q.b.', '2 uova', 'prezzemolo, tritato']), MOCK_LISTS).lines.map((l) => l.text))
+      .toEqual(['burro q.b.', 'sale q.b.', '2 uova', 'prezzemolo q.b., tritato'])
+    expect(parseImportReply(reply('en', ['butter']), MOCK_LISTS).lines[0].text).toBe('butter to taste')
+    expect(parseImportReply(reply('es', ['sal']), MOCK_LISTS).lines[0].text).toBe('sal al gusto')
+    // With no language to write the marker in, the line is left as it came.
+    expect(parseImportReply(JSON.stringify({ title: 'x', ingredients: ['burro'] }), MOCK_LISTS).lines[0].text).toBe('burro')
+  })
+
   it('keeps each step whole, drops its numbering and fills its minutes', () => {
     expect(parseImportReply(JSON.stringify(RECIPE), MOCK_LISTS).steps).toEqual([
       { text: 'Soffriggi la cipolla 5 min.', group: '', minutes: 5 },

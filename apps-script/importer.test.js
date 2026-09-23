@@ -75,6 +75,26 @@ test('the Recipe data\'s photo comes back on its own, in any of its shapes', () 
   assert.equal(gas.extractRecipeSource('<p>no data</p>').imageUrl, '')
 })
 
+test('Recipe data with a raw line break inside a value is still read, as sites write it', () => {
+  const broken = JSON.stringify(RECIPE_LD).replace('"Pasta e ceci"', '"Pasta\r\n\te ceci"')
+  const out = gas.extractRecipeSource(`<script type="application/ld+json">\n${broken}\n</script>`)
+  assert.equal(out.kind, 'recipe-data')
+  assert.equal(JSON.parse(out.source).name, 'Pasta e ceci')
+})
+
+test('the share photo stands in when the Recipe data has none, or there is no data', () => {
+  const og = '<meta property="og:image" content="https://example.com/share.jpg?a=1&amp;b=2">'
+  assert.equal(gas.extractRecipeSource(`${og}<script type="application/ld+json">${JSON.stringify(RECIPE_LD)}</script>`).imageUrl, 'https://example.com/share.jpg?a=1&b=2')
+  assert.equal(gas.extractRecipeSource(`${og}<p>Pasta e ceci</p>`).imageUrl, 'https://example.com/share.jpg?a=1&b=2')
+  assert.equal(gas.extractRecipeSource(`<meta content="https://example.com/x.jpg" name="og:image"><p>x</p>`).imageUrl, 'https://example.com/x.jpg')
+  const own = { ...RECIPE_LD, image: 'https://example.com/own.jpg' }
+  assert.equal(gas.extractRecipeSource(`${og}<script type="application/ld+json">${JSON.stringify(own)}</script>`).imageUrl, 'https://example.com/own.jpg')
+})
+
+test('accented-letter entities read as letters', () => {
+  assert.equal(gas.pageText_('<p>Quanto ti &egrave; piaciuta? &Agrave; la carte, a&ntilde;o, citt&agrave; &ndash; l&rsquo;olio</p>'), 'Quanto ti è piaciuta? À la carte, año, città – l’olio')
+})
+
 test('the source is cut to its limit', () => {
   const out = gas.extractRecipeSource(`<p>${'a'.repeat(gas.MAX_SOURCE_CHARS + 500)}</p>`)
   assert.equal(out.source.length, gas.MAX_SOURCE_CHARS)

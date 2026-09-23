@@ -475,7 +475,8 @@ export function formatQuantityText(item: ParsedItem, lang: LangCode): string {
   const display = unit ? (DISPLAY_UNIT[lang][unit] ?? unit) : ''
 
   if (unit === 'qb' || (unit === 'pinch' && item.amount === null)) {
-    return [item.name, display].filter(Boolean).join(' ').trim()
+    const vague = [item.name, display].filter(Boolean).join(' ').trim()
+    return item.prepNote ? `${vague}, ${item.prepNote}` : vague
   }
   if (item.amount !== null) parts.push(formatNumber(item.amount))
   if (display) parts.push(display)

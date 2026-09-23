@@ -71,19 +71,62 @@ function recipeImage_(recipe) {
 }
 
 /**
+ * A page's share photo (`og:image`), which nearly every site sets: the photo
+ * when the Recipe data names none, or when there is no Recipe data at all.
+ * @param {string} html
+ * @return {string}
+ */
+function shareImage_(html) {
+  var tags = String(html || '').match(/<meta\b[^>]*>/gi) || []
+  for (var i = 0; i < tags.length; i++) {
+    if (!/(property|name)\s*=\s*["']og:image(:secure_url)?["']/i.test(tags[i])) continue
+    var content = /content\s*=\s*["']([^"']+)["']/i.exec(tags[i])
+    var url = content ? decodeEntities_(content[1]).trim() : ''
+    if (/^https?:\/\//i.test(url)) return url
+  }
+  return ''
+}
+
+/**
+ * JSON-LD as sites write it. Some leave raw line breaks or tabs inside a text
+ * value, which JSON forbids; outside a string they are only whitespace, so
+ * turning every control character into a space rescues the block either way.
+ * @param {string} text
+ * @return {*} the parsed value, or null
+ */
+function parseJsonLd_(text) {
+  try {
+    return JSON.parse(text)
+  } catch (err) {
+    try {
+      return JSON.parse(text.replace(/[\u0000-\u001f]+/g, ' '))
+    } catch (err2) {
+      return null
+    }
+  }
+}
+
+/**
  * The HTML entities a page's text is likely to carry.
  * @param {string} text
  * @return {string}
  */
 function decodeEntities_(text) {
-  var named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', deg: '°', frac12: '½', frac14: '¼', frac34: '¾' }
+  var named = {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', deg: '°', frac12: '½', frac14: '¼', frac34: '¾',
+    rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', laquo: '«', raquo: '»', hellip: '…', ndash: '–', mdash: '—',
+  }
+  // Accented letters, the ones Italian and Spanish recipes are full of: &egrave; &ntilde; &Agrave;…
+  var accents = { grave: '\u0300', acute: '\u0301', circ: '\u0302', tilde: '\u0303', uml: '\u0308', cedil: '\u0327' }
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z0-9]+);/gi, function (whole, code) {
     if (code[0] === '#') {
       var n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10)
       return isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : whole
     }
     var hit = named[code.toLowerCase()]
-    return hit === undefined ? whole : hit
+    if (hit !== undefined) return hit
+    var accented = /^([a-z])(grave|acute|circ|tilde|uml|cedil)$/i.exec(code)
+    return accented ? (accented[1] + accents[accented[2].toLowerCase()]).normalize('NFC') : whole
   })
 }
 
@@ -112,8 +155,8 @@ function pageText_(html) {
  * What of a page goes to the model: its schema.org Recipe as JSON when it has
  * one (the title, times, ingredients and steps, already structured), otherwise
  * its text. Cut to `MAX_SOURCE_CHARS`.
- * The photo comes back on its own, read straight from the Recipe data, so the
- * recipe keeps it however the model answers.
+ * The photo comes back on its own, read straight from the Recipe data (or the
+ * page's share photo), so the recipe keeps it however the model answers.
  * @param {string} html
  * @return {{source: string, kind: string, imageUrl: string}} kind is 'recipe-data' | 'page-text' | 'empty'
  */
@@ -122,18 +165,14 @@ function extractRecipeSource(html) {
   var re = /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi
   var m
   while ((m = re.exec(text)) !== null) {
-    var parsed = null
-    try {
-      parsed = JSON.parse(m[1].trim())
-    } catch (err) {
-      continue
+    var recipe = findRecipeNode_(parseJsonLd_(m[1].trim()))
+    if (recipe) {
+      return { source: JSON.stringify(recipe).slice(0, MAX_SOURCE_CHARS), kind: 'recipe-data', imageUrl: recipeImage_(recipe) || shareImage_(text) }
     }
-    var recipe = findRecipeNode_(parsed)
-    if (recipe) return { source: JSON.stringify(recipe).slice(0, MAX_SOURCE_CHARS), kind: 'recipe-data', imageUrl: recipeImage_(recipe) }
   }
   var plain = pageText_(text)
   if (!plain) return { source: '', kind: 'empty', imageUrl: '' }
-  return { source: plain.slice(0, MAX_SOURCE_CHARS), kind: 'page-text', imageUrl: '' }
+  return { source: plain.slice(0, MAX_SOURCE_CHARS), kind: 'page-text', imageUrl: shareImage_(text) }
 }
 
 /**

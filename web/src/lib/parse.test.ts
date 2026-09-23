@@ -189,5 +189,7 @@ describe('formatQuantityText', () => {
 
   it('keeps the prep note', () => {
     expect(formatQuantityText(parseQuantityText('2 cipolle, tritate'), 'it')).toBe('2 cipolle, tritate')
+    // A to-taste line keeps its note too, so reopening it in the editor loses nothing.
+    expect(formatQuantityText(parseQuantityText('prezzemolo q.b., tritato', 'it'), 'it')).toBe('prezzemolo q.b., tritato')
   })
 })
