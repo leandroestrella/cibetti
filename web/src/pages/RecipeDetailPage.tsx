@@ -13,6 +13,7 @@ import { RetryNotice } from '@/components/RetryNotice'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { Button } from '@/components/ui/button'
 import { GlyphButton } from '@/components/GlyphButton'
+import { FavoriteGlyph } from '@/components/FavoriteGlyph'
 import { cn } from '@/lib/utils'
 import { LinePip, RecipePip } from '@/quantity/StatusPip'
 import { QuantityText } from '@/quantity/QuantityText'
@@ -107,11 +108,11 @@ export function RecipeDetailPage() {
           )}
           {authorized && (
             <Button
-              size="sm" variant="ghost" className="text-xs" aria-pressed={recipe.favorite}
+              size="sm" variant="ghost" className="group text-xs" aria-pressed={recipe.favorite}
               aria-label={recipe.favorite ? t('recipes.unfavorite') : t('recipes.favorite')}
               onClick={() => void favorite(() => toggleFavorite(recipe.id), setRecipe)}
             >
-              {recipe.favorite ? '⭐' : '☆'}
+              <FavoriteGlyph on={recipe.favorite} />
             </Button>
           )}
           {authorized && (
