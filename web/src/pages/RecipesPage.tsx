@@ -15,6 +15,7 @@ import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subhe
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { GlyphButton } from '@/components/GlyphButton'
+import { FavoriteGlyph } from '@/components/FavoriteGlyph'
 import { RecipePip } from '@/quantity/StatusPip'
 import { formatMinutes } from '@/lib/format'
 import { siteOf } from '@/lib/bookmark'
@@ -388,8 +389,8 @@ function SitePill({ site, className = '' }: { site: string; className?: string }
 }
 
 /**
- * The favourite toggle for someone who can write (➕ to add, ⭐ once added), a
- * ⭐ for anyone else. On a card it sits in a small grey pill like the
+ * The favourite toggle for someone who can write (a faded ⭐ to add, a full
+ * one once added, see `FavoriteGlyph`), a ⭐ for anyone else. On a card it sits in a small grey pill like the
  * verdict's, so it's easy to spot, turning gold under the pointer; in the
  * table it's the bare emoji.
  */
@@ -411,9 +412,9 @@ function FavoriteStar({
         aria-label={recipe.favorite ? t('recipes.unfavorite') : t('recipes.favorite')}
         title={recipe.favorite ? t('recipes.unfavorite') : t('recipes.favorite')}
         onClick={() => void run(() => toggleFavorite(recipe.id), () => void reload())}
-        className={look}
+        className={`group ${look}`}
       >
-        {recipe.favorite ? '⭐' : '☆'}
+        <FavoriteGlyph on={recipe.favorite} />
       </button>
     )
   }
