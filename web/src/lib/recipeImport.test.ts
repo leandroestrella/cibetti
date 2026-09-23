@@ -76,6 +76,9 @@ describe('parseImportReply', () => {
       .toEqual(['burro q.b.', 'sale q.b.', '2 uova', 'prezzemolo q.b., tritato'])
     expect(parseImportReply(reply('en', ['butter']), MOCK_LISTS).lines[0].text).toBe('butter to taste')
     expect(parseImportReply(reply('es', ['sal']), MOCK_LISTS).lines[0].text).toBe('sal al gusto')
+    // A marker in another language is rewritten in the recipe's.
+    expect(parseImportReply(reply('it', ['sale to taste', 'pepe al gusto']), MOCK_LISTS).lines.map((l) => l.text))
+      .toEqual(['sale q.b.', 'pepe q.b.'])
     // With no language to write the marker in, the line is left as it came.
     expect(parseImportReply(JSON.stringify({ title: 'x', ingredients: ['burro'] }), MOCK_LISTS).lines[0].text).toBe('burro')
   })

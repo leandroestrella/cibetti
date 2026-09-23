@@ -162,11 +162,14 @@ export function parseImportReply(reply: string, lists: Lists): ImportedRecipe {
     // A line with no amount at all ("burro", "sale") is one the source gave no
     // amount for: "to taste" says so, where the editor would otherwise read
     // "1 piece". The model is asked for this, and doesn't always do it.
+    // Nor does it always write the marker in the recipe's language ("sale to
+    // taste" in an Italian recipe), so one in any language is rewritten in it.
     for (const line of lines) {
       const parsed = parseQuantityText(line.text, lang)
-      if (parsed.confidence === 'implied-count') {
-        line.text = formatQuantityText({ ...parsed, amount: null, unit: 'qb', confidence: 'exact' }, lang)
-      }
+      if (parsed.confidence !== 'implied-count') continue
+      const anyLang = parseQuantityText(line.text)
+      const vague = anyLang.unit === 'qb' ? anyLang : parsed
+      line.text = formatQuantityText({ ...vague, amount: null, unit: 'qb', confidence: 'exact' }, lang)
     }
   }
   const servings = positive(obj.servings)
