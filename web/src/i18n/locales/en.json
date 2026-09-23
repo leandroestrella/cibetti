@@ -541,6 +541,7 @@
     "working": "reading the recipe… this can take up to a minute.",
     "unreadable": "that page couldn’t be read (the site may block it, or need a browser to show the recipe). paste the recipe text instead.",
     "pasteInstead": "paste the text",
+    "openPage": "open the page to copy it",
     "noModel": "no AI model is set up for this kitchen. use “copy the prompt” instead: it works with any assistant you already use.",
     "busy": "the AI model is busy right now. try again in a minute, or use “copy the prompt”.",
     "manualTitle": "with your own assistant",

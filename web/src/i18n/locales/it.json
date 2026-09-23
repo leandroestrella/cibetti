@@ -541,6 +541,7 @@
     "working": "sto leggendo la ricetta… può volerci fino a un minuto.",
     "unreadable": "non sono riuscito a leggere quella pagina (il sito può bloccarla, o avere bisogno di un browser per mostrare la ricetta). incolla il testo della ricetta.",
     "pasteInstead": "incolla il testo",
+    "openPage": "apri la pagina per copiarla",
     "noModel": "per questa cucina non c’è un modello di IA configurato. usa “copia il prompt”: funziona con qualsiasi assistente che usi già.",
     "busy": "il modello di IA è occupato. riprova tra un minuto, o usa “copia il prompt”.",
     "manualTitle": "con il tuo assistente",

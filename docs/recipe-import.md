@@ -52,7 +52,7 @@ the backend fetches the page (`readRecipePage`, and inside `importRecipe`). when
 
 - **size:** at most 20,000 characters of source go to the model. recipe data is a few kb; a page's text is cut there.
 - **time:** apps script gives a fetch about a minute and has no shorter timeout to set. the app waits up to two minutes for the whole import.
-- **refusals:** a site that answers with an error, isn't a web page, can't be reached, or only shows its content through javascript is reported as "that page couldn't be read", and the app offers to paste the text instead. pasted text always wins over a link, so the link can stay filled in as the recipe's source.
+- **refusals:** a site that answers with an error, isn't a web page, can't be reached, or only shows its content through javascript is reported as "that page couldn't be read", with the site's own answer underneath (`the site answered HTTP 403`), a link to open the page, and a button to paste its text instead. a 403 usually means the site refuses requests from google's servers, whatever they look like; fatto in casa da benedetta does, for one. those sites need the text pasted. pasted text always wins over a link, so the link can stay filled in as the recipe's source.
 
 ## demo mode
 

@@ -128,8 +128,17 @@ export function ImportRecipePage() {
         {shownError && (
           <div className="space-y-1 text-sm">
             <p className="text-destructive">{shownError}</p>
+            {/* What the server itself said ("the site answered HTTP 403"), in its own words. */}
+            {shownError !== error && <p className="text-xs text-muted-foreground">{error.replace(/^(\w*Error: )?(page unreadable: )?/, '')}</p>}
             {/page unreadable/.test(error ?? '') && (
-              <Button type="button" variant="outline" size="sm" onClick={() => textRef.current?.focus()}>{t('import.pasteInstead')}</Button>
+              <div className="flex flex-wrap gap-2">
+                {isWebUrl(link) && (
+                  <Button asChild variant="outline" size="sm">
+                    <a href={link} target="_blank" rel="noopener noreferrer">↗ {t('import.openPage')}</a>
+                  </Button>
+                )}
+                <Button type="button" variant="outline" size="sm" onClick={() => textRef.current?.focus()}>{t('import.pasteInstead')}</Button>
+              </div>
             )}
           </div>
         )}
