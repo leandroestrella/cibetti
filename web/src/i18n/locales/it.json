@@ -181,7 +181,8 @@
     "clear": "svuota",
     "clearConfirm_one": "togliere {{count}} cosa dal carrello?",
     "clearConfirm_other": "togliere {{count}} cose dal carrello?",
-    "hint_bought": "quello che è arrivato davvero a casa: la confezione può essere più grande di quanto chiesto. è ciò che finisce sullo scaffale."
+    "hint_bought": "quello che è arrivato davvero a casa: la confezione può essere più grande di quanto chiesto. è ciò che finisce sullo scaffale.",
+    "notThese": "no"
   },
   "auth": {
     "demo": "dati di esempio",
@@ -235,7 +236,37 @@
     "hint_gramsPerPiece": "quanto pesa uno: una cipolla circa 150. è così che \"2 cipolle\" si confronta con \"300 g\".",
     "hint_gramsPerMl": "quanto pesa un ml: acqua 1, olio circa 0,9, miele circa 1,4. è così che un cucchiaio si confronta con un peso.",
     "hint_staple": "qualcosa che hai sempre. cibetti lo dà per presente e non lo mette in lista.",
-    "hint_notes": "quello che vale la pena ricordare: una marca, dove lo compri."
+    "hint_notes": "quello che vale la pena ricordare: una marca, dove lo compri.",
+    "tab": "ingredienti"
+  },
+  "products": {
+    "tab": "prodotti",
+    "new": "nuovo prodotto",
+    "newTitle": "un prodotto",
+    "intro": "un prodotto preciso che vi è piaciuto o no: un vino, una marca, una bottiglia di un certo negozio. compare sul suo ingrediente e sulla lista della spesa, così si compra quello giusto.",
+    "count_one": "{{count}} prodotto",
+    "count_other": "{{count}} prodotti",
+    "empty": "ancora nessun prodotto. ➕ ne salva uno che vi è piaciuto, o uno da non ricomprare.",
+    "name": "nome",
+    "hint_name": "come si chiama sull’etichetta: \"Solemoro Salice Salentino\", \"passata Pomì\".",
+    "ingredient": "tipo di",
+    "hint_ingredient": "l’ingrediente di cui è un tipo, per esempio vino rosso. è così che il prodotto compare su quell’ingrediente e sulla lista della spesa. ➕ ne aggiunge uno che il catalogo non ha ancora.",
+    "verdict": "da ricomprare?",
+    "liked": "ci è piaciuto",
+    "disliked": "non ci è piaciuto",
+    "brand": "produttore o marca",
+    "hint_brand": "chi lo fa.",
+    "shop": "negozio",
+    "hint_shop": "dove l’avete comprato.",
+    "price": "prezzo",
+    "hint_price": "più o meno quanto costava, come lo diresti: 9 €, circa 12.",
+    "link": "link",
+    "hint_link": "una pagina che ne parla, o dove ordinarlo.",
+    "hint_notes": "qualsiasi cosa da ricordare: ottimo col ragù, troppo dolce.",
+    "imageNeedsProduct": "salva prima il prodotto, poi aggiungi qui la foto.",
+    "imageHint": "📷 e 📁 tengono la foto sul nostro host. 🌐 (salvane una copia) fa lo stesso con il link qui sopra, così la foto resta anche se quella pagina sparisce.",
+    "showArchived": "mostra gli archiviati",
+    "unarchive": "ripristina"
   },
   "editor": {
     "add": "nuova ricetta",
@@ -408,6 +439,7 @@
     "anyone": "chiunque",
     "entity_recipe": "ricette",
     "entity_ingredient": "ingredienti",
+    "entity_product": "prodotti",
     "entity_pantry": "dispensa",
     "entity_grocery": "lista",
     "entity_plan": "menù",

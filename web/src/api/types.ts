@@ -200,11 +200,40 @@ export interface Bootstrap {
   lists: Lists
 }
 
+/** Whether a product is worth buying again. */
+export type ProductVerdict = 'liked' | 'disliked'
+
+/**
+ * A row on `Products`: a specific product the household liked or didn't (a
+ * wine by producer and vintage, a brand of olive oil), always a kind of one
+ * catalog ingredient, so "red wine" can say which bottle to buy.
+ */
+export interface Product {
+  /** `PRD-004`, minted once, immutable. */
+  id: string
+  name: string
+  /** Producer or brand. */
+  brand: string
+  /** The catalog ingredient it's a kind of. Required when saving; null only on a hand-edited row. */
+  ingredientId: string | null
+  verdict: ProductVerdict
+  /** Where it was bought. */
+  shop: string
+  /** Roughly what it cost, as written: "€9", "about 12". */
+  price: string
+  notes: string
+  imageUrl: string
+  link: string
+  archived: boolean
+}
+
 /** Everything behind the sign-in gate, in one request. */
 export interface Kitchen {
   pantry: PantryItem[]
   grocery: GroceryItem[]
   plan: MealPlanEntry[]
+  /** Missing on a kitchen kept on the device from before products existed. */
+  products?: Product[]
 }
 
 /** A write to the `History` tab. */
@@ -212,7 +241,7 @@ export interface HistoryEntry {
   timestamp: string
   actor: string
   action: string
-  entity: 'recipe' | 'ingredient' | 'pantry' | 'grocery' | 'plan' | 'list' | 'user'
+  entity: 'recipe' | 'ingredient' | 'pantry' | 'grocery' | 'plan' | 'list' | 'user' | 'product'
   entityId: string
   label: string
   changes: string

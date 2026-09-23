@@ -26,17 +26,29 @@ const hasCamera = () =>
  * A stored photo is written to the sheet by the backend, so `onStored` reports
  * it as already saved; typing in the field goes through `onChange` and is saved
  * with the rest of the recipe.
+ *
+ * A product's photo works the same way: `saveImage` stores it under the
+ * product's id instead, and `needsSaved` says what to save first.
  */
 export function RecipeImageField({
   recipeId,
   value,
   onChange,
   onStored,
+  saveImage,
+  needsSaved,
+  hint,
 }: {
   recipeId: string
   value: string
   onChange: (imageUrl: string) => void
   onStored: (imageUrl: string) => void
+  /** Stores the photo and answers with its url; the recipe's by default. */
+  saveImage?: (id: string, source: { url: string } | { image: string; contentType: string }) => Promise<string>
+  /** Shown while there's no id yet; the recipe's wording by default. */
+  needsSaved?: string
+  /** What the three buttons do; the recipe's wording by default. */
+  hint?: string
 }) {
   const { t } = useTranslation()
   const { run, busy, error } = useWriteAction()
@@ -44,8 +56,9 @@ export function RecipeImageField({
   const cameraRef = useRef<HTMLInputElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
+  const save = saveImage ?? (async (id, source) => (await saveRecipeImage(id, source)).imageUrl)
   const store = (source: () => Promise<{ url: string } | { image: string; contentType: string }>) =>
-    void run(async () => saveRecipeImage(recipeId, await source()), (recipe) => onStored(recipe.imageUrl))
+    void run(async () => save(recipeId, await source()), onStored)
 
   const picked = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -68,7 +81,7 @@ export function RecipeImageField({
         <GlyphButton type="button" size="sm" variant="outline" disabled={busy || !copyable} onClick={() => store(async () => ({ url: value.trim() }))} glyph="🌐" label={t('editor.imageCopy')} />
         {busy && <span className="text-muted-foreground text-xs">{t('editor.imageSaving')}</span>}
       </div>
-      <p className="text-muted-foreground text-xs">{saved ? t('editor.imageHint') : t('editor.imageNeedsRecipe')}</p>
+      <p className="text-muted-foreground text-xs">{saved ? (hint ?? t('editor.imageHint')) : (needsSaved ?? t('editor.imageNeedsRecipe'))}</p>
       {error && <p className="text-destructive text-sm">{error}</p>}
       <RecipeImage src={value} className="max-h-40 rounded-md object-cover" />
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={picked} />

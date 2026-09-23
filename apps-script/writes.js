@@ -34,6 +34,7 @@ var WRITE_ACTIONS = [
   'savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
   'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'deleteRecipe', 'toggleFavorite', 'saveRecipeImage',
   'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'deleteTerm', 'saveLanguage',
+  'saveProduct', 'archiveProduct', 'saveProductImage',
 ]
 
 // ---------------------------------------------------------------------------
@@ -79,7 +80,9 @@ function handlePost(body, deps) {
 
     // Storing an image talks to two other hosts, which can take seconds; it
     // happens before the lock is taken so it never holds up another write.
-    var work = action === 'saveRecipeImage' ? prepareRecipeImage_(b, deps) : b
+    var work = action === 'saveRecipeImage' ? prepareRecipeImage_(b, deps)
+      : action === 'saveProductImage' ? prepareProductImage_(b, deps)
+        : b
 
     return deps.withLock(function () {
       var ctx = writeContext(deps, who)
@@ -107,9 +110,9 @@ function authorize(body, deps) {
 }
 
 /**
- * Pantry, grocery list and meal plan, for a signed-in user.
+ * Pantry, grocery list, meal plan and saved products, for a signed-in user.
  * @param {function(string): Array<Array<*>>} readTab
- * @return {{pantry: Object[], grocery: Object[], plan: Object[]}}
+ * @return {{pantry: Object[], grocery: Object[], plan: Object[], products: Object[]}}
  */
 function readKitchen(readTab) {
   var lists = parseLists(readTab('Lists'))
@@ -121,6 +124,8 @@ function readKitchen(readTab) {
     plan: mapRows(readTab('MealPlan'), mapRowToMealPlanEntry).sort(function (a, b) {
       return a.date === b.date ? a.slot.localeCompare(b.slot) : a.date.localeCompare(b.date)
     }),
+    // A sheet set up before products existed has no tab yet: that reads as none.
+    products: mapRows(readTab('Products'), mapRowToProduct),
   }
 }
 
@@ -798,7 +803,34 @@ function prepareRecipeImage_(body, deps) {
   // Checked here so a recipe that does not exist costs no upload. The tab is
   // read once per request, so the write's own check reuses these values.
   if (!recipeExists_(deps.readTab, id)) throw new Error('no recipe ' + id)
+  return storeImage_(id, body, deps)
+}
 
+/**
+ * The same for a product's photo, stored under the product's id (`PRD-004`),
+ * which can never be a recipe id.
+ * @param {{id: string, image: (string|undefined), contentType: (string|undefined), url: (string|undefined)}} body
+ * @param {Object} deps
+ * @return {{id: string, imageUrl: string}}
+ */
+function prepareProductImage_(body, deps) {
+  var id = cellToString(body.id)
+  if (!id) throw new Error('product id is required')
+  if (!SAFE_IMAGE_ID.test(id)) throw new Error('bad product id: ' + id)
+  if (!mapRows(deps.readTab('Products'), mapRowToProduct).some(function (p) { return p.id === id })) {
+    throw new Error('no product ' + id)
+  }
+  return storeImage_(id, body, deps)
+}
+
+/**
+ * Fetches (when given a link) and stores one photo under `id`.
+ * @param {string} id
+ * @param {Object} body
+ * @param {Object} deps
+ * @return {{id: string, imageUrl: string}}
+ */
+function storeImage_(id, body, deps) {
   // A data URL is accepted as well as bare base64: it is what a browser hands
   // out, and stripping it here is cheaper than a mistake per caller.
   var image = cellToString(body.image).replace(/^data:[^,]*,/, '')
@@ -830,6 +862,100 @@ function prepareRecipeImage_(body, deps) {
   // Cache-buster: the file is named after the recipe, so a replacement photo
   // lands on the same url and would otherwise keep showing the old one.
   return { id: id, imageUrl: stored.url + (stored.url.indexOf('?') === -1 ? '?' : '&') + 'v=' + deps.now.getTime() }
+}
+
+// ---------------------------------------------------------------------------
+// Products
+// ---------------------------------------------------------------------------
+
+/**
+ * Every product id the sheet has used, archived and deleted ones included (the
+ * latter through History), so a number is never handed out twice.
+ */
+function usedProductIds_(ctx) {
+  var ids = rowsOf_(ctx.table('Products'), mapRowToProduct).map(function (r) { return r.obj.id })
+  rowsOf_(ctx.table('History'), mapRowToHistoryEntry).forEach(function (r) {
+    if (r.obj.entity === 'product') ids.push(r.obj.entityId)
+  })
+  return ids
+}
+
+/** The next `PRD-NNN` after every id used so far. */
+function mintProductId_(used) {
+  var max = 0
+  used.forEach(function (id) {
+    var m = /^PRD-(\d+)$/.exec(String(id || ''))
+    if (m) max = Math.max(max, Number(m[1]))
+  })
+  return 'PRD-' + String(max + 1).padStart(3, '0')
+}
+
+/** Finds a product row by id, or null. */
+function findProduct_(ctx, id) {
+  return rowsOf_(ctx.table('Products'), mapRowToProduct).filter(function (r) { return r.obj.id === id })[0] || null
+}
+
+/**
+ * { product } → { product, kitchen }. An empty id mints one. A product is always
+ * a kind of some catalog ingredient ("red wine"): that link is what puts it on
+ * the ingredient and next to the shopping list's row, so it is required.
+ * Archived is kept from the sheet: it has its own action. A sheet set up before
+ * products existed gets the tab with its first save.
+ */
+WRITE_HANDLERS.saveProduct = function (body, ctx) {
+  var input = body.product
+  if (!input) throw new Error('product is required')
+  var name = requireText_(input.name, 'name')
+  var ingredientId = requireKnownIngredient_(ctx, input.ingredientId, 'ingredientId')
+  if (!ingredientId) throw new Error('ingredientId is required: pick the ingredient this product is a kind of')
+  var link = cellToString(input.link)
+  if (link) requireWebUrl_(link, 'link')
+  var id = cellToString(input.id)
+  var existing = null
+  if (id) {
+    existing = findProduct_(ctx, id)
+    if (!existing) throw new Error('no product ' + id + ' (leave id empty to create one)')
+  } else {
+    id = mintProductId_(usedProductIds_(ctx))
+  }
+  var product = {
+    id: id,
+    name: name,
+    brand: cellToString(input.brand),
+    ingredientId: ingredientId,
+    verdict: oneOf(input.verdict, PRODUCT_VERDICTS, 'liked'),
+    shop: cellToString(input.shop),
+    price: cellToString(input.price),
+    notes: cellToString(input.notes),
+    imageUrl: cellToString(input.imageUrl),
+    link: link,
+    archived: existing ? existing.obj.archived : false,
+  }
+  putRow_(ctx.table('Products'), existing ? existing.index : -1, productToCells(product))
+  ctx.log({ entity: 'product', entityId: id, label: name, before: existing ? existing.obj : null, after: product })
+  return { product: product, kitchen: kitchenFromContext_(ctx) }
+}
+
+/** Applies a change to one product and logs it. */
+function updateProduct_(ctx, id, action, change) {
+  var found = findProduct_(ctx, cellToString(id))
+  if (!found) throw new Error('no product ' + id)
+  var after = JSON.parse(JSON.stringify(found.obj))
+  change(after)
+  putRow_(ctx.table('Products'), found.index, productToCells(after))
+  ctx.log({ action: action, entity: 'product', entityId: after.id, label: after.name, before: found.obj, after: after })
+  return { product: after, kitchen: kitchenFromContext_(ctx) }
+}
+
+/** { id, archived = true } → { product, kitchen } */
+WRITE_HANDLERS.archiveProduct = function (body, ctx) {
+  var archived = body.archived === undefined ? true : !!body.archived
+  return updateProduct_(ctx, body.id, archived ? 'archive' : 'unarchive', function (p) { p.archived = archived })
+}
+
+/** { id, imageUrl } → { product, kitchen }, after `prepareProductImage_` has stored the file. */
+WRITE_HANDLERS.saveProductImage = function (body, ctx) {
+  return updateProduct_(ctx, body.id, 'image', function (p) { p.imageUrl = body.imageUrl })
 }
 
 /** Whether the Recipes tab has a row with this id. */
@@ -916,7 +1042,7 @@ WRITE_HANDLERS.recordCooked = function (body, ctx) {
 /** The kitchen as it will be once this request's changes are written. */
 function kitchenFromContext_(ctx) {
   var tabs = {}
-  ;['Lists', 'Pantry', 'Grocery', 'MealPlan'].forEach(function (name) {
+  ;['Lists', 'Pantry', 'Grocery', 'MealPlan', 'Products'].forEach(function (name) {
     var t = ctx.table(name)
     tabs[name] = [t.header].concat(t.rows)
   })

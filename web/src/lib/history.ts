@@ -23,6 +23,7 @@ export const HISTORY_FIELDS: Record<HistoryEntry['entity'], string[]> = {
     'ingredients', 'steps'],
   list: ['list', 'name', 'names', 'aisle', 'aisleOrder', 'courseCode'],
   user: ['name', 'language'],
+  product: ['name', 'brand', 'ingredientId', 'verdict', 'shop', 'price', 'notes', 'imageUrl', 'link', 'archived'],
 }
 
 /** A value as History text; quantities as `300 g`, lists comma-joined, null as ''. */

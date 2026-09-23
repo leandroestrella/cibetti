@@ -128,6 +128,24 @@ one row per ingredient (or per free-text item). the app adds to an existing row 
 | `Status` | `planned`, `cooked` or `skipped` |
 | `Added by` | name |
 
+### `Products` — what to buy again, and what not to
+
+a specific product the household liked or didn't: a wine by producer and vintage, a brand of olive oil, a cheese from a particular shop. each one is a kind of one catalog ingredient, which is how it shows up on that ingredient (the ingredients page's 🍷 tab) and next to its row on the shopping list: 👍 what to pick up, 👎 what not to. the backend creates this tab with the first product saved, if `setupSheets` hasn't already; re-running `setupSheets` adds its dropdown and checkbox.
+
+| column | what goes in it |
+| --- | --- |
+| `ID` | `PRD-001`, minted on save, never reused |
+| `Name` | as on the label: `Solemoro Salice Salentino` |
+| `Brand` | producer or brand, optional |
+| `Ingredient ID` | the ingredient it's a kind of (`red-wine`). required: `validateSheet` flags a product without one, or with one that isn't in `Ingredients` |
+| `Verdict` | `liked` or `disliked` |
+| `Shop` | where it was bought, optional |
+| `Price` | roughly what it cost, as text: `€9`, `about 12` |
+| `Notes` | anything |
+| `Image URL` | its photo; the app's 📷 📁 🌐 put it on your own host, named after the id |
+| `Link` | a page about it, optional |
+| `Archived` | checkbox: hidden from the list and the hints, kept |
+
 ### `Lists` — the vocabularies
 
 each column is its own list, read top to bottom; blank cells are skipped. `Categories`, `Courses`, `Tags`, `Slots` and `Locations` each have `(it)` and `(es)` siblings for their translations; the plain column is the english name the other tabs store. `Cuisines` isn't translated.

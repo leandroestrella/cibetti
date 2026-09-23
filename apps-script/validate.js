@@ -107,6 +107,15 @@ function checkIngredientRefs(readTab) {
       }
     })
   })
+  // A product is always a kind of some ingredient: an unknown or missing one
+  // leaves it off its ingredient and the shopping list.
+  var products = sheetRows_(readTab('Products'))
+  products.rows.forEach(function (r) {
+    if (!cellToString(cell(r.row, products.h, COLUMNS.Products.id))) return
+    var id = cellToString(cell(r.row, products.h, COLUMNS.Products.ingredientId))
+    if (!id) out.push(problem_('Products', r.n, 'no ingredient', 'set the ingredient this product is a kind of'))
+    else if (!known[id]) out.push(problem_('Products', r.n, 'ingredient ' + id + ' is not in the catalog', 'add it to Ingredients or fix the id'))
+  })
 
   var owners = {}
   ingredients.forEach(function (ing) {

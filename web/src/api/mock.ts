@@ -15,7 +15,7 @@
  */
 import type {
   Bootstrap, GroceryItem, HistoryEntry, Ingredient, Kitchen, Lists, MealPlanEntry,
-  PantryItem, RecipeCard, RecipeFull, RecipeIngredient, RecipeStep,
+  PantryItem, Product, RecipeCard, RecipeFull, RecipeIngredient, RecipeStep,
 } from './types'
 import type { LangCode } from '@/lib/parse'
 import type { Quantity, UnitCode } from '@/lib/units'
@@ -85,6 +85,7 @@ const SEEDS: Seed[] = [
   { id: 'savoiardi', en: 'ladyfingers', it: 'savoiardi', es: 'vainillas', category: 'bakery', aisle: 'bakery', gpp: 10 },
   { id: 'coffee', en: 'coffee', it: 'caffè', es: 'café', category: 'dry goods', aisle: 'pantry', gpml: 1 },
   { id: 'white-wine', en: 'white wine', it: 'vino bianco', es: 'vino blanco', category: 'drinks', aisle: 'drinks', gpml: 0.99 },
+  { id: 'red-wine', en: 'red wine', it: 'vino rosso', es: 'vino tinto', category: 'drinks', aisle: 'drinks', gpml: 0.99 },
 
   // staples
   { id: 'olive-oil', en: 'olive oil', it: 'olio d’oliva', es: 'aceite de oliva', category: 'oils', aisle: 'pantry', gpml: 0.91, staple: true, aliases: ['olio', 'aceite', 'olio extravergine'] },
@@ -523,6 +524,22 @@ export const MOCK_PLAN: MealPlanEntry[] = [
   { date: '2026-08-28', slot: 'dinner', recipeId: 'PRI-CAR-001', title: 'spaghetti alla carbonara', servings: 4, note: '', status: 'planned', addedBy: 'you' },
 ]
 
+/** A bottle worth buying again and one not to, so both hints show in the demo. */
+export const MOCK_PRODUCTS: Product[] = [
+  {
+    id: 'PRD-001', name: 'Solemoro Salice Salentino', brand: 'Cantine Due Palme', ingredientId: 'red-wine', verdict: 'liked',
+    shop: 'Esselunga', price: '€9', notes: 'great with the ragù', imageUrl: '', link: '', archived: false,
+  },
+  {
+    id: 'PRD-002', name: 'Tavernello rosso', brand: 'Caviro', ingredientId: 'red-wine', verdict: 'disliked',
+    shop: '', price: '€2', notes: 'thin, even for cooking', imageUrl: '', link: '', archived: false,
+  },
+  {
+    id: 'PRD-003', name: 'Pomì passata', brand: 'Pomì', ingredientId: 'passata', verdict: 'liked',
+    shop: 'Coop', price: '', notes: '', imageUrl: '', link: '', archived: false,
+  },
+]
+
 // ---------------------------------------------------------------------------
 // The in-memory store
 // ---------------------------------------------------------------------------
@@ -534,6 +551,7 @@ export interface MockStore {
   pantry: PantryItem[]
   grocery: GroceryItem[]
   plan: MealPlanEntry[]
+  products: Product[]
   /** The demo user's row on the `Users` tab: their saved interface language. */
   language: LangCode | ''
   /** What this session's writes changed, oldest first, as the History tab records it. */
@@ -549,6 +567,7 @@ export function freshMockStore(): MockStore {
     pantry: MOCK_PANTRY,
     grocery: MOCK_GROCERY,
     plan: MOCK_PLAN,
+    products: MOCK_PRODUCTS,
     language: '',
     history: [],
   })
@@ -564,7 +583,7 @@ export function mockBootstrap(store: MockStore): Bootstrap {
 }
 
 export function mockKitchen(store: MockStore): Kitchen {
-  return { pantry: store.pantry, grocery: store.grocery, plan: store.plan }
+  return { pantry: store.pantry, grocery: store.grocery, plan: store.plan, products: store.products }
 }
 
 /**

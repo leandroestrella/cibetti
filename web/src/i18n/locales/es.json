@@ -181,7 +181,8 @@
     "clear": "vaciar",
     "clearConfirm_one": "¿sacar {{count}} cosa de la cesta?",
     "clearConfirm_other": "¿sacar {{count}} cosas de la cesta?",
-    "hint_bought": "lo que llegó de verdad a casa: el envase puede ser más grande de lo pedido. es lo que va al estante."
+    "hint_bought": "lo que llegó de verdad a casa: el envase puede ser más grande de lo pedido. es lo que va al estante.",
+    "notThese": "no"
   },
   "auth": {
     "demo": "datos de ejemplo",
@@ -235,7 +236,37 @@
     "hint_gramsPerPiece": "cuánto pesa uno: una cebolla unos 150. así se compara \"2 cebollas\" con \"300 g\".",
     "hint_gramsPerMl": "cuánto pesa un ml: agua 1, aceite unos 0,9, miel unos 1,4. así se compara una cucharada con un peso.",
     "hint_staple": "algo que siempre tienes. cibetti lo da por presente y no lo pone en la lista.",
-    "hint_notes": "lo que valga la pena recordar: una marca, dónde lo compras."
+    "hint_notes": "lo que valga la pena recordar: una marca, dónde lo compras.",
+    "tab": "ingredientes"
+  },
+  "products": {
+    "tab": "productos",
+    "new": "nuevo producto",
+    "newTitle": "un producto",
+    "intro": "un producto concreto que les gustó o no: un vino, una marca, una botella de cierto negocio. aparece en su ingrediente y en la lista de compras, así se compra el correcto.",
+    "count_one": "{{count}} producto",
+    "count_other": "{{count}} productos",
+    "empty": "todavía no hay productos. ➕ guarda uno que les gustó, o uno para no volver a comprar.",
+    "name": "nombre",
+    "hint_name": "cómo se llama en la etiqueta: \"Solemoro Salice Salentino\", \"passata Pomì\".",
+    "ingredient": "tipo de",
+    "hint_ingredient": "el ingrediente del que es un tipo, por ejemplo vino tinto. así el producto aparece en ese ingrediente y en la lista de compras. ➕ agrega uno que el catálogo todavía no tiene.",
+    "verdict": "¿volver a comprarlo?",
+    "liked": "nos gustó",
+    "disliked": "no nos gustó",
+    "brand": "productor o marca",
+    "hint_brand": "quién lo hace.",
+    "shop": "negocio",
+    "hint_shop": "dónde lo compraron.",
+    "price": "precio",
+    "hint_price": "más o menos cuánto costó, como lo dirías: 9 €, unos 12.",
+    "link": "link",
+    "hint_link": "una página sobre el producto, o dónde pedirlo.",
+    "hint_notes": "cualquier cosa para recordar: ideal con el ragú, demasiado dulce.",
+    "imageNeedsProduct": "guarda primero el producto, después agrega acá la foto.",
+    "imageHint": "📷 y 📁 dejan la foto en nuestro propio host. 🌐 (guarda una copia) hace lo mismo con el enlace de arriba, así la foto queda aunque esa página desaparezca.",
+    "showArchived": "mostrar archivados",
+    "unarchive": "recuperar"
   },
   "editor": {
     "add": "nueva receta",
@@ -408,6 +439,7 @@
     "anyone": "cualquiera",
     "entity_recipe": "recetas",
     "entity_ingredient": "ingredientes",
+    "entity_product": "productos",
     "entity_pantry": "despensa",
     "entity_grocery": "lista",
     "entity_plan": "menú",

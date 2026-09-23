@@ -22,7 +22,8 @@
  *        me | kitchen | history | validate | savePantry | deletePantry | deductPantry | addGrocery | checkGrocery |
  *        uncheckGrocery | clearChecked | saveIngredient | archiveIngredient |
  *        saveRecipe | archiveRecipe | deleteRecipe | toggleFavorite | saveRecipeImage |
- *        savePlanEntry | deletePlanEntry | recordCooked | readRecipePage | importRecipe
+ *        savePlanEntry | deletePlanEntry | recordCooked | readRecipePage | importRecipe |
+ *        saveProduct | archiveProduct | saveProductImage
  *
  * Run `setupSheets` once from the editor's Run menu on a new sheet (it also
  * grants the spreadsheet scope). Re-running it is safe: it adds missing tabs
