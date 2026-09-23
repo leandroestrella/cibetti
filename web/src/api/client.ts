@@ -35,7 +35,7 @@ import { roundForStorage, type Quantity } from '@/lib/units'
 import type { LangCode } from '@/lib/parse'
 import type {
   Bootstrap, GroceryItem, GrocerySource, HistoryEntry, Ingredient, Kitchen, ListKey, Lists, MealPlanEntry, Me,
-  PantryItem, RecipeFull, Term,
+  PantryItem, Product, RecipeFull, Term,
 } from './types'
 import { historyEntry } from '@/lib/history'
 import { mintGroceryId, mintIngredientId, mintRecipeId } from './ids'
@@ -900,7 +900,7 @@ export async function recordCooked(
 // Mock History: every mock write is logged the way the backend logs real ones
 // ---------------------------------------------------------------------------
 
-type Snapshot = Pick<MockStore, 'pantry' | 'grocery' | 'plan' | 'ingredients' | 'recipes'>
+type Snapshot = Pick<MockStore, 'pantry' | 'grocery' | 'plan' | 'ingredients' | 'recipes' | 'products'>
 
 /** A recipe as History shows it: lines and steps flattened to text. */
 function recipeForHistory(r: RecipeFull): object {
@@ -919,6 +919,7 @@ function recipeForHistory(r: RecipeFull): object {
 function mockWrite<T>(fn: () => T): T {
   const before: Snapshot = clone({
     pantry: store.pantry, grocery: store.grocery, plan: store.plan, ingredients: store.ingredients, recipes: store.recipes,
+    products: store.products,
   })
   try {
     return fn()
@@ -944,9 +945,75 @@ function mockWrite<T>(fn: () => T): T {
     diff('plan', before.plan, store.plan, (e) => `${e.date} ${e.slot}`, (e) => e.title)
     diff('ingredient', before.ingredients, store.ingredients, (i) => i.id, (i) => i.names.en, undefined,
       (a, b) => (a.archived !== b.archived ? (b.archived ? 'archive' : 'unarchive') : undefined))
+    diff('product', before.products, store.products, (p) => p.id, (p) => p.name, undefined,
+      (a, b) => (a.archived !== b.archived ? (b.archived ? 'archive' : 'unarchive') : a.imageUrl !== b.imageUrl ? 'image' : undefined))
     diff('recipe', before.recipes, store.recipes, (r) => r.id, (r) => r.title, recipeForHistory,
       (a, b) => (a.timesCooked !== b.timesCooked ? 'cooked' : a.archived !== b.archived ? (b.archived ? 'archive' : 'unarchive') : a.favorite !== b.favorite ? 'favorite' : undefined))
   }
+}
+
+// ---------------------------------------------------------------------------
+// Products
+// ---------------------------------------------------------------------------
+
+function mockProduct(id: string): Product {
+  const product = store.products.find((p) => p.id === id)
+  if (!product) throw new ApiError(`no product ${id}`)
+  return product
+}
+
+/**
+ * Save a product the household liked or didn't; an empty id creates one. The
+ * ingredient it's a kind of is required. Answers with the saved product and
+ * the kitchen as it now reads.
+ */
+export async function saveProduct(product: Product): Promise<{ product: Product; kitchen: Kitchen }> {
+  if (!hasBackend) return mockWrite(() => {
+    if (!product.name.trim()) throw new ApiError('name is required')
+    if (!product.ingredientId) throw new ApiError('ingredientId is required: pick the ingredient this product is a kind of')
+    let saved: Product
+    if (!product.id) {
+      const max = Math.max(0, ...store.products.map((p) => Number(/^PRD-(\d+)$/.exec(p.id)?.[1] ?? 0)))
+      saved = { ...clone(product), name: product.name.trim(), id: `PRD-${String(max + 1).padStart(3, '0')}`, archived: false }
+      store.products.push(saved)
+    } else {
+      const current = mockProduct(product.id)
+      saved = { ...clone(product), name: product.name.trim(), archived: current.archived }
+      store.products[store.products.indexOf(current)] = saved
+    }
+    return clone({ product: saved, kitchen: mockKitchen(store) })
+  })
+  invalidate(KEY.kitchen)
+  const data = await post<{ product: Product; kitchen: Kitchen }>({ action: 'saveProduct', product })
+  return { product: data.product, kitchen: remember(KEY.kitchen, data.kitchen) }
+}
+
+/** Hide a product from the list (or bring it back). */
+export async function archiveProduct(id: string, archived = true): Promise<{ product: Product; kitchen: Kitchen }> {
+  if (!hasBackend) return mockWrite(() => {
+    mockProduct(id).archived = archived
+    return clone({ product: mockProduct(id), kitchen: mockKitchen(store) })
+  })
+  invalidate(KEY.kitchen)
+  const data = await post<{ product: Product; kitchen: Kitchen }>({ action: 'archiveProduct', id, archived })
+  return { product: data.product, kitchen: remember(KEY.kitchen, data.kitchen) }
+}
+
+/**
+ * Store a product's photo on the app's own host, like a recipe's (see
+ * `saveRecipeImage`). Mock mode keeps it as a data URL.
+ */
+export async function saveProductImage(
+  id: string,
+  source: { url: string } | { image: string; contentType: string },
+): Promise<{ product: Product; kitchen: Kitchen }> {
+  if (!hasBackend) return mockWrite(() => {
+    mockProduct(id).imageUrl = 'url' in source ? source.url : `data:${source.contentType};base64,${source.image}`
+    return clone({ product: mockProduct(id), kitchen: mockKitchen(store) })
+  })
+  invalidate(KEY.kitchen)
+  const data = await post<{ product: Product; kitchen: Kitchen }>({ action: 'saveProductImage', id, ...source }, IMAGE_WRITE_TIMEOUT_MS)
+  return { product: data.product, kitchen: remember(KEY.kitchen, data.kitchen) }
 }
 
 /** One page of the activity log, newest first. */

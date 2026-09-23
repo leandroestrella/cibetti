@@ -61,6 +61,7 @@ var HISTORY_FIELDS = {
     'ingredients', 'steps'],
   list: ['list', 'name', 'names', 'aisle', 'aisleOrder', 'courseCode'],
   user: ['name', 'language'],
+  product: ['name', 'brand', 'ingredientId', 'verdict', 'shop', 'price', 'notes', 'imageUrl', 'link', 'archived'],
 }
 
 /**

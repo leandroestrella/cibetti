@@ -80,7 +80,8 @@ const q = (amount, unit) => ({ amount, unit })
 
 const GATED = ['kitchen', 'history', 'validate', ...['savePantry', 'deletePantry', 'deductPantry', 'addGrocery', 'checkGrocery', 'uncheckGrocery', 'clearChecked',
   'saveIngredient', 'archiveIngredient', 'saveRecipe', 'archiveRecipe', 'deleteRecipe', 'toggleFavorite', 'saveRecipeImage',
-  'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'deleteTerm', 'saveLanguage'], 'readRecipePage', 'importRecipe']
+  'savePlanEntry', 'deletePlanEntry', 'recordCooked', 'saveTerm', 'deleteTerm', 'saveLanguage',
+  'saveProduct', 'archiveProduct', 'saveProductImage'], 'readRecipePage', 'importRecipe']
 
 test('every gated action refuses a missing, invalid, expired, foreign, unverified or unlisted token', () => {
   const exp = String(NOW.getTime() / 1000 + 600)
@@ -492,6 +493,65 @@ test('a deleted recipe number is never minted again', () => {
   const next = w.post({ action: 'saveRecipe', recipe: newRecipe({ title: 'panna cotta', course }) }).recipe.id
   assert.equal(next.slice(0, 3), id.slice(0, 3))
   assert.notEqual(next.split('-')[2], id.split('-')[2])
+})
+
+const wine = (extra = {}) => ({
+  id: '', name: 'Solemoro Salice Salentino', brand: 'Cantine Due Palme', ingredientId: 'onion', verdict: 'liked',
+  shop: 'Esselunga', price: '€9', notes: 'great with the ragù', imageUrl: '', link: '', ...extra,
+})
+
+test('saveProduct creates the Products tab on a sheet without one, minting PRD ids', () => {
+  const w = world()
+  assert.equal(w.tabs.Products, undefined)
+  const res = w.post({ action: 'saveProduct', product: wine() })
+  assert.equal(res.ok, true)
+  assert.equal(res.product.id, 'PRD-001')
+  assert.deepEqual(plain(w.tabs.Products[0]), plain(gas.headersFor('Products')))
+  assert.deepEqual(res.kitchen.products.map((p) => p.name), ['Solemoro Salice Salentino'])
+  assert.equal(w.post({ action: 'saveProduct', product: wine({ name: 'Primitivo', verdict: 'disliked' }) }).product.id, 'PRD-002')
+  const back = plain(gas.readKitchen(w.deps.readTab).products)
+  assert.deepEqual(back.map((p) => [p.id, p.verdict, p.archived]), [['PRD-001', 'liked', false], ['PRD-002', 'disliked', false]])
+  assert.equal(back[0].ingredientId, 'onion')
+  const h = w.history().filter((e) => e.entity === 'product')
+  assert.deepEqual(h.map((e) => [e.action, e.entityId]), [['create', 'PRD-001'], ['create', 'PRD-002']])
+})
+
+test('saveProduct needs a name and a catalog ingredient, and checks the link', () => {
+  const w = world()
+  assert.match(w.post({ action: 'saveProduct', product: wine({ name: ' ' }) }).error, /name is required/)
+  assert.match(w.post({ action: 'saveProduct', product: wine({ ingredientId: null }) }).error, /ingredientId is required/)
+  assert.match(w.post({ action: 'saveProduct', product: wine({ ingredientId: 'dragon' }) }).error, /not in the catalog/)
+  assert.match(w.post({ action: 'saveProduct', product: wine({ link: 'not a link' }) }).error, /web link/)
+  assert.match(w.post({ action: 'saveProduct', product: wine({ id: 'PRD-999' }) }).error, /no product/)
+  assert.deepEqual(w.writes, [])
+})
+
+test('editing a product keeps its id and archived flag; archive and unarchive log as such', () => {
+  const w = world()
+  const id = w.post({ action: 'saveProduct', product: wine() }).product.id
+  assert.equal(w.post({ action: 'archiveProduct', id }).product.archived, true)
+  const edited = w.post({ action: 'saveProduct', product: wine({ id, price: '€11', archived: false }) }).product
+  assert.deepEqual([edited.id, edited.price, edited.archived], [id, '€11', true])
+  assert.equal(w.post({ action: 'archiveProduct', id, archived: false }).product.archived, false)
+  assert.deepEqual(w.history().filter((e) => e.entity === 'product').map((e) => e.action), ['create', 'archive', 'update', 'unarchive'])
+})
+
+test('a product number is never minted twice, even after its row is gone', () => {
+  const w = world()
+  w.post({ action: 'saveProduct', product: wine() })
+  w.tabs.Products = [w.tabs.Products[0]] // removed by hand on the sheet
+  assert.equal(w.post({ action: 'saveProduct', product: wine() }).product.id, 'PRD-002')
+})
+
+test('saveProductImage stores the photo under the product id', () => {
+  const w = world()
+  const id = w.post({ action: 'saveProduct', product: wine() }).product.id
+  const res = w.post({ action: 'saveProductImage', id, image: PHOTO, contentType: 'image/jpeg' })
+  assert.equal(res.ok, true)
+  assert.deepEqual(w.uploads.map((u) => u.id), [id])
+  assert.equal(res.product.imageUrl, `https://cibetti.example.com/recipe-images/${id}.jpg?v=${NOW.getTime()}`)
+  assert.match(w.post({ action: 'saveProductImage', id: 'PRD-404', image: PHOTO }).error, /no product/)
+  assert.equal(w.uploads.length, 1)
 })
 
 test('saveRecipeImage stores a photo from the device and points the recipe at it', () => {

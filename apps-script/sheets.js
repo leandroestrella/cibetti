@@ -117,6 +117,21 @@ var COLUMNS = {
     boughtUnit: 'Bought unit',
     notes: 'Notes',
   },
+  // A specific product the household liked or didn't: a wine, a brand, a bottle.
+  // Each is a kind of one catalog ingredient ("red wine").
+  Products: {
+    id: 'ID',
+    name: 'Name',
+    brand: 'Brand',
+    ingredientId: 'Ingredient ID',
+    verdict: 'Verdict',
+    shop: 'Shop',
+    price: 'Price',
+    notes: 'Notes',
+    imageUrl: 'Image URL',
+    link: 'Link',
+    archived: 'Archived',
+  },
   MealPlan: {
     date: 'Date',
     slot: 'Slot',
@@ -160,7 +175,7 @@ var COLUMNS = {
 /** Tab names, in the order `setupSheets` lays them out. */
 var TABS = [
   'Recipes', 'RecipeIngredients', 'RecipeSteps', 'Ingredients', 'Pantry',
-  'Grocery', 'MealPlan', 'Lists', 'Users', 'History',
+  'Grocery', 'MealPlan', 'Products', 'Lists', 'Users', 'History',
 ]
 
 /** Languages every localized value carries. `en` is the canonical column. */
@@ -169,7 +184,9 @@ var LANG_CODES = ['en', 'it', 'es']
 var DIFFICULTIES = ['easy', 'medium', 'hard']
 var GROCERY_SOURCES = ['manual', 'recipe', 'plan', 'restock']
 var MEAL_STATUSES = ['planned', 'cooked', 'skipped']
-var HISTORY_ENTITIES = ['recipe', 'ingredient', 'pantry', 'grocery', 'plan', 'list', 'user']
+var HISTORY_ENTITIES = ['recipe', 'ingredient', 'pantry', 'grocery', 'plan', 'list', 'user', 'product']
+/** A product was liked (buy it again) or not (don't). */
+var PRODUCT_VERDICTS = ['liked', 'disliked']
 
 /** Units whose amount is always null: never converted, scaled or summed. */
 var VAGUE_UNITS = ['pinch', 'qb']
@@ -760,6 +777,51 @@ function pantryItemToCells(item) {
 /**
  * @param {Array<*>} row
  * @param {Object<string, number>} h
+ * @return {Object|null} a Product; null for blank rows (no ID)
+ */
+function mapRowToProduct(row, h) {
+  var C = COLUMNS.Products
+  var id = cellToString(cell(row, h, C.id))
+  if (!id) return null
+  return {
+    id: id,
+    name: cellToString(cell(row, h, C.name)),
+    brand: cellToString(cell(row, h, C.brand)),
+    ingredientId: cellToString(cell(row, h, C.ingredientId)) || null,
+    verdict: oneOf(cell(row, h, C.verdict), PRODUCT_VERDICTS, 'liked'),
+    shop: cellToString(cell(row, h, C.shop)),
+    price: cellToString(cell(row, h, C.price)),
+    notes: cellToString(cell(row, h, C.notes)),
+    imageUrl: cellToString(cell(row, h, C.imageUrl)),
+    link: cellToString(cell(row, h, C.link)),
+    archived: parseBool(cell(row, h, C.archived)),
+  }
+}
+
+/**
+ * @param {Object} p a Product
+ * @return {Object<string, *>}
+ */
+function productToCells(p) {
+  var C = COLUMNS.Products
+  var out = {}
+  out[C.id] = p.id
+  out[C.name] = p.name || ''
+  out[C.brand] = p.brand || ''
+  out[C.ingredientId] = p.ingredientId || ''
+  out[C.verdict] = oneOf(p.verdict, PRODUCT_VERDICTS, 'liked')
+  out[C.shop] = p.shop || ''
+  out[C.price] = p.price || ''
+  out[C.notes] = p.notes || ''
+  out[C.imageUrl] = p.imageUrl || ''
+  out[C.link] = p.link || ''
+  out[C.archived] = !!p.archived
+  return out
+}
+
+/**
+ * @param {Array<*>} row
+ * @param {Object<string, number>} h
  * @param {Object<string, string>} categoryToAisle
  * @return {Object|null} null for blank rows (no ID)
  */
@@ -1081,6 +1143,8 @@ if (typeof module !== 'undefined' && module.exports) {
     mapRowToRecipeStep: mapRowToRecipeStep,
     recipeStepToCells: recipeStepToCells,
     mapRowToPantryItem: mapRowToPantryItem,
+    mapRowToProduct: mapRowToProduct,
+    productToCells: productToCells,
     pantryItemToCells: pantryItemToCells,
     mapRowToGroceryItem: mapRowToGroceryItem,
     groceryItemToCells: groceryItemToCells,

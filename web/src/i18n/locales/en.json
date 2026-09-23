@@ -181,7 +181,8 @@
     "clear": "clear",
     "clearConfirm_one": "take {{count}} thing out of the basket?",
     "clearConfirm_other": "take {{count}} things out of the basket?",
-    "hint_bought": "what actually came home: the box may be bigger than what was asked. it's what goes on the shelf."
+    "hint_bought": "what actually came home: the box may be bigger than what was asked. it's what goes on the shelf.",
+    "notThese": "not"
   },
   "auth": {
     "demo": "sample data",
@@ -235,7 +236,37 @@
     "hint_gramsPerPiece": "what one of them weighs: an onion is about 150. it's how \"2 onions\" is compared to \"300 g\".",
     "hint_gramsPerMl": "what one ml weighs: water 1, oil about 0.9, honey about 1.4. it's how a spoonful is compared to a weight.",
     "hint_staple": "something you always have. cibetti then counts it as there and keeps it off the list.",
-    "hint_notes": "anything worth remembering about it: a brand, where you buy it."
+    "hint_notes": "anything worth remembering about it: a brand, where you buy it.",
+    "tab": "ingredients"
+  },
+  "products": {
+    "tab": "products",
+    "new": "new product",
+    "newTitle": "a product",
+    "intro": "a specific product you liked or didn’t: a wine, a brand, a bottle from a shop. it shows up on its ingredient and on the shopping list, so the right one gets bought.",
+    "count_one": "{{count}} product",
+    "count_other": "{{count}} products",
+    "empty": "no products yet. ➕ saves one you liked, or one not to buy again.",
+    "name": "name",
+    "hint_name": "what it’s called on the label: \"Solemoro Salice Salentino\", \"Pomì passata\".",
+    "ingredient": "kind of",
+    "hint_ingredient": "the ingredient it’s a kind of, e.g. red wine. it’s how the product shows up on that ingredient and on the shopping list. ➕ adds one the catalog doesn’t have yet.",
+    "verdict": "buy it again?",
+    "liked": "we liked it",
+    "disliked": "we didn’t like it",
+    "brand": "producer or brand",
+    "hint_brand": "who makes it.",
+    "shop": "shop",
+    "hint_shop": "where you bought it.",
+    "price": "price",
+    "hint_price": "roughly what it cost, as you’d say it: €9, about 12.",
+    "link": "link",
+    "hint_link": "a page about it, or where to order it.",
+    "hint_notes": "anything worth remembering: great with the ragù, too sweet.",
+    "imageNeedsProduct": "save the product first, then add its photo here.",
+    "imageHint": "📷 and 📁 keep the photo on our own host. 🌐 (save a copy) does the same with the link above, so the photo stays even if that page goes.",
+    "showArchived": "show archived",
+    "unarchive": "bring back"
   },
   "editor": {
     "add": "add recipe",
@@ -408,6 +439,7 @@
     "anyone": "anyone",
     "entity_recipe": "recipes",
     "entity_ingredient": "ingredients",
+    "entity_product": "products",
     "entity_pantry": "pantry",
     "entity_grocery": "list",
     "entity_plan": "plan",

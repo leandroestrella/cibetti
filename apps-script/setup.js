@@ -78,6 +78,7 @@ function validations() {
     { tab: 'MealPlan', column: COLUMNS.MealPlan.slot, range: { tab: 'Lists', column: COLUMNS.Lists.slots } },
     { tab: 'MealPlan', column: COLUMNS.MealPlan.status, values: MEAL_STATUSES },
     { tab: 'Users', column: COLUMNS.Users.language, values: LANG_CODES },
+    { tab: 'Products', column: COLUMNS.Products.verdict, values: PRODUCT_VERDICTS },
   ]
 }
 
@@ -93,6 +94,7 @@ function checkboxColumns() {
     { tab: 'RecipeSteps', column: COLUMNS.RecipeSteps.timer },
     { tab: 'Pantry', column: COLUMNS.Pantry.needsReview },
     { tab: 'Grocery', column: COLUMNS.Grocery.checked },
+    { tab: 'Products', column: COLUMNS.Products.archived },
   ]
 }
 

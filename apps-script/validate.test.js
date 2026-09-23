@@ -142,3 +142,16 @@ test('the Validation tab says so when there is nothing to report', () => {
   const values = plain(gas.validationTabValues([{ tab: 'Pantry', row: 4, problem: 'p', fix: 'f', kind: 'error' }], 'now'))
   assert.deepEqual(values, [['Tab', 'Row', 'Problem', 'Suggested fix', 'Kind', 'Checked at'], ['Pantry', 4, 'p', 'f', 'error', 'now']])
 })
+
+test('a product with a missing or unknown ingredient is reported', () => {
+  const { tabs } = buildExampleTabs(gas)
+  const header = gas.headersFor('Products')
+  const row = (cells) => gas.cellsToRow(cells, header)
+  tabs.Products = [header,
+    row({ ID: 'PRD-001', Name: 'fine', 'Ingredient ID': 'onion' }),
+    row({ ID: 'PRD-002', Name: 'orphan', 'Ingredient ID': 'dragon' }),
+    row({ ID: 'PRD-003', Name: 'loose' }),
+  ]
+  const found = gas.validateTabs((n) => tabs[n] || []).filter((p) => p.tab === 'Products').map((p) => [p.row, p.problem])
+  assert.deepEqual(JSON.parse(JSON.stringify(found)), [[3, 'ingredient dragon is not in the catalog'], [4, 'no ingredient']])
+})

@@ -24,6 +24,7 @@ import { QuantityText } from '@/quantity/QuantityText'
 import { todayIso } from '@/lib/format'
 import { isVague, type Quantity } from '@/lib/units'
 import { checkOffToPantry } from '@/lib/matching'
+import { productLabel, productsByIngredient } from '@/lib/products'
 import { draftFromText, openSiblings, quantityFromText, quantityToText, restockSuggestions } from '@/lib/pantry'
 
 /**
@@ -37,7 +38,8 @@ import { draftFromText, openSiblings, quantityFromText, quantityToText, restockS
 export function GroceryPage() {
   const { t } = useTranslation()
   const { authorized } = useAuth()
-  const { grocery, pantry, loading, ready, apply, reload } = useLarder()
+  const { grocery, pantry, loading, ready, apply, reload, products } = useLarder()
+  const productHints = useMemo(() => productsByIngredient(products), [products])
   const { aisleRank, nameOf, recipes, conversionOf } = useKitchen()
   const { run, busy, error } = useWriteAction()
   const adminSlot = useAdminSlotContainer()
@@ -168,6 +170,8 @@ export function GroceryPage() {
               {rows.map((row) => {
                 const siblings = openSiblings(row, grocery)
                 const source = sourceLabel(row)
+                // Which bottle to pick up, and which not to: only while it's still to buy.
+                const hint = !row.checked && row.ingredientId ? productHints.get(row.ingredientId) : undefined
                 return (
                   <li key={row.id}>
                     <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-3 text-base sm:text-sm">
@@ -179,10 +183,14 @@ export function GroceryPage() {
                       />
                       <span className={row.checked ? 'flex-1 text-muted-foreground line-through' : 'flex-1'}>
                         {nameOf(row.ingredientId, row.item)}
-                        {(source || row.notes || siblings.length > 0 || !row.ingredientId) && (
+                        {(source || row.notes || siblings.length > 0 || !row.ingredientId || hint) && (
                           <span className="block text-xs text-muted-foreground no-underline">
                             {source && <span>{t('grocery.from', { name: source })}</span>}
                             {row.notes && <span className="ml-2">{row.notes}</span>}
+                            {hint?.liked.length ? <span className="ml-2">👍 {hint.liked.map(productLabel).join(', ')}</span> : null}
+                            {hint?.disliked.length ? (
+                              <span className="ml-2 text-amber-700 dark:text-amber-400">👎 {t('grocery.notThese')} {hint.disliked.map(productLabel).join(', ')}</span>
+                            ) : null}
                             {!row.ingredientId && !row.checked && <span className="ml-2"><ThisIsButton word={row.item} /></span>}
                             {siblings.length > 0 && (
                               <span className="ml-2 text-amber-700 dark:text-amber-400">
