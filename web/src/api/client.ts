@@ -1144,10 +1144,14 @@ export async function saveLanguage(language: LangCode | ''): Promise<Me> {
 // Starting a recipe from a link or a text
 // ---------------------------------------------------------------------------
 
-/** What a recipe page gives to read: its schema.org Recipe data, or its text. */
+/**
+ * What a recipe page gives to read: its schema.org Recipe data, or its text,
+ * and the photo that data names ('' when none), read without the model.
+ */
 export interface RecipePageSource {
   source: string
   kind: 'recipe-data' | 'page-text'
+  imageUrl: string
 }
 
 /**
@@ -1156,24 +1160,25 @@ export interface RecipePageSource {
  * with an error starting "page unreadable".
  */
 export async function readRecipePage(url: string): Promise<RecipePageSource> {
-  if (!hasBackend) return { source: MOCK_IMPORT_SOURCE, kind: 'page-text' }
+  if (!hasBackend) return { source: MOCK_IMPORT_SOURCE, kind: 'page-text', imageUrl: '' }
   const data = await post<RecipePageSource>({ action: 'readRecipePage', url })
-  return { source: data.source, kind: data.kind }
+  return { source: data.source, kind: data.kind, imageUrl: data.imageUrl ?? '' }
 }
 
 /**
  * Sends the import prompt to the AI model through the backend, with the page at
  * `url` or the pasted `text` put in as its source, and answers with the model's
- * raw reply. Mock mode answers with a sample reply, as the model would.
+ * raw reply, plus the photo a page's Recipe data names ('' when none). Mock
+ * mode answers with a sample reply, as the model would.
  */
 export async function importRecipe(
   prompt: { system: string; user: string },
   from: { url: string } | { text: string },
-): Promise<string> {
+): Promise<{ reply: string; imageUrl: string }> {
   if (!hasBackend) {
     await sleep(600)
-    return MOCK_IMPORT_REPLY
+    return { reply: MOCK_IMPORT_REPLY, imageUrl: '' }
   }
-  const data = await post<{ reply: string }>({ action: 'importRecipe', ...prompt, ...from }, IMPORT_TIMEOUT_MS)
-  return data.reply
+  const data = await post<{ reply: string; imageUrl?: string }>({ action: 'importRecipe', ...prompt, ...from }, IMPORT_TIMEOUT_MS)
+  return { reply: data.reply, imageUrl: data.imageUrl ?? '' }
 }

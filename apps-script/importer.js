@@ -57,6 +57,20 @@ function findRecipeNode_(value) {
 }
 
 /**
+ * The photo a schema.org Recipe names: `image` may be an address, a list of
+ * them, or an ImageObject (or a list of those). '' when there is none.
+ * @param {Object} recipe
+ * @return {string}
+ */
+function recipeImage_(recipe) {
+  var image = recipe && recipe.image
+  if (Array.isArray(image)) image = image[0]
+  if (image && typeof image === 'object') image = image.url || image.contentUrl
+  var url = String(image || '').trim()
+  return /^https?:\/\//i.test(url) ? url : ''
+}
+
+/**
  * The HTML entities a page's text is likely to carry.
  * @param {string} text
  * @return {string}
@@ -98,8 +112,10 @@ function pageText_(html) {
  * What of a page goes to the model: its schema.org Recipe as JSON when it has
  * one (the title, times, ingredients and steps, already structured), otherwise
  * its text. Cut to `MAX_SOURCE_CHARS`.
+ * The photo comes back on its own, read straight from the Recipe data, so the
+ * recipe keeps it however the model answers.
  * @param {string} html
- * @return {{source: string, kind: string}} kind is 'recipe-data' | 'page-text' | 'empty'
+ * @return {{source: string, kind: string, imageUrl: string}} kind is 'recipe-data' | 'page-text' | 'empty'
  */
 function extractRecipeSource(html) {
   var text = String(html || '')
@@ -113,11 +129,11 @@ function extractRecipeSource(html) {
       continue
     }
     var recipe = findRecipeNode_(parsed)
-    if (recipe) return { source: JSON.stringify(recipe).slice(0, MAX_SOURCE_CHARS), kind: 'recipe-data' }
+    if (recipe) return { source: JSON.stringify(recipe).slice(0, MAX_SOURCE_CHARS), kind: 'recipe-data', imageUrl: recipeImage_(recipe) }
   }
   var plain = pageText_(text)
-  if (!plain) return { source: '', kind: 'empty' }
-  return { source: plain.slice(0, MAX_SOURCE_CHARS), kind: 'page-text' }
+  if (!plain) return { source: '', kind: 'empty', imageUrl: '' }
+  return { source: plain.slice(0, MAX_SOURCE_CHARS), kind: 'page-text', imageUrl: '' }
 }
 
 /**
@@ -158,7 +174,7 @@ function readRecipePage_(url, fetchPage) {
  */
 function importSource_(b, deps) {
   var text = String(b.text || '').trim()
-  if (text) return { source: text.slice(0, MAX_SOURCE_CHARS), kind: 'pasted' }
+  if (text) return { source: text.slice(0, MAX_SOURCE_CHARS), kind: 'pasted', imageUrl: '' }
   if (String(b.url || '').trim()) return readRecipePage_(b.url, deps.fetchPage)
   throw new Error('import needs a link or some text')
 }
@@ -178,7 +194,7 @@ function handleReadRecipePage(b, deps) {
  * Answers with the raw reply; the app parses it.
  * @param {Object} b `{ system, user, url | text }`; `user` holds `{{SOURCE}}`
  * @param {Object} deps
- * @return {{reply: string, kind: string}}
+ * @return {{reply: string, kind: string, imageUrl: string}}
  */
 function handleImportRecipe(b, deps) {
   var system = String(b.system || '')
@@ -188,6 +204,6 @@ function handleImportRecipe(b, deps) {
   var src = importSource_(b, deps)
   // split/join rather than replace: a source may hold "$&" and friends.
   var reply = deps.askModel(system, user.split(SOURCE_MARKER).join(src.source))
-  return { reply: reply, kind: src.kind }
+  return { reply: reply, kind: src.kind, imageUrl: src.imageUrl }
 }
 

@@ -64,6 +64,17 @@ test('a page without it gives its text, lists kept as lines, scripts and entitie
   assert.equal(gas.extractRecipeSource('<html><body><script>app()</script></body></html>').kind, 'empty')
 })
 
+test('the Recipe data\'s photo comes back on its own, in any of its shapes', () => {
+  const photo = (image) => gas.extractRecipeSource(`<script type="application/ld+json">${JSON.stringify({ ...RECIPE_LD, image })}</script>`).imageUrl
+  assert.equal(photo('https://example.com/a.jpg'), 'https://example.com/a.jpg')
+  assert.equal(photo(['https://example.com/b.jpg', 'https://example.com/c.jpg']), 'https://example.com/b.jpg')
+  assert.equal(photo({ '@type': 'ImageObject', url: 'https://example.com/d.jpg' }), 'https://example.com/d.jpg')
+  assert.equal(photo([{ '@type': 'ImageObject', contentUrl: 'https://example.com/e.jpg' }]), 'https://example.com/e.jpg')
+  assert.equal(photo('/relative.jpg'), '')
+  assert.equal(photo(undefined), '')
+  assert.equal(gas.extractRecipeSource('<p>no data</p>').imageUrl, '')
+})
+
 test('the source is cut to its limit', () => {
   const out = gas.extractRecipeSource(`<p>${'a'.repeat(gas.MAX_SOURCE_CHARS + 500)}</p>`)
   assert.equal(out.source.length, gas.MAX_SOURCE_CHARS)
@@ -71,7 +82,7 @@ test('the source is cut to its limit', () => {
 
 test('readRecipePage fetches the link and answers with its source', () => {
   const w = world({ 'https://example.com/ceci': { status: 200, contentType: 'text/html; charset=utf-8', html: pageWith('', '<p>Pasta e ceci</p>') } })
-  assert.deepEqual(w.post({ action: 'readRecipePage', url: ' https://example.com/ceci ' }), { ok: true, source: 'Pasta e ceci', kind: 'page-text' })
+  assert.deepEqual(w.post({ action: 'readRecipePage', url: ' https://example.com/ceci ' }), { ok: true, source: 'Pasta e ceci', kind: 'page-text', imageUrl: '' })
   assert.deepEqual(w.fetched, ['https://example.com/ceci'])
 })
 
@@ -94,13 +105,15 @@ test('a page that cannot be read says why, and asks for nothing else', () => {
 test('importRecipe puts pasted text in at the marker and answers with the raw reply', () => {
   const w = world()
   const res = w.post({ action: 'importRecipe', system: 'be careful', user: 'before\n{{SOURCE}}\nafter', text: '  pasta $& ceci  ' })
-  assert.deepEqual(res, { ok: true, reply: '{"title":"ok"}', kind: 'pasted' })
+  assert.deepEqual(res, { ok: true, reply: '{"title":"ok"}', kind: 'pasted', imageUrl: '' })
   assert.deepEqual(w.asked, [{ system: 'be careful', user: 'before\npasta $& ceci\nafter' }])
 })
 
 test('importRecipe with a link fetches it first; pasted text wins over a link', () => {
   const w = world({ 'https://example.com/ceci': { status: 200, contentType: 'text/html', html: `<script type="application/ld+json">${JSON.stringify(RECIPE_LD)}</script>` } })
-  assert.equal(w.post({ action: 'importRecipe', user: '{{SOURCE}}', url: 'https://example.com/ceci' }).kind, 'recipe-data')
+  const res = w.post({ action: 'importRecipe', user: '{{SOURCE}}', url: 'https://example.com/ceci' })
+  assert.equal(res.kind, 'recipe-data')
+  assert.equal(res.imageUrl, '')
   assert.equal(JSON.parse(w.asked[0].user).name, 'Pasta e ceci')
   assert.equal(w.post({ action: 'importRecipe', user: '{{SOURCE}}', url: 'https://example.com/ceci', text: 'typed' }).kind, 'pasted')
   assert.equal(w.fetched.length, 1)

@@ -292,6 +292,23 @@ function splitPrepNote(s: string): { body: string; prepNote: string } {
 }
 
 /**
+ * "pepe, q.b." and "sale, a piacere": a to-taste marker set off by a comma is
+ * the line's quantity, not a prep note. With no amount of its own, the line
+ * gets the marker back ("pepe q.b."), and the rest of the note stays a note.
+ */
+function foldVagueNote(body: string, prepNote: string, lang?: LangCode): { body: string; prepNote: string } {
+  if (!prepNote || matchNumber(body)) return { body, prepNote }
+  const parts = prepNote.split(/\s*,\s*/)
+  const at = parts.findIndex((part) => {
+    const token = normalizeToken(part)
+    return ALIAS_ENTRIES.some((e) => e.unit === 'qb' && e.alias === token && (!lang || e.lang === null || e.lang === lang))
+  })
+  if (at === -1) return { body, prepNote }
+  const marker = parts.splice(at, 1)[0]
+  return { body: `${body} ${marker}`, prepNote: parts.join(', ') }
+}
+
+/**
  * Parse one free-text ingredient line.
  *
  * Pass `lang` when you know it (the recipe declares one) to consult only that
@@ -312,7 +329,8 @@ export function parseQuantityText(input: string, lang?: LangCode): ParsedItem {
 
   if (!normalized || !/[\p{L}\p{N}]/u.test(normalized)) return { ...EMPTY, raw }
 
-  const { body, prepNote } = splitPrepNote(normalized)
+  const split = splitPrepNote(normalized)
+  const { body, prepNote } = foldVagueNote(split.body, split.prepNote, lang)
   if (!body) return { ...EMPTY, raw, prepNote }
 
   // --- leading form: "300 g pasta", "2 carote", "1 1/2 cups flour" ----------

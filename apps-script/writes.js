@@ -70,11 +70,11 @@ function handlePost(body, deps) {
     }
     if (action === 'readRecipePage') {
       var read = handleReadRecipePage(b, deps)
-      return { ok: true, source: read.source, kind: read.kind }
+      return { ok: true, source: read.source, kind: read.kind, imageUrl: read.imageUrl }
     }
     if (action === 'importRecipe') {
       var imported = handleImportRecipe(b, deps)
-      return { ok: true, reply: imported.reply, kind: imported.kind }
+      return { ok: true, reply: imported.reply, kind: imported.kind, imageUrl: imported.imageUrl }
     }
 
     // Storing an image talks to two other hosts, which can take seconds; it

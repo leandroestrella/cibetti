@@ -42,6 +42,8 @@ export function ImportRecipePage() {
   const [reply, setReply] = useState('')
   const [copied, setCopied] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  // The photo the page's recipe data names, for when the model's answer leaves it out.
+  const [pagePhoto, setPagePhoto] = useState('')
   const { run, busy, error } = useWriteAction()
   const textRef = useRef<HTMLTextAreaElement>(null)
 
@@ -53,10 +55,12 @@ export function ImportRecipePage() {
 
   if (!authorized) return <SignInWall />
 
-  const open = (answer: string) => {
+  const open = (answer: string, photo = pagePhoto) => {
     let handoff: ImportHandoff
     try {
-      handoff = { imported: parseImportReply(answer, lists), sourceUrl: isWebUrl(link) ? link : '' }
+      const imported = parseImportReply(answer, lists)
+      if (!imported.fields.imageUrl && photo) imported.fields.imageUrl = photo
+      handoff = { imported, sourceUrl: isWebUrl(link) ? link : '' }
     } catch (err) {
       setProblem(t(String(err).includes('no-json') ? 'import.noJson' : 'import.noRecipe'))
       return
@@ -67,7 +71,7 @@ export function ImportRecipePage() {
   const automatic = () => {
     if (!from) return
     setProblem(null)
-    void run(() => importRecipe(prompt, from), open)
+    void run(() => importRecipe(prompt, from), (res) => open(res.reply, res.imageUrl))
   }
 
   const manual = () => {
@@ -75,10 +79,14 @@ export function ImportRecipePage() {
     setProblem(null)
     setCopied(false)
     if ('text' in from) {
+      setPagePhoto('')
       setCopyText(promptToCopy(prompt, from.text))
       return
     }
-    void run(() => readRecipePage(from.url), (page) => setCopyText(promptToCopy(prompt, page.source)))
+    void run(() => readRecipePage(from.url), (page) => {
+      setPagePhoto(page.imageUrl)
+      setCopyText(promptToCopy(prompt, page.source))
+    })
   }
 
   const copy = () => {
