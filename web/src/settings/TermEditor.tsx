@@ -7,11 +7,9 @@ import { useLarder } from '@/larder/LarderProvider'
 import { termInUse, termUsage, type TermUsage } from '@/lib/terms'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { FieldLabel } from '@/components/FieldHint'
-import { GlyphButton } from '@/components/GlyphButton'
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, GlyphButton, Input,
+} from '@lndrstrll/pomuku-ui'
 
 /** Every list but `cuisines` carries an italian and a spanish name beside the english one. */
 const TRANSLATED: ListKey[] = ['categories', 'courses', 'tags', 'slots', 'locations']
@@ -183,7 +181,7 @@ export function TermEditor({
               )}
               <div className="flex gap-2">
                 <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
-                <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
+                <GlyphButton variant="secondary" type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
               </div>
             </DialogFooter>
           )}

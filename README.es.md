@@ -45,7 +45,7 @@ flowchart LR
 ## stack tecnológico
 
 - [vite](https://vitejs.dev/) + [react](https://react.dev/) + [typescript](https://www.typescriptlang.org/) — frontend estático
-- [tailwind css](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) — estilos y componentes
+- [tailwind css](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) — estilos y componentes, compartidos con sus apps hermanas a través de [pomuku](https://github.com/leandroestrella/pomuku)
 - [react-i18next](https://react.i18next.com/) — internacionalización (english / italiano / español)
 - [cloudflare workers](https://developers.cloudflare.com/workers/) + [d1](https://developers.cloudflare.com/d1/) — api de backend y base de datos, sobre [pomuku](https://github.com/leandroestrella/pomuku)
 - [google apps script](https://developers.google.com/apps-script) + [clasp](https://github.com/google/clasp) — construye las pestañas de la hoja y añade su menú de sincronización

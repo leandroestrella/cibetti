@@ -1,19 +1,16 @@
 import { useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { LarderPending } from '@/larder/LarderPending'
-import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
-import { GlyphButton } from '@/components/GlyphButton'
-import { Input } from '@/components/ui/input'
+import { GlyphButton, HeaderAction, Input, SubHeader } from '@lndrstrll/pomuku-ui'
 import { AddPantryDialog, EditPantryDialog } from '@/larder/PantryDialogs'
 import { QuantityText } from '@/quantity/QuantityText'
 import { normalizeName } from '@/lib/ingredients'
 import { isRunningOut } from '@/lib/pantry'
 import type { PantryItem } from '@/api/types'
-import { SignInWall } from '@/components/SignInWall'
+import { SignInWall } from '@lndrstrll/pomuku-auth'
 
 /**
  * What's actually in the kitchen, grouped by where it lives. "add" sits in the
@@ -24,8 +21,6 @@ export function PantryPage() {
   const { authorized } = useAuth()
   const { pantry, loading, ready } = useLarder()
   const { lists, termOf, nameOf } = useKitchen()
-  const slot = useSubHeaderContainer()
-  const adminSlot = useAdminSlotContainer()
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<PantryItem | null>(null)
@@ -59,11 +54,10 @@ export function PantryPage() {
 
   return (
     <>
-      {slot && createPortal(toolbar, slot)}
-      {adminSlot && createPortal(
-        <GlyphButton size="sm" onClick={() => setAdding(true)} glyph="➕" label={t('pantry.add')} />,
-        adminSlot,
-      )}
+      <SubHeader>{toolbar}</SubHeader>
+      <HeaderAction>
+        <GlyphButton variant="secondary" size="sm" onClick={() => setAdding(true)} glyph="➕" label={t('pantry.add')} />
+      </HeaderAction>
       <AddPantryDialog open={adding} onOpenChange={setAdding} />
       {editing && <EditPantryDialog row={editing} onClose={() => setEditing(null)} />}
       <p className="mb-4 text-sm text-muted-foreground">

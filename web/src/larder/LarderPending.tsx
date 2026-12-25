@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { GlyphButton } from '@/components/GlyphButton'
+import { GlyphButton, LoadingAvatar } from '@lndrstrll/pomuku-ui'
 import { useLarder } from './LarderProvider'
-import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 /**
  * What a kitchen page shows before the kitchen has been read: "one moment", or,

@@ -166,9 +166,12 @@ describe('writes', () => {
     const app = await visit('cook@example.com')
     const timeout = vi.spyOn(AbortSignal, 'timeout')
     await app.saveRecipeImage('PRI-CAR-001', { url: 'nope' }).catch(() => undefined)
-    expect(timeout).toHaveBeenLastCalledWith(120_000)
+    // not "last": an ordinary read may be under way in the background
+    expect(timeout).toHaveBeenCalledWith(120_000)
+    timeout.mockClear()
     await app.toggleFavorite('PRI-CAR-001')
-    expect(timeout).not.toHaveBeenLastCalledWith(120_000)
+    expect(timeout).toHaveBeenCalled()
+    expect(timeout).not.toHaveBeenCalledWith(120_000)
   })
 })
 

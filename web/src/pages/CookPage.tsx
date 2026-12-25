@@ -8,15 +8,12 @@ import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { trackReadFailed } from '@/lib/analytics'
-import { RetryNotice } from '@/components/RetryNotice'
-import { SignInWall } from '@/components/SignInWall'
-import { Button } from '@/components/ui/button'
-import { GlyphButton } from '@/components/GlyphButton'
+import { Button, GlyphButton, LoadingAvatar, RetryNotice } from '@lndrstrll/pomuku-ui'
+import { SignInWall } from '@lndrstrll/pomuku-auth'
 import { QuantityText } from '@/quantity/QuantityText'
 import { formatClock, formatMinutes, todayIso } from '@/lib/format'
 import { deductForCook, matchRecipe } from '@/lib/matching'
 import * as T from '@/lib/timers'
-import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 // ---------------------------------------------------------------------------
 // Timers: owned by this route only, so leaving cook mode ends them.
@@ -243,7 +240,7 @@ function CookRunner() {
 
       <footer className="sticky bottom-0 flex gap-3 border-t bg-background px-4 py-3">
         <GlyphButton variant="outline" size="lg" disabled={page === 0} onClick={() => go(-1)} glyph="◀️" label={t('cook.previous')} />
-        <Button size="lg" className="flex-1" disabled={page === last} onClick={() => go(1)}>
+        <Button variant="secondary" size="lg" className="flex-1" disabled={page === last} onClick={() => go(1)}>
           {page === 0 ? t('cook.start') : page === last - 1 ? t('cook.toFinish') : t('cook.next')}
         </Button>
       </footer>
@@ -311,7 +308,7 @@ function Step({ recipe, index }: { recipe: RecipeFull; index: number }) {
             {T.isRunning(timer) ? (
               <GlyphButton size="lg" variant="outline" onClick={() => update(id, T.pause)} glyph="⏸️" label={t('cook.pause')} />
             ) : (
-              <GlyphButton size="lg" onClick={() => update(id, T.start)} glyph="▶️" label={t('cook.startTimer')} />
+              <GlyphButton variant="secondary" size="lg" onClick={() => update(id, T.start)} glyph="▶️" label={t('cook.startTimer')} />
             )}
             <Button size="lg" variant="outline" onClick={() => update(id, T.addMinute)}>+1 min</Button>
             <GlyphButton size="lg" variant="ghost" onClick={() => update(id, (x) => T.reset(x))} glyph="🔄" label={t('cook.reset')} />
@@ -401,7 +398,7 @@ function FinishSheet({ recipe, servings, used }: { recipe: RecipeFull; servings:
 
       {error && <p className="text-destructive text-sm">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button size="lg" disabled={busy} onClick={finish}>{deduct ? t('cook.doneDeduct') : t('cook.done')}</Button>
+        <Button variant="secondary" size="lg" disabled={busy} onClick={finish}>{deduct ? t('cook.doneDeduct') : t('cook.done')}</Button>
         <GlyphButton asChild size="lg" variant="ghost" label={t('common.cancel')}><Link to={`/recipe/${recipe.id}`}>❌</Link></GlyphButton>
       </div>
     </section>

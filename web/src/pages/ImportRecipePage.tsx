@@ -8,10 +8,8 @@ import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { FieldLabel } from '@/components/FieldHint'
-import { SignInWall } from '@/components/SignInWall'
-import { Button } from '@/components/ui/button'
-import { GlyphButton } from '@/components/GlyphButton'
-import { Input } from '@/components/ui/input'
+import { SignInWall } from '@lndrstrll/pomuku-auth'
+import { Button, GlyphButton, Input } from '@lndrstrll/pomuku-ui'
 import { isWebUrl } from '@/lib/bookmark'
 import { buildImportPrompt, parseImportReply, promptToCopy, type ImportHandoff } from '@/lib/recipeImport'
 
@@ -128,7 +126,7 @@ export function ImportRecipePage() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" disabled={busy || !from} onClick={automatic}>🪄 {t('import.automatic')}</Button>
+          <Button variant="secondary" type="button" disabled={busy || !from} onClick={automatic}>🪄 {t('import.automatic')}</Button>
           <Button type="button" variant="outline" disabled={busy || !from} onClick={manual}>📋 {t('import.manual')}</Button>
         </div>
         {!hasBackend && <p className="text-xs text-muted-foreground">{t('import.demo')}</p>}
@@ -171,7 +169,7 @@ export function ImportRecipePage() {
             <FieldLabel htmlFor="i-reply" hint={t('import.hint_reply')}>{t('import.reply')}</FieldLabel>
             <textarea id="i-reply" className={`${areaClass} min-h-32 font-mono text-xs`} value={reply} onChange={(e) => { setReply(e.target.value); setProblem(null) }} />
             <div className="flex flex-wrap items-center gap-2">
-              <GlyphButton type="button" size="sm" disabled={!reply.trim()} onClick={() => open(reply)} glyph="✅" label={t('import.useReply')} />
+              <GlyphButton variant="secondary" type="button" size="sm" disabled={!reply.trim()} onClick={() => open(reply)} glyph="✅" label={t('import.useReply')} />
               {!hasBackend && (
                 <Button type="button" variant="outline" size="sm" onClick={() => setReply(MOCK_IMPORT_REPLY)}>{t('import.sampleReply')}</Button>
               )}

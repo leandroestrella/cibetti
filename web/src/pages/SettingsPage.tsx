@@ -4,17 +4,14 @@ import type { TermDraft } from '@/api/client'
 import type { ListKey } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { FieldLabel } from '@/components/FieldHint'
-import { SignInWall } from '@/components/SignInWall'
-import { Button } from '@/components/ui/button'
-import { GlyphButton } from '@/components/GlyphButton'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { SignInWall } from '@lndrstrll/pomuku-auth'
+import { Button, Card, CardContent, CardHeader, CardTitle, cn, GlyphButton } from '@lndrstrll/pomuku-ui'
 import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { LANGUAGES } from '@/i18n'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import type { LangCode } from '@/lib/parse'
 import { TermEditor } from '@/settings/TermEditor'
-import { cn } from '@/lib/utils'
 
 const selectClass = 'border-input bg-background h-9 w-full max-w-64 rounded-md border px-3 text-sm'
 
@@ -122,7 +119,7 @@ export function SettingsPage() {
               </Button>
             ))}
             <span className="ml-auto">
-              <GlyphButton size="sm" onClick={() => setEditing({ draft: blankTerm(list), isNew: true })} glyph="➕" label={t('settings.add')} />
+              <GlyphButton variant="secondary" size="sm" onClick={() => setEditing({ draft: blankTerm(list), isNew: true })} glyph="➕" label={t('settings.add')} />
             </span>
           </div>
 

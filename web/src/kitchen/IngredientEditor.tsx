@@ -6,11 +6,9 @@ import type { Ingredient } from '@/api/types'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { FieldHint, FieldLabel } from '@/components/FieldHint'
-import { GlyphButton } from '@/components/GlyphButton'
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, GlyphButton, Input,
+} from '@lndrstrll/pomuku-ui'
 import { ingredientName, nameConflicts } from '@/lib/ingredients'
 import { UNIT_CODES, VAGUE_UNITS, type UnitCode } from '@/lib/units'
 import { useLang } from '@/hooks/useLang'
@@ -160,7 +158,7 @@ export function IngredientEditor({
             ) : <span />}
             <div className="flex gap-2">
               <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
-              <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
+              <GlyphButton variant="secondary" type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
             </div>
           </DialogFooter>
         </form>

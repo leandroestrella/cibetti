@@ -9,20 +9,16 @@ import { useKitchen } from '@/kitchen/KitchenProvider'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { trackReadFailed } from '@/lib/analytics'
-import { RetryNotice } from '@/components/RetryNotice'
+import { Button, GlyphButton, Input, LoadingAvatar, RetryNotice } from '@lndrstrll/pomuku-ui'
 import { FieldHint, FieldLabel } from '@/components/FieldHint'
 import { RecipeImageField } from '@/components/RecipeImageField'
-import { SignInWall } from '@/components/SignInWall'
-import { Button } from '@/components/ui/button'
-import { GlyphButton } from '@/components/GlyphButton'
-import { Input } from '@/components/ui/input'
+import { SignInWall } from '@lndrstrll/pomuku-auth'
 import { QuantityText } from '@/quantity/QuantityText'
 import { resolveIngredient } from '@/lib/ingredients'
 import { isWebUrl, sameLink, titleFromUrl } from '@/lib/bookmark'
 import { LANG_CODES, type LangCode } from '@/lib/parse'
 import { lineFromText, lineToText, splitIngredientList, splitStepList, suggestTimer, durationMinutes, type PastedLine, type PastedStep } from '@/lib/recipeDraft'
 import { withImport, type ImportHandoff } from '@/lib/recipeImport'
-import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 const selectClass = 'border-input bg-background h-9 w-full rounded-md border px-3 text-sm'
 const DIFFICULTIES: Difficulty[] = ['', 'easy', 'medium', 'hard']
@@ -466,7 +462,7 @@ export function RecipeEditorPage() {
               ❌
             </Link>
           </GlyphButton>
-          <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
+          <GlyphButton variant="secondary" type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
         </div>
       </footer>
     </form>

@@ -45,7 +45,7 @@ flowchart LR
 ## tech stack
 
 - [vite](https://vitejs.dev/) + [react](https://react.dev/) + [typescript](https://www.typescriptlang.org/) — static frontend
-- [tailwind css](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) — styling and components
+- [tailwind css](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) — styling and components, shared with its sibling apps through [pomuku](https://github.com/leandroestrella/pomuku)
 - [react-i18next](https://react.i18next.com/) — internationalization (english / italiano / español)
 - [cloudflare workers](https://developers.cloudflare.com/workers/) + [d1](https://developers.cloudflare.com/d1/) — backend api and database, built on [pomuku](https://github.com/leandroestrella/pomuku)
 - [google apps script](https://developers.google.com/apps-script) + [clasp](https://github.com/google/clasp) — builds the sheet's tabs and adds its sync menu

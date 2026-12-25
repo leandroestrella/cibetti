@@ -7,12 +7,9 @@ import { useLarder } from '@/larder/LarderProvider'
 import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { FieldLabel } from '@/components/FieldHint'
-import { Button } from '@/components/ui/button'
-import { GlyphButton } from '@/components/GlyphButton'
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+  Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, GlyphButton, Input,
+} from '@lndrstrll/pomuku-ui'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { QuantityText } from '@/quantity/QuantityText'
 import { draftFromText, draftsFromText, findExisting, mergeChoice, newPantryRow, quantityFromText, quantityToText } from '@/lib/pantry'
@@ -116,7 +113,7 @@ export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenC
             <div className="space-y-2 rounded-md border p-3 text-sm">
               <p>{t('pantry.alreadyHave')} <QuantityText qty={existing.qty} /></p>
               <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" disabled={busy || !choice.added} onClick={() => choice.added && save(choice.added, existing)}>
+                <Button variant="secondary" type="button" size="sm" disabled={busy || !choice.added} onClick={() => choice.added && save(choice.added, existing)}>
                   {choice.added ? t('pantry.addTo') : t('pantry.cantAdd')}
                   {choice.added && <QuantityText qty={choice.added} />}
                 </Button>
@@ -141,11 +138,11 @@ export function AddPantryDialog({ open, onOpenChange }: { open: boolean; onOpenC
             {!existing && (
               // Several at once keep their count in words; one is just ➕.
               many || waiting ? (
-                <Button type="submit" disabled={busy || waiting || !fresh.length}>
+                <Button variant="secondary" type="submit" disabled={busy || waiting || !fresh.length}>
                   {waiting ? t('common.loading') : t('pantry.addMany', { count: fresh.length })}
                 </Button>
               ) : (
-                <GlyphButton type="submit" disabled={busy || !draft} glyph="➕" label={t('pantry.add')} />
+                <GlyphButton variant="secondary" type="submit" disabled={busy || !draft} glyph="➕" label={t('pantry.add')} />
               )
             )}
           </DialogFooter>
@@ -256,7 +253,7 @@ export function EditPantryDialog({ row, onClose }: { row: PantryItem; onClose: (
               <GlyphButton type="button" variant="ghost" onClick={() => setConfirmDelete(true)} glyph="🗑️" label={t('pantry.remove')} />
               <div className="flex gap-2">
                 <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
-                <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
+                <GlyphButton variant="secondary" type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
               </div>
             </DialogFooter>
           )}

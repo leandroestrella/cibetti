@@ -9,12 +9,9 @@ import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { trackReadFailed } from '@/lib/analytics'
-import { RetryNotice } from '@/components/RetryNotice'
+import { Button, cn, GlyphButton, LoadingAvatar, RetryNotice } from '@lndrstrll/pomuku-ui'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
-import { Button } from '@/components/ui/button'
-import { GlyphButton } from '@/components/GlyphButton'
 import { FavoriteGlyph } from '@/components/FavoriteGlyph'
-import { cn } from '@/lib/utils'
 import { LinePip, RecipePip } from '@/quantity/StatusPip'
 import { QuantityText } from '@/quantity/QuantityText'
 import { formatMinutes } from '@/lib/format'
@@ -22,7 +19,6 @@ import { siteOf } from '@/lib/bookmark'
 import { groceryFromRecipe, type RecipeMatch, type RecipeMatchLine } from '@/lib/matching'
 import { reasonCopyKey } from '@/lib/status'
 import { RecipeImage } from '@/components/RecipeImage'
-import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 export function RecipeDetailPage() {
   const { id = '' } = useParams()
@@ -148,7 +144,7 @@ export function RecipeDetailPage() {
           onChange={setServings}
         />
         {authorized && recipe.steps.length > 0 && (
-          <Button asChild size="lg" className="sm:h-auto">
+          <Button variant="secondary" asChild size="lg" className="sm:h-auto">
             <Link to={`/cook/${recipe.id}?servings=${wanted}`}>🧑‍🍳 {t('cook.cook')}</Link>
           </Button>
         )}
@@ -253,7 +249,7 @@ function BookmarkBody({ recipe, canWrite }: { recipe: RecipeFull; canWrite: bool
             <Link to={`/recipe/import?bookmark=${encodeURIComponent(recipe.id)}`}>🪄</Link>
           </GlyphButton>
         )}
-        <Button asChild size="lg" className="sm:h-11.5">
+        <Button variant="secondary" asChild size="lg" className="sm:h-11.5">
           <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer">
             {t('bookmark.open', { site })}<ExternalLink aria-hidden />
           </a>
@@ -385,7 +381,7 @@ function MissingPanel({
         )}
 
         {drafts.some((d) => d.qty !== null) && (
-          <Button size="sm" onClick={() => void addMissing()} disabled={busy || added}>
+          <Button variant="secondary" size="sm" onClick={() => void addMissing()} disabled={busy || added}>
             {added ? t('recipe.added') : t('recipe.addMissing')}
           </Button>
         )}

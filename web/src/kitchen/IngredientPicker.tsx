@@ -7,11 +7,9 @@ import { useKitchen } from '@/kitchen/KitchenProvider'
 import { IngredientEditor } from '@/kitchen/IngredientEditor'
 import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
-import { Button } from '@/components/ui/button'
 import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+  Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input,
+} from '@lndrstrll/pomuku-ui'
 import { blankIngredient, ingredientMatchesQuery, ingredientName, withAlias } from '@/lib/ingredients'
 
 /**

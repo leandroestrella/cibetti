@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { addGroceryItems, checkGroceryItem, clearCheckedGrocery, uncheckGroceryItem } from '@/api/client'
 import type { GroceryItem } from '@/api/types'
@@ -9,17 +8,12 @@ import { useLarder } from '@/larder/LarderProvider'
 import { LarderPending } from '@/larder/LarderPending'
 import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
-import { useAdminSlotContainer } from '@/components/subheader'
-import { SignInWall } from '@/components/SignInWall'
+import {
+  Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, GlyphButton, HeaderAction, Input,
+} from '@lndrstrll/pomuku-ui'
+import { SignInWall } from '@lndrstrll/pomuku-auth'
 import { ThisIsButton } from '@/kitchen/IngredientPicker'
 import { FieldLabel } from '@/components/FieldHint'
-import { Button } from '@/components/ui/button'
-import { GlyphButton } from '@/components/GlyphButton'
-import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { QuantityText } from '@/quantity/QuantityText'
 import { todayIso } from '@/lib/format'
 import { isVague, type Quantity } from '@/lib/units'
@@ -42,7 +36,6 @@ export function GroceryPage() {
   const productHints = useMemo(() => productsByIngredient(products), [products])
   const { aisleRank, nameOf, recipes, conversionOf } = useKitchen()
   const { run, busy, error } = useWriteAction()
-  const adminSlot = useAdminSlotContainer()
   const [hideChecked, setHideChecked] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -95,7 +88,7 @@ export function GroceryPage() {
   // On one line with ➕ in the header's action row, rather than a toolbar row of their own.
   const toolbar = (
     <div className="flex flex-wrap items-center gap-2">
-      <GlyphButton size="sm" onClick={() => setAdding(true)} glyph="➕" label={t('grocery.add')} />
+      <GlyphButton variant="secondary" size="sm" onClick={() => setAdding(true)} glyph="➕" label={t('grocery.add')} />
       <GlyphButton variant={hideChecked ? 'secondary' : 'ghost'} size="sm" aria-pressed={hideChecked} onClick={() => setHideChecked(!hideChecked)} glyph="🙈" label={t('grocery.hideChecked')} />
       {checkedCount > 0 && !confirmClear && (
         <GlyphButton variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmClear(true)} glyph="🧹" label={t('grocery.clearChecked')} />
@@ -117,7 +110,7 @@ export function GroceryPage() {
 
   return (
     <>
-      {adminSlot && createPortal(toolbar, adminSlot)}
+      <HeaderAction>{toolbar}</HeaderAction>
       <AddGroceryDialog open={adding} onOpenChange={setAdding} />
       {checking && (
         <BoughtDialog
@@ -243,7 +236,7 @@ function BoughtDialog({
           </div>
           <DialogFooter>
             <GlyphButton type="button" variant="ghost" onClick={onCancel} glyph="❌" label={t('common.cancel')} />
-            <GlyphButton type="submit" size="lg" disabled={busy || !bought} glyph="✅" label={t('grocery.gotIt')} />
+            <GlyphButton variant="secondary" type="submit" size="lg" disabled={busy || !bought} glyph="✅" label={t('grocery.gotIt')} />
           </DialogFooter>
         </form>
       </DialogContent>
@@ -294,7 +287,7 @@ function AddGroceryDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           {error && <p className="text-destructive text-sm">{error}</p>}
           <DialogFooter>
             <GlyphButton type="button" variant="ghost" onClick={close} glyph="❌" label={t('common.cancel')} />
-            <GlyphButton type="submit" disabled={busy || !draft} glyph="➕" label={t('grocery.add')} />
+            <GlyphButton variant="secondary" type="submit" disabled={busy || !draft} glyph="➕" label={t('grocery.add')} />
           </DialogFooter>
         </form>
       </DialogContent>
