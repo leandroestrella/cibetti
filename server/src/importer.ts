@@ -118,7 +118,8 @@ function pageText(html: string): string {
 export function extractRecipeSource(html: string): RecipeSource {
   for (const [, block] of html.matchAll(/<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)) {
     const recipe = findRecipe(parseJsonLd(block!.trim()))
-    if (recipe) return { source: JSON.stringify(recipe).slice(0, MAX_SOURCE_CHARS), kind: 'recipe-data', imageUrl: recipeImage(recipe) || shareImage(html) }
+    // Many sites leave HTML codes (l&#8217;olio) inside the data, which would end up in the recipe.
+    if (recipe) return { source: JSON.stringify(recipe, (_, value) => (typeof value === 'string' ? decodeEntities(value) : value)).slice(0, MAX_SOURCE_CHARS), kind: 'recipe-data', imageUrl: recipeImage(recipe) || shareImage(html) }
   }
   const plain = pageText(html)
   if (!plain) return { source: '', kind: 'empty', imageUrl: '' }
@@ -170,6 +171,7 @@ async function askGemini(system: string, user: string, settings: ModelSettings, 
   if (!answer) throw new ApiError(502, 'the AI model could not be reached')
   if (answer.status === 404) throw new ApiError(502, `Gemini model "${model}" not found: set GEMINI_MODEL to a current free-tier Flash model`)
   if (answer.status === 429) throw new ApiError(503, 'the AI model is busy (free-tier limit reached); try again in a minute, or copy the prompt')
+  if (answer.status === 503) throw new ApiError(503, 'the AI model is busy (high demand at Google); try again in a minute, or copy the prompt')
   if (!answer.ok) throw new ApiError(502, `Gemini answered HTTP ${answer.status}: ${(await answer.text()).slice(0, 300)}`)
   const reply = (await answer.json()) as { candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[] }
   const candidate = reply.candidates?.[0]

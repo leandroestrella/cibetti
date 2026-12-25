@@ -66,12 +66,14 @@ describe('imports', () => {
   const page = (html: string, type = 'text/html') => () => new Response(html, { headers: { 'content-type': type } })
 
   it('reads a page and answers the model\'s raw reply', async () => {
-    web['https://site.example/ragu'] = page('<script type="application/ld+json">{"@graph":[{"@type":["Recipe"],"name":"Ragù $&","image":[{"url":"https://site.example/r.jpg"}]}]}</script>')
+    web['https://site.example/ragu'] = page('<script type="application/ld+json">{"@graph":[{"@type":["Recipe"],"name":"Ragù $&","recipeInstructions":[{"text":"sfuma l&#8217;alcol &quot;bene&quot;"}],"image":[{"url":"https://site.example/r.jpg"}]}]}</script>')
     web[model] = () => Response.json({ candidates: [{ content: { parts: [{ text: '{"title":' }, { text: '"Ragù"}' }] } }] })
     const { json } = await post('/import/recipe', { ...prompt, url: 'https://site.example/ragu' })
     expect(json).toEqual({ ok: true, reply: '{"title":"Ragù"}', kind: 'recipe-data', imageUrl: 'https://site.example/r.jpg' })
     const sent = asked.at(-1)!
     expect(String(sent.init!.body)).toContain('Ragù $&')
+    expect(String(sent.init!.body)).toContain('sfuma l’alcol')
+    expect(String(sent.init!.body)).not.toContain('&quot;')
     expect(sent.url).not.toContain('model-key')
     expect((sent.init!.headers as any)['x-goog-api-key']).toBe('model-key')
   })
@@ -87,8 +89,10 @@ describe('imports', () => {
 
   it('explains a model that is missing, busy or not set up', async () => {
     expect((await post('/import/recipe', { ...prompt, text: 'eggs' })).json.error).toContain('not found: set GEMINI_MODEL')
-    web[model] = () => new Response('', { status: 429 })
-    expect((await post('/import/recipe', { ...prompt, text: 'eggs' })).json.error).toContain('busy')
+    for (const status of [429, 503]) {
+      web[model] = () => new Response('', { status })
+      expect((await post('/import/recipe', { ...prompt, text: 'eggs' })).json.error).toContain('busy')
+    }
     backend.env.GEMINI_API_KEY = ''
     expect((await post('/import/recipe', { ...prompt, text: 'eggs' })).json.error).toContain('GEMINI_API_KEY')
     expect((await post('/import/recipe', { user: 'no marker', text: 'eggs' })).json.error).toContain('marker')
