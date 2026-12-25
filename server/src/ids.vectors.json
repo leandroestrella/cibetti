@@ -1,5 +1,5 @@
 {
-  "_comment": "What each id rule must answer. The sheet's script has its own copy, for the backend before this one.",
+  "_comment": "What each id rule must answer. Add a row here for a new case.",
   "threeOf": [
     { "text": "Spaghetti alla carbonara", "expected": "SPA" },
     { "text": "Il risotto ai funghi", "expected": "RIS" },

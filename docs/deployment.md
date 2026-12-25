@@ -51,28 +51,6 @@ for development, pass the other settings file: `npx wrangler deploy -c wrangler.
 
 ship the backend before a frontend that needs it.
 
-## moving from the apps script backend
-
-cibetti first ran on an apps script web app that read the sheet on every request. its code is still in `apps-script/`, for sites that haven't moved. to move one:
-
-**before the day**, with the old app still running and nobody noticing:
-
-1. **rehearse.** `move-sheet.ts` without `--apply` only reads: it lists what it would change and anything odd it found. fix those in the sheet first.
-2. **set up the worker** as above, with settings of its own. `GOOGLE_CLIENT_ID` has to be the client your live site already signs people in with, and `ALLOWED_ORIGINS` your site's address. leave `SHEET_ID` empty until the day: a sync that reads the sheet before it's converted would only report problems on it.
-3. **note the way back**: the address in the `VITE_API_URL` secret (github never shows it again; `npx clasp deployments` lists it) and the commit `master` is on.
-
-**on the day**, with nobody using the app for about half an hour:
-
-4. **take a backup** of the spreadsheet, then run `move-sheet.ts --apply`. it turns `Lists` into formulas, so from here the old app can't edit the lists; everything else in it keeps working.
-5. **sync**: put the sheet's id in `SHEET_ID`, deploy the worker, and use **Sync → Sync now**. then bring the old activity log over with `move-history.ts` (it also keeps old recipe numbers from being reused).
-   *check:* `/api/v1/bootstrap` on the worker has the same recipes and ingredients as `?action=bootstrap` on the old address, and the database's pantry has as many rows as the sheet's.
-6. **switch.** change the `VITE_API_URL` secret to the worker's address and merge into `master`. the deploy refuses an apps script address, so the new app can't go out pointing at the old backend.
-   *check:* sign in on the live site, change something in the pantry, and find it in the sheet. everyone signs in once more.
-
-**going back** is possible for as long as the old web app stays deployed: put the old address back in the secret, revert the merge on `master`, and empty `SHEET_ID` in the worker's settings and redeploy it, so that it leaves the sheet alone. nothing saved meanwhile is lost, as long as it had reached the sheet. to edit the lists in the old app again, put the cells of `Lists` back from the copy `move-sheet.ts --save` kept.
-
-when a week or so has gone by without needing that, undeploy the old web app.
-
 ## shipping frontend changes
 
 work happens on `develop`. merging into `master` runs the deploy workflow (`.github/workflows/deployTocPanel.yml`):

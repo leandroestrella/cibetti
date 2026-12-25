@@ -99,7 +99,7 @@ export function pantryByKey(pantry: PantryItem[]): Map<string, PantryItem> {
   for (const row of pantry) {
     const key = itemKey(row.ingredientId, row.item)
     // One row per ingredient is the rule; if the sheet has two, the first wins
-    // and `validateSheet` reports the duplicate rather than silently merging.
+    // and the backend's check reports the duplicate rather than silently merging.
     if (!map.has(key)) map.set(key, row)
   }
   return map

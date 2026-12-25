@@ -735,8 +735,7 @@ export interface SheetCheck {
 }
 
 /**
- * The backend's sheet check, the same check `validateSheet` wrote to the
- * `Validation` tab before. Mock data is written by the app, so it only has conversion gaps.
+ * What the backend finds inconsistent in the data. Mock data is written by the app, so it only has conversion gaps.
  */
 export async function getSheetCheck(): Promise<SheetCheck> {
   if (!hasBackend) {

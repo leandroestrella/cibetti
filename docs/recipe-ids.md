@@ -35,7 +35,7 @@ the easy way is to add recipes in the app, which mints the id for you. if you ad
 1. look at the existing ids under the course code you want and take the next serial.
 2. write the id following the format above in `Recipes` → `ID`.
 3. use exactly that id in `Recipe ID` on its `RecipeIngredients` and `RecipeSteps` rows.
-4. run `validateSheet`: it tells you about lines pointing at a recipe that doesn't exist, duplicate positions, a stale `Ingredient IDs` and ids that don't follow the format. saving the recipe once from the app fills in the derived columns.
+4. **Sync → Sync now**, then open the app's ingredients page: it warns about lines pointing at a recipe that doesn't exist, duplicate positions and ids that don't follow the format. saving the recipe once from the app fills in the derived columns.
 
 a recipe row with an empty `ID` is ignored by the app.
 

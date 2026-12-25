@@ -29,7 +29,7 @@ every amount in cibetti is a number and a unit code: `300 g`, `2 pcs`, `qb`. the
 
 "typed as" is what the quantity parser recognises when you type a line like `2 cucchiai di olio`. the symbols (`g`, `ml`, `fl oz`…) and the codes themselves work in any language. when the language of the line is known (a recipe's `Language`), only that language's words count; otherwise all three are tried, and a word that would mean different units in two of them is refused rather than guessed.
 
-this table is generated. if you add or change a unit in `server/src/units.ts` or an alias in `web/src/lib/parse.ts`, run `UPDATE_DOCS=1 npm test` in `web/` to rewrite it; plain `npm test` fails while the doc is out of date. the backend keeps its own copy in `apps-script/seed.js` (`UNIT_TABLE`), and a test there fails if the two disagree.
+this table is generated. if you add or change a unit in `server/src/units.ts` or an alias in `web/src/lib/parse.ts`, run `UPDATE_DOCS=1 npm test` in `web/` to rewrite it; plain `npm test` fails while the doc is out of date. the sheet's script keeps its own copy in `apps-script/seed.js` (`UNIT_TABLE`), and a test there fails if the two disagree.
 
 ## families
 
@@ -50,4 +50,4 @@ crossing families needs something the units can't know: what the *ingredient* we
 
 when a comparison needs a conversion the sheet doesn't have — a recipe asks for `200 g` of mushrooms and the pantry holds `1 pcs`, with no `Grams per piece` — cibetti answers **can't tell** instead of estimating. there is no "a medium mushroom is probably 20 g" table anywhere in the code, on purpose: a confident wrong answer about whether you can cook dinner is worse than an honest shrug, and the fix is one number on the ingredient.
 
-to find the gaps, filter the ingredients page by **needs data**, or run `validateSheet` (see [sheet setup](sheet-setup.md)): both list the ingredients a recipe or the pantry uses that have neither conversion. staples (salt, oil, water) are left out, since they're assumed to be in the house.
+to find the gaps, filter the ingredients page by **needs data**: it lists the ingredients a recipe or the pantry uses that have neither conversion. staples (salt, oil, water) are left out, since they're assumed to be in the house.

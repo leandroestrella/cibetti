@@ -8,7 +8,7 @@ function before(): Record<string, Cell[][]> {
   const { Terms: _, ...tabs } = kitchenSheet()
   for (const tab of ['RecipeIngredients', 'RecipeSteps', 'Pantry', 'MealPlan']) tabs[tab] = tabs[tab]!.map((row) => row.slice(1))
   tabs.Users = tabs.Users!.map((row) => row.slice(0, 3))
-  // a day as the old backend wrote it: text
+  // a day written as text
   tabs.MealPlan![1]![0] = '2026-09-17'
   tabs.Lists = [
     ['Categories', 'Categories (it)', 'Categories (es)', 'Aisle', 'Aisle order', 'Courses', 'Courses (it)', 'Courses (es)', 'Course code', 'Cuisines', 'Tags', 'Tags (it)', 'Tags (es)', 'Slots', 'Slots (it)', 'Slots (es)', 'Locations', 'Locations (it)', 'Locations (es)'],

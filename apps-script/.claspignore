@@ -1,16 +1,9 @@
-# Only push the Apps Script sources + manifest. Everything else stays local.
+# Only push the sheet's script + manifest. Everything else stays local.
 **/**
 
 !appsscript.json
 !Code.js
-!api.js
-!ids.js
 !seed.js
 !setup.js
 !sheets.js
 !sync.js
-!auth.js
-!history.js
-!importer.js
-!writes.js
-!validate.js

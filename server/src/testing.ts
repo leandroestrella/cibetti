@@ -77,7 +77,7 @@ export function kitchenSheet(): Record<string, Cell[][]> {
       { ID: '2026-09-17-dinner', Date: 46282, Slot: 'dinner', 'Recipe ID': 'PRI-CAR-001', Title: 'carbonara', Status: 'planned', 'Added by': 'cook' },
     ]),
     Products: tabOf('products', [{ ID: 'PRD-001', Name: 'Rummo', 'Ingredient ID': 'pasta', Verdict: 'liked', Price: '€2' }]),
-    // cibetti's own report from before the move: the sync must leave it alone
+    // a tab of someone's own: the sync must leave it alone
     Validation: [['Tab', 'Row', 'Problem'], ['Recipes', 3, 'left as it was']],
   }
 }
