@@ -15,7 +15,8 @@ describe('photos', () => {
     web['https://site.example/tiny.jpg'] = () => new Response('x', { headers: { 'content-type': 'image/jpeg' } })
     web['https://site.example/page'] = () => new Response('x'.repeat(5000), { headers: { 'content-type': 'text/html' } })
     web['https://site.example/locked.jpg'] = () => new Response('', { status: 403 })
-    for (const [url, message] of [['tiny.jpg', 'looks empty'], ['page', 'not an image'], ['locked.jpg', 'only shows its images to browsers'], ['none.jpg', 'HTTP 404']]) {
+    web['https://site.example/huge.jpg'] = () => new Response('x'.repeat(5000), { headers: { 'content-type': 'image/jpeg', 'content-length': String(11 * 1024 * 1024) } })
+    for (const [url, message] of [['tiny.jpg', 'looks empty'], ['huge.jpg', 'larger than 10 MB'], ['page', 'not an image'], ['locked.jpg', 'only shows its images to browsers'], ['none.jpg', 'HTTP 404']]) {
       expect((await post('/cookbook/PRI-CAR-001/image', { url: `https://site.example/${url}` })).json.error).toContain(message)
     }
     expect((await post('/cookbook/NOPE/image', { image: PHOTO })).status).toBe(404)
