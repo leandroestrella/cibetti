@@ -55,7 +55,7 @@ export function IngredientsPage() {
       : needsDataIds(ingredients, [...recipes.flatMap((r) => r.ingredientIds), ...pantry.map((p) => p.ingredientId)]),
     [check, ingredients, recipes, pantry],
   )
-  const sheetErrors = check?.problems.filter((p) => p.kind === 'error').length ?? 0
+  const sheetErrors = check?.problems.filter((p) => p.kind === 'error') ?? []
 
   const rows = useMemo(
     () => ingredients
@@ -144,10 +144,13 @@ export function IngredientsPage() {
       ) : (<>
 
       <p className="mb-4 text-sm text-muted-foreground">{t('ingredients.count', { count: rows.length })}</p>
-      {sheetErrors > 0 && (
-        <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs dark:border-amber-800 dark:bg-amber-950 normal-case">
-          🦉 {t('ingredients.sheetProblems', { count: sheetErrors })}
-        </p>
+      {sheetErrors.length > 0 && (
+        <details className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs dark:border-amber-800 dark:bg-amber-950 normal-case">
+          <summary className="cursor-pointer">🦉 {t('ingredients.sheetProblems', { count: sheetErrors.length })}</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {sheetErrors.map((p, i) => <li key={i}>{p.tab}: {p.problem} → {p.fix}</li>)}
+          </ul>
+        </details>
       )}
       {index.ambiguous.size > 0 && (
         <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs dark:border-amber-800 dark:bg-amber-950">

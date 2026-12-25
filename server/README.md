@@ -13,8 +13,7 @@ src/importer.ts        reading a recipe page, and asking the ai model
 src/images.ts          handing a photo to the image host
 src/testing.ts         the backend as tests run it; the web app's tests use it too
 migrations/            the database's tables, generated from the schema
-scripts/move-sheet.ts    gets a spreadsheet ready for the sync
-scripts/move-history.ts  carries the old backend's activity log into the database
+scripts/move-sheet.ts  gets a spreadsheet ready for the sync
 ```
 
 ## what it answers
@@ -85,15 +84,6 @@ to keep development away from the real kitchen, run a second instance against a 
    optional: `IMAGE_UPLOAD_SECRET` for [recipe photos](../cpanel/README.md), `GEMINI_API_KEY` for [importing a recipe](../docs/recipe-import.md).
 4. **the sheet's script.** [`../apps-script/sync.js`](../apps-script/sync.js) adds a **Sync** menu. push it (`cd ../apps-script && npm run push`), then set two script properties (project settings → script properties): `SYNC_URL` (`https://<the worker's address>/api/v1/sync`) and `SYNC_SECRET` (the same text as the worker's). reload the sheet; the first use asks for permission.
 5. **Sync → Sync now.** the first time, this brings the whole sheet into the database.
-
-6. **only when moving from the apps script backend: its activity log.** this keeps the household's history, and keeps the number of a recipe deleted in the past from being given to a new one, which an old link would then open:
-
-   ```bash
-   node scripts/move-history.ts --sheet <id> --key <service-account.json> --out ../.temp/history.sql
-   npx wrangler d1 execute DB --remote -c wrangler.local.jsonc --file ../.temp/history.sql
-   ```
-
-   do it before anyone adds a recipe on the new backend. running it again replaces what it brought.
 
 from then on a save in the app reaches the sheet a few seconds later, and an edit in the sheet reaches the app on the next "Sync now" or when someone next opens the app. a value the app can't take is listed on a `Sync problems` tab until it's fixed.
 

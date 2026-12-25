@@ -53,14 +53,6 @@ jobs:
             echo "::error::VITE_API_URL is not set: the build would run in mock mode on sample data."
             exit 1
           fi
-          # The app speaks to the Worker in server/. An Apps Script address is
-          # the backend before it: the build would load and then fail every call.
-          case "$VITE_API_URL" in
-            *script.google.com*)
-              echo "::error::VITE_API_URL is still an Apps Script address; set it to the Worker's (see docs/deployment.md)."
-              exit 1
-              ;;
-          esac
           if [ -z "$VITE_GOOGLE_CLIENT_ID" ]; then
             echo "::error::VITE_GOOGLE_CLIENT_ID is not set: nobody could sign in."
             exit 1

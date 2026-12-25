@@ -40,7 +40,7 @@ do it for production; development is optional (see step 4). each step ends with 
 
 *check:* the service account's page shows one key.
 
-**2. share the sheet with it.** open the production sheet → **share** → paste the `client_email` (`cibetti-backup@<project>.iam.gserviceaccount.com`) → **viewer** → untick *notify* → share. the sheet stays private to everyone else.
+**2. share the sheet with it.** open the production sheet → **share** → paste the `client_email` (`cibetti-backup@<project>.iam.gserviceaccount.com`) → **viewer** (or **editor**, if the worker's sync uses the same account) → untick *notify* → share. the sheet stays private to everyone else.
 
 the spreadsheet id is the part of the url between `/d/` and `/edit`.
 
@@ -123,12 +123,12 @@ on this hosting, cron's `php` is the cgi binary, so the log may start with a `Co
 
 ## restoring
 
-a backup is plain data. the apps script lives in the repo and is pushed with clasp, not stored in the sheet, and so do the script properties and the deployment. so restore **into the existing sheet** whenever you can: the bound script, its `/exec` url and its properties stay put, and the app never notices.
+a backup is plain data. the apps script lives in the repo and is pushed with clasp, not stored in the sheet, and the app reads its own database, which the sheet is kept in sync with. so restore **into the existing sheet** whenever you can: the bound script and its properties stay put, and the worker keeps syncing with the same sheet.
 
 1. download the backup you want from `private/backups/` and upload it to google drive.
 2. in the live sheet, **file → import** → pick the xlsx → *replace current sheet* to restore one tab (with that tab open), or *replace spreadsheet* to restore everything. the import brings values only; the header rows and ids come back exactly as they were exported.
-3. run `validateSheet` from the apps script editor to catch anything that no longer lines up.
+3. **Sync → Sync now** brings the restored values into the app. rows the backup doesn't have stay in the app; *Sync now, removing rows deleted here* removes them too. then look at `Sync problems` and at the ingredients page for anything that no longer lines up.
 
 to restore just a few rows (a recipe deleted by mistake), open the xlsx in drive as its own sheet and copy those rows across instead: a whole-tab import also throws away everything added since the backup.
 
-if the sheet itself is gone, open the xlsx with google sheets to get a new spreadsheet, then treat it as a fresh environment: bind a script to it and push ([deployment](deployment.md#first-time-setup), steps 2–7), which gives it a new `/exec` url. update the `VITE_API_URL` repo secret, set the script properties again (`OAUTH_CLIENT_ID`, and the image-hosting ones from [cpanel/README.md](../cpanel/README.md)), share it with the service account and put the new id in the backup config.
+if the sheet itself is gone, open the xlsx with google sheets to get a new spreadsheet, bind a script to it and push ([deployment](deployment.md#first-time-setup), steps 1–2), and set its script properties again. share it with the service account as an editor, put its id in the worker's `SHEET_ID` and in the backup config, and deploy the worker. the app's address doesn't change.

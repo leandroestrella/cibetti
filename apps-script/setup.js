@@ -113,7 +113,6 @@ function textColumns() {
     { tab: 'Grocery', column: COLUMNS.Grocery.added },
     { tab: 'Grocery', column: COLUMNS.Grocery.checkedAt },
     { tab: 'MealPlan', column: COLUMNS.MealPlan.date },
-    { tab: 'History', column: COLUMNS.History.timestamp },
   ]
 }
 

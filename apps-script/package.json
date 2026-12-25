@@ -4,15 +4,13 @@
   "private": true,
   "license": "MIT",
   "author": "Leandro Estrella",
-  "description": "Cibetti backend — Google Apps Script web app bound to the kitchen spreadsheet, synced with clasp.",
+  "description": "cibetti — the kitchen spreadsheet's own script: it builds the tabs and adds the Sync menu. pushed to the sheet's bound Apps Script project with clasp.",
   "scripts": {
     "login": "clasp login",
     "pull": "clasp pull",
     "push": "clasp push -f",
-    "deploy": "node deploy.js",
     "open": "clasp open",
     "test": "node --test",
-    "fixtures": "node record-fixtures.js",
     "use:dev": "cp .clasp.dev.json .clasp.json && echo 'clasp target → DEV sheet'",
     "use:prod": "cp .clasp.prod.json .clasp.json && echo 'clasp target → PROD (real) sheet'",
     "target": "node -e \"const c=require('./.clasp.json');const d=require('./.clasp.dev.json');console.log(c.scriptId===d.scriptId?'DEV':'PROD', c.scriptId)\""
