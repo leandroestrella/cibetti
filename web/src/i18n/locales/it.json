@@ -453,6 +453,7 @@
     "action_update": "ha modificato",
     "action_delete": "ha tolto",
     "action_overwrite": "ha sostituito",
+    "action_conflict": "modifica al foglio non applicata:",
     "action_check": "ha comprato",
     "action_uncheck": "ha rimesso in lista",
     "action_archive": "ha archiviato",

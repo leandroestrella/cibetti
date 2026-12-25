@@ -14,8 +14,8 @@ const CATEGORY_NAMES = seed.SEED_LISTS.categories.map((c) => c.en)
 
 const normalize = (s) => String(s).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim()
 
-test('the unit table matches UNITS in web/src/lib/units.ts', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../web/src/lib/units.ts'), 'utf8')
+test('the unit table matches UNITS in server/src/units.ts', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../server/src/units.ts'), 'utf8')
   const block = source.slice(source.indexOf('export const UNITS'), source.indexOf('export const UNIT_CODES'))
   const web = [...block.matchAll(/^\s+(\w+): \{ family: '(\w+)', base: ([\d.]+|null) \}/gm)]
     .map((m) => ({ code: m[1], family: m[2], base: m[3] === 'null' ? null : Number(m[3]) }))

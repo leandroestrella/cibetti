@@ -453,6 +453,7 @@
     "action_update": "cambió",
     "action_delete": "quitó",
     "action_overwrite": "reemplazó",
+    "action_conflict": "edición de la hoja no aplicada:",
     "action_check": "compró",
     "action_uncheck": "devolvió a la lista",
     "action_archive": "archivó",

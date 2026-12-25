@@ -60,7 +60,7 @@ describe('recipes', () => {
 
   it('is refused while planned, removed whole once cooked, and its number never comes back', async () => {
     const refused = await remove('/cookbook/PRI-CAR-001')
-    expect([refused.status, refused.json.error]).toEqual([409, 'recipe in use: 1 planned meal(s); take it off the plan first'])
+    expect([refused.status, refused.json.error]).toEqual([422, 'recipe in use: 1 planned meal(s); take it off the plan first'])
     await post('/cookbook/PRI-CAR-001/cooked', { date: '2026-09-17', slot: 'dinner' })
     expect((await remove('/cookbook/PRI-CAR-001')).status).toBe(200)
     expect((await latest()).changes).toContain('steps: boil the pasta, mix off the heat')

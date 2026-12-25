@@ -17,7 +17,7 @@ import { parseChanges, quantityFromHistory } from '@/lib/history'
 import { cn } from '@/lib/utils'
 
 const PAGE = 30
-const ENTITIES: HistoryEntry['entity'][] = ['recipe', 'ingredient', 'product', 'pantry', 'grocery', 'plan', 'list', 'user']
+const ENTITIES: HistoryEntry['entity'][] = ['recipe', 'ingredient', 'product', 'pantry', 'grocery', 'plan', 'list']
 const ICON: Record<HistoryEntry['entity'], string> = {
   recipe: '📖', ingredient: '🥕', product: '🍷', pantry: '🧺', grocery: '🛒', plan: '📅', list: '🏷️', user: '⚙️',
 }

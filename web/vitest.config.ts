@@ -3,9 +3,9 @@ import { defineConfig } from 'vitest/config'
 
 // Dedicated Vitest config so unit tests stay HERMETIC: without this, Vite would
 // load .env.local (which sets VITE_API_URL for local dev) and the client's
-// "mock mode" tests would hit the real backend over the network — and mutate the
-// live dev sheet. We force the API/client-id env empty here; the HTTP-mode test
-// opts back in per-test with vi.stubEnv.
+// "mock mode" tests would hit the real backend over the network. We force the
+// API/client-id env empty here; the backend-mode test opts back in with
+// vi.stubEnv, and answers every request itself.
 export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },

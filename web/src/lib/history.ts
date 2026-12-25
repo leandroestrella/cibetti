@@ -1,5 +1,5 @@
 /**
- * The History log's text format: written by the backend (`apps-script/history.js`)
+ * The History log's text format: written by the backend (pomuku's history log)
  * for every real write, and mirrored here so mock mode logs its own writes the
  * same way, and so the activity page can read a diff back into parts.
  *

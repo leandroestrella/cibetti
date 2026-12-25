@@ -12,7 +12,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   addGroceryItems, archiveIngredient, deductPantry, getHistory, archiveRecipe, checkGroceryItem, clearCheckedGrocery, deletePantryItem,
-  deletePlanEntry, fetchMe, getBootstrap, getKitchen, getRecipe, recordCooked, resetMockStore, saveIngredient,
+  deletePlanEntry, getBootstrap, getKitchen, getRecipe, recordCooked, resetMockStore, saveIngredient,
   savePantryItem, savePlanEntry, saveRecipe, toggleFavorite, uncheckGroceryItem,
 } from './client'
 import { buildIngredientIndex, conversionOf, withAlias } from '@/lib/ingredients'
@@ -234,12 +234,6 @@ describe('shopping for the planned week', () => {
 // Every write the backend accepts has a mock twin, so the demo site keeps
 // working with no Google account. One case per action.
 describe('mock mode: every write', () => {
-  it('me grants the demo user and never exposes an email', async () => {
-    const me = await fetchMe()
-    expect(me.authorized).toBe(true)
-    expect(me).not.toHaveProperty('email')
-  })
-
   it('savePantry keeps one row per item and deletePantry removes it', async () => {
     let kitchen = await savePantryItem({
       ingredientId: 'salt', item: 'sale grosso', qty: { amount: 1, unit: 'kg' }, location: 'pantry',

@@ -8,6 +8,7 @@
 !seed.js
 !setup.js
 !sheets.js
+!sync.js
 !auth.js
 !history.js
 !importer.js

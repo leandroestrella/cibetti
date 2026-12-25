@@ -10,16 +10,16 @@ a web app for the everyday cycle of food — saving recipes, knowing what's in t
 
 ## how it works?
 
-recipes, ingredients, pantry and shopping list all live in one google sheet. a static web app reads them through a google apps script backend bound to that sheet. recipes are public — share a link to one and it opens for anyone. your kitchen is not: the pantry, the shopping list and the meal plan, along with every write, are verified against a google id token and an allowlist before the backend touches a cell.
+recipes, ingredients, pantry and shopping list live in a small database behind a cloudflare worker, and in one google sheet that mirrors it: a change in the app reaches the sheet in seconds, and an edit in the sheet reaches the app. recipes are public — share a link to one and it opens for anyone. your kitchen is not: the pantry, the shopping list and the meal plan, along with every write, are verified against a google id token and an allowlist before the backend answers.
 
 ```mermaid
 %%{init: {'theme': 'dark'}}%%
 flowchart LR
     V[anyone] -->|browse a recipe| SPA[cibetti web app]
     Y[you] -->|google sign-in| SPA
-    SPA -->|recipes, public read| GAS[apps script api]
-    SPA -->|pantry · list · plan, token-verified| GAS
-    GAS --> SHEET[(private google sheet)]
+    SPA -->|recipes, public read| API[cloudflare worker + database]
+    SPA -->|pantry · list · plan, token-verified| API
+    API --> SHEET[(private google sheet)]
 ```
 
 ## features
@@ -47,16 +47,18 @@ flowchart LR
 - [vite](https://vitejs.dev/) + [react](https://react.dev/) + [typescript](https://www.typescriptlang.org/) — static frontend
 - [tailwind css](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) — styling and components
 - [react-i18next](https://react.i18next.com/) — internationalization (english / italiano / español)
-- [google apps script](https://developers.google.com/apps-script) + [clasp](https://github.com/google/clasp) — backend api bound to the sheet
+- [cloudflare workers](https://developers.cloudflare.com/workers/) + [d1](https://developers.cloudflare.com/d1/) — backend api and database, built on [pomuku](https://github.com/leandroestrella/pomuku)
+- [google apps script](https://developers.google.com/apps-script) + [clasp](https://github.com/google/clasp) — builds the sheet's tabs and adds its sync menu
 - [google identity services](https://developers.google.com/identity) — sign-in
-- [google sheets](https://www.google.com/sheets/about/) — the database
+- [google sheets](https://www.google.com/sheets/about/) — an editable copy of everything, in sync both ways
 - [ftp-deploy-action](https://github.com/SamKirkland/FTP-Deploy-Action) — deploys to cpanel over ftps on push to `master`
 
 ## repository layout
 
 ```
 web/          the spa (vite + react)
-apps-script/  the backend api (synced with clasp)
+server/       the backend api (cloudflare worker)
+apps-script/  the sheet's own script (synced with clasp)
 docs/         maintainer guides (sheet setup, units, recipe ids, translations, deployment, backups, recipe import)
 cpanel/       the recipe photo receiver that runs on the site's own hosting
 assets/       brand art
@@ -69,10 +71,10 @@ the steps below are the short version; [docs/deployment.md](docs/deployment.md) 
 cibetti is a template for anyone who cooks from their own recipes and would rather not keep the shopping list in their head:
 
 1. create a google sheet — cibetti uses `Ingredients` (the trilingual catalog), `Recipes`, `RecipeIngredients`, `RecipeSteps`, `Pantry`, `Grocery`, `MealPlan`, `Products` and `Lists` (categories, aisles, courses, tags). the exact column layout is in [docs/sheet-setup.md](docs/sheet-setup.md), and `setupSheets` builds every tab for you from the apps script editor (step 2). keep the sheet **private** — the app reads it through the backend, so it never needs to be link-shared
-2. create a bound apps script on your sheet (Extensions → Apps Script), copy its script id into `apps-script/.clasp.json` (see `.clasp.example.json`), then `cd apps-script`, `npm install`, `npm run login`, `npm run push` — this needs the apps script api switched on once at [script.google.com/home/usersettings](https://script.google.com/home/usersettings). deploy it with `npm run deploy` (the manifest already sets "execute as: me" and "who has access: anyone") and run `setupSheets` once from the editor's Run menu to grant the scopes, clicking through the consent screen — functions ending in `_` are private to apps script and won't appear in that menu
+2. create a bound apps script on your sheet (Extensions → Apps Script), copy its script id into `apps-script/.clasp.json` (see `.clasp.example.json`), then `cd apps-script`, `npm install`, `npm run login`, `npm run push`, and run `setupSheets` once from the editor's Run menu — this needs the apps script api switched on once at [script.google.com/home/usersettings](https://script.google.com/home/usersettings)
 3. create a google oauth client id (web application) for the sign-in button; add your site's origin to its authorized javascript origins
-4. fill in the `Users` tab (`Email`, `Name`, one row per person who's allowed to write), and add a script property `OAUTH_CLIENT_ID` (Project Settings → Script Properties) with the client id from step 3, so the backend can verify sign-in tokens
-5. copy `web/.env.example` to `web/.env.local` and fill in `VITE_API_URL` (your `/exec` url) and `VITE_GOOGLE_CLIENT_ID` — both are public, so they can also live in github repo secrets for the deploy action
+4. fill in the `Users` tab (`Email`, `Name`, one row per person who's allowed to write), then deploy the worker and connect the sheet to it: [server/README.md](server/README.md) has the steps
+5. copy `web/.env.example` to `web/.env.local` and fill in `VITE_API_URL` (your worker's address) and `VITE_GOOGLE_CLIENT_ID` — both are public, so they can also live in github repo secrets for the deploy action
 6. `npm install && npm run build` in `web/`, and host the `dist/` folder anywhere static files live (`web/public/.htaccess` ships with it, giving apache/cpanel spa routing + security headers)
 
 both config values are safe to publish — the oauth client id is public by design, and everything private is gated server-side by google id-token verification against the `Users` allowlist. nothing secret ever lands in the repo.
@@ -93,7 +95,7 @@ both config values are safe to publish — the oauth client id is public by desi
 cd web && npm install && npm run dev
 ```
 
-with no `VITE_API_URL` set, the spa runs in **mock mode** — an in-memory copy of the fixtures in `web/src/api/mock.ts`, so the whole ui works with no google account and no backend, and writes persist for the session. put a real `/exec` url in `web/.env.local` to work against a live sheet instead.
+with no `VITE_API_URL` set, the spa runs in **mock mode** — an in-memory copy of the fixtures in `web/src/api/mock.ts`, so the whole ui works with no google account and no backend, and writes persist for the session. put a worker's address in `web/.env.local` to work against a real backend instead.
 
 the quantity engine — parsing, unit conversion, the comparison against the pantry, aggregating a week's plan into one list — is pure and unit-tested:
 
@@ -101,10 +103,10 @@ the quantity engine — parsing, unit conversion, the comparison against the pan
 cd web && npm test
 ```
 
-so is the backend's own logic (row↔object mapping, id minting, auth decisions, every write, the sheet check), in node, with no google account needed:
+so is the backend, whole, on a local database and a spreadsheet kept in memory, with no google or cloudflare account needed (the web app's tests use it too, so run `npm install` there first):
 
 ```bash
-cd apps-script && npm test
+cd server && npm test
 ```
 
 work happens on the `develop` branch; merging to `master` triggers the build and ftp deploy to cpanel via github actions. development and production use separate spreadsheets — see [docs/deployment.md](docs/deployment.md).

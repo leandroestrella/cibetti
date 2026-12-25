@@ -20,7 +20,7 @@ export function useWriteAction() {
       after?.(result)
       return true
     } catch (err) {
-      setError(String(err))
+      setError(err instanceof Error ? err.message : String(err))
       return false
     } finally {
       setBusy(false)

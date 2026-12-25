@@ -1,5 +1,5 @@
 {
-  "_comment": "Shared by apps-script/ids.test.js and web/src/api/ids.test.ts. Both implementations must pass every row; add a row here rather than to either test file.",
+  "_comment": "What each id rule must answer. The sheet's script has its own copy, for the backend before this one.",
   "threeOf": [
     { "text": "Spaghetti alla carbonara", "expected": "SPA" },
     { "text": "Il risotto ai funghi", "expected": "RIS" },

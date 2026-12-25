@@ -10,16 +10,16 @@ una web app para el ciclo cotidiano de la comida — guardar recetas, saber qué
 
 ## ¿cómo funciona?
 
-recetas, ingredientes, despensa y lista de la compra viven en una sola hoja de google. una web app estática las lee a través de un backend de google apps script vinculado a esa hoja. las recetas son públicas — comparte el enlace de una y se abre para cualquiera. tu cocina no: la despensa, la lista y el menú semanal, junto con cada escritura, se verifican contra un token de google y una lista de autorizados antes de que el backend toque una celda.
+recetas, ingredientes, despensa y lista de la compra viven en una pequeña base de datos detrás de un cloudflare worker, y en una hoja de google que la refleja: un cambio en la app llega a la hoja en segundos, y una edición en la hoja llega a la app. las recetas son públicas — comparte el enlace de una y se abre para cualquiera. tu cocina no: la despensa, la lista y el menú semanal, junto con cada escritura, se verifican contra un token de google y una lista de autorizados antes de que el backend responda.
 
 ```mermaid
 %%{init: {'theme': 'dark'}}%%
 flowchart LR
     V[cualquiera] -->|mira una receta| SPA[web app cibetti]
     Y[tú] -->|inicio de sesión google| SPA
-    SPA -->|recetas, lectura pública| GAS[api apps script]
-    SPA -->|despensa · lista · menú, con token| GAS
-    GAS --> SHEET[(hoja de google privada)]
+    SPA -->|recetas, lectura pública| API[cloudflare worker + base de datos]
+    SPA -->|despensa · lista · menú, con token| API
+    API --> SHEET[(hoja de google privada)]
 ```
 
 ## funcionalidades
@@ -47,16 +47,18 @@ flowchart LR
 - [vite](https://vitejs.dev/) + [react](https://react.dev/) + [typescript](https://www.typescriptlang.org/) — frontend estático
 - [tailwind css](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) — estilos y componentes
 - [react-i18next](https://react.i18next.com/) — internacionalización (english / italiano / español)
-- [google apps script](https://developers.google.com/apps-script) + [clasp](https://github.com/google/clasp) — api de backend vinculada a la hoja
+- [cloudflare workers](https://developers.cloudflare.com/workers/) + [d1](https://developers.cloudflare.com/d1/) — api de backend y base de datos, sobre [pomuku](https://github.com/leandroestrella/pomuku)
+- [google apps script](https://developers.google.com/apps-script) + [clasp](https://github.com/google/clasp) — construye las pestañas de la hoja y añade su menú de sincronización
 - [google identity services](https://developers.google.com/identity) — inicio de sesión
-- [google sheets](https://www.google.com/sheets/about/) — la base de datos
+- [google sheets](https://www.google.com/sheets/about/) — una copia editable de todo, sincronizada en los dos sentidos
 - [ftp-deploy-action](https://github.com/SamKirkland/FTP-Deploy-Action) — publica en cpanel por ftps en cada push a `master`
 
 ## estructura del repositorio
 
 ```
 web/          la spa (vite + react)
-apps-script/  la api de backend (sincronizada con clasp)
+server/       la api de backend (cloudflare worker)
+apps-script/  el script de la hoja (sincronizado con clasp)
 docs/         guías de mantenimiento (hoja, unidades, ids de recetas, traducciones, despliegue, copias de seguridad, importar recetas)
 cpanel/       el receptor de fotos, para el hosting del propio sitio
 assets/       material de marca
@@ -69,10 +71,10 @@ estos son los pasos en corto; [docs/deployment.md](docs/deployment.md) los expli
 cibetti es una plantilla para cualquiera que cocine con sus propias recetas y prefiera no llevar la lista de la compra en la cabeza:
 
 1. crea una hoja de google — cibetti usa `Ingredients` (el catálogo trilingüe), `Recipes`, `RecipeIngredients`, `RecipeSteps`, `Pantry`, `Grocery`, `MealPlan`, `Products` y `Lists` (categorías, pasillos, tiempos de comida, etiquetas). la estructura exacta de columnas está en [docs/sheet-setup.md](docs/sheet-setup.md), y `setupSheets` construye cada pestaña por ti desde el editor de apps script (paso 2). mantén la hoja **privada** — la app la lee a través del backend, así que nunca hace falta compartirla por enlace
-2. crea un apps script vinculado a tu hoja (Extensiones → Apps Script), copia su script id en `apps-script/.clasp.json` (mira `.clasp.example.json`), luego `cd apps-script`, `npm install`, `npm run login`, `npm run push` — hay que activar una vez la api de apps script en [script.google.com/home/usersettings](https://script.google.com/home/usersettings). publícalo con `npm run deploy` (el manifest ya fija "ejecutar como: yo" y "quién tiene acceso: cualquiera") y ejecuta `setupSheets` una vez desde el menú Ejecutar del editor para conceder los permisos, pasando por la pantalla de consentimiento — las funciones que acaban en `_` son privadas de apps script y no aparecen en ese menú
+2. crea un apps script vinculado a tu hoja (Extensiones → Apps Script), copia su script id en `apps-script/.clasp.json` (mira `.clasp.example.json`), luego `cd apps-script`, `npm install`, `npm run login`, `npm run push`, y ejecuta `setupSheets` una vez desde el menú Ejecutar del editor — hay que activar una vez la api de apps script en [script.google.com/home/usersettings](https://script.google.com/home/usersettings)
 3. crea un client id de oauth de google (aplicación web) para el botón de inicio de sesión; añade el origen de tu sitio a sus orígenes de javascript autorizados
-4. rellena la pestaña `Users` (`Email`, `Name`, una fila por cada persona autorizada a escribir) y añade una propiedad de script `OAUTH_CLIENT_ID` (Configuración del proyecto → Propiedades de script) con el client id del paso 3, para que el backend pueda verificar los tokens
-5. copia `web/.env.example` a `web/.env.local` y rellena `VITE_API_URL` (tu url `/exec`) y `VITE_GOOGLE_CLIENT_ID` — los dos son públicos, así que también pueden vivir en los secrets del repositorio de github para la action de despliegue
+4. rellena la pestaña `Users` (`Email`, `Name`, una fila por cada persona autorizada a escribir), luego publica el worker y conéctale la hoja: los pasos están en [server/README.md](server/README.md)
+5. copia `web/.env.example` a `web/.env.local` y rellena `VITE_API_URL` (la dirección de tu worker) y `VITE_GOOGLE_CLIENT_ID` — los dos son públicos, así que también pueden vivir en los secrets del repositorio de github para la action de despliegue
 6. `npm install && npm run build` dentro de `web/`, y aloja la carpeta `dist/` en cualquier sitio que sirva archivos estáticos (`web/public/.htaccess` va incluido, y le da a apache/cpanel el enrutado de la spa y las cabeceras de seguridad)
 
 los dos valores de configuración se pueden publicar sin problema — el client id de oauth es público por diseño, y todo lo privado está protegido en el servidor por la verificación del token de google contra la lista de `Users`. en el repositorio nunca acaba nada secreto.
@@ -93,7 +95,7 @@ los dos valores de configuración se pueden publicar sin problema — el client 
 cd web && npm install && npm run dev
 ```
 
-sin `VITE_API_URL` configurado, la spa funciona en **mock mode** — una copia en memoria de los datos de prueba de `web/src/api/mock.ts`, así toda la interfaz funciona sin cuenta de google y sin backend, y las escrituras se mantienen durante la sesión. pon una url `/exec` real en `web/.env.local` para trabajar contra una hoja de verdad.
+sin `VITE_API_URL` configurado, la spa funciona en **mock mode** — una copia en memoria de los datos de prueba de `web/src/api/mock.ts`, así toda la interfaz funciona sin cuenta de google y sin backend, y las escrituras se mantienen durante la sesión. pon la dirección de un worker en `web/.env.local` para trabajar contra un backend de verdad.
 
 el motor de cantidades — la interpretación del texto, la conversión entre unidades, la comparación con la despensa, la agregación de una semana en una sola lista — es puro y está cubierto por tests:
 
@@ -101,10 +103,10 @@ el motor de cantidades — la interpretación del texto, la conversión entre un
 cd web && npm test
 ```
 
-y también la lógica del backend (mapeo fila↔objeto, generación de ids, decisiones de autorización, cada escritura, el control de la hoja), en node, sin necesidad de cuenta de google:
+y también el backend, entero, sobre una base de datos local y una hoja en memoria, sin necesidad de cuenta de google ni de cloudflare (los tests de la web app también lo usan, así que ejecuta antes `npm install` ahí):
 
 ```bash
-cd apps-script && npm test
+cd server && npm test
 ```
 
 se trabaja en la rama `develop`; el merge a `master` dispara la compilación y el despliegue por ftp a cpanel vía github actions. desarrollo y producción usan hojas separadas — mira [docs/deployment.md](docs/deployment.md).

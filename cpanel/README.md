@@ -6,12 +6,12 @@ stored url is written back into the `Image URL` column, so the recipe stops
 depending on whatever site the picture came from.
 
 ```
-browser  ──▶  apps script (sign-in checked)  ──▶  upload-image.php (shared secret)  ──▶  recipe-images/<id>.jpg
+browser  ──▶  the worker (sign-in checked)  ──▶  upload-image.php (shared secret)  ──▶  recipe-images/<id>.jpg
                 writes Image URL  ◀───────────────  returns the public url
 ```
 
-the browser never talks to the php endpoint and never holds the secret. apps
-script does, after it has verified the sign-in and that the recipe exists.
+the browser never talks to the php endpoint and never holds the secret. the
+worker does, after it has verified the sign-in and that the recipe exists.
 
 this directory also holds [`backup/run-backup.php`](backup/run-backup.php), the
 daily spreadsheet-backup cron script. it's a different setup with the opposite
@@ -48,16 +48,16 @@ hosting account. set it in **two** places to the same value:
 - **on the host** — as the `RECIPE_IMAGE_UPLOAD_SECRET` environment variable
   (cpanel → multiphp ini / "environment variables"), or, if that is awkward,
   edit the `$SECRET = ...` line in `upload-image.php`.
-- **in apps script** — project settings → script properties →
-  `IMAGE_UPLOAD_SECRET`.
+- **in the worker** — `npx wrangler secret put IMAGE_UPLOAD_SECRET`, run in
+  `server/` with `-c` and that instance's settings file.
 
-### 3. point apps script at the endpoint
+### 3. point the worker at the endpoint
 
-one more script property:
+in its `wrangler` settings file:
 
 - `IMAGE_UPLOAD_URL` = `https://<your-host>/upload-image.php`
 
-and, on the **development** script only:
+and, on the **development** worker only:
 
 - `IMAGE_UPLOAD_PREFIX` = `dev-`
 
@@ -66,26 +66,17 @@ the development sheet's `PRI-RIS-002` is a different recipe from production's.
 without the prefix, trying the feature on development replaces a real recipe's
 photo. production has no prefix, so its files are exactly `<recipe id>.jpg`.
 
-without both properties the app refuses the three buttons with "image hosting is
+without the address and the secret the app refuses the three buttons with "image hosting is
 not configured", and nothing else changes: a pasted link still works as before.
 
-### 4. deploy the backend
+### 4. deploy the worker
 
-the `saveRecipeImage` action has to be live:
-
-```bash
-cd apps-script
-npm run target     # dev first
-npm run push
-npm run deploy
-```
-
-no re-authorisation is needed — the upload uses `UrlFetchApp`, the scope the
-sign-in check already holds.
+the settings go out with it: `npm run deploy` in `server/` (development first,
+with its own settings file).
 
 ## trying it
 
-with the dev sheet selected, open a saved recipe's editor and use *take a photo*
+against the development worker, open a saved recipe's editor and use *take a photo*
 (phone), *upload a photo*, or paste a link and press *save a copy*. each one
 should replace the image link with a `https://<your-host>/recipe-images/…?v=…`
 url and show the photo. then repeat on production with the production secret.

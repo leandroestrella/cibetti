@@ -453,6 +453,7 @@
     "action_update": "changed",
     "action_delete": "removed",
     "action_overwrite": "replaced",
+    "action_conflict": "sheet edit not used:",
     "action_check": "bought",
     "action_uncheck": "put back",
     "action_archive": "archived",

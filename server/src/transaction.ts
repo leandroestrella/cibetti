@@ -94,7 +94,10 @@ export function transaction(db: Database, writer: Writer, now: Date) {
 
     /** One thing a person did; nothing is logged when none of its fields differ. */
     log(entry: Entry) {
-      const text = diffFields(entry.before, entry.after, [...entry.fields])
+      const { before, after } = entry
+      // an empty checkbox saved as unticked is no change to anyone reading
+      const fields = entry.fields.filter((field) => !(before && after && !(before[field] ?? false) && after[field] === false))
+      const text = diffFields(before, after, fields)
       if (!text) return
       const action = entry.action ?? (!entry.before ? 'create' : !entry.after ? 'delete' : 'update')
       statements.push({

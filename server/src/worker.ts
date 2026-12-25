@@ -53,13 +53,25 @@ type Ctx = AppContext<CibettiEnv>
 const LOGGED = {
   recipes: ['title', 'course', 'cuisine', 'servings', 'prepMin', 'cookMin', 'restMin', 'difficulty', 'tags', 'language', 'source', 'sourceUrl',
     'imageUrl', 'summary', 'notes', 'favorite', 'archived', 'bookmark', 'timesCooked', 'lastCooked', 'ingredients', 'steps'],
-  ingredients: ['name', 'nameIt', 'nameEs', 'aliases', 'category', 'defaultUnit', 'gramsPerPiece', 'gramsPerMl', 'staple', 'notes', 'archived'],
-  pantry: ['item', 'ingredientId', 'qty', 'unit', 'location', 'opened', 'bestBefore', 'lastBought', 'lowThreshold', 'needsReview', 'notes'],
-  grocery: ['item', 'ingredientId', 'qty', 'unit', 'category', 'source', 'sourceId', 'checked', 'checkedAt', 'boughtQty', 'boughtUnit', 'notes'],
+  ingredients: ['names', 'aliases', 'category', 'defaultUnit', 'gramsPerPiece', 'gramsPerMl', 'staple', 'notes', 'archived'],
+  pantry: ['item', 'ingredientId', 'qty', 'location', 'opened', 'bestBefore', 'lastBought', 'lowThreshold', 'needsReview', 'notes'],
+  grocery: ['item', 'ingredientId', 'qty', 'category', 'source', 'sourceId', 'checked', 'checkedAt', 'boughtQty', 'notes'],
   plan: ['date', 'slot', 'recipeId', 'title', 'servings', 'note', 'status'],
   products: ['name', 'brand', 'ingredientId', 'verdict', 'shop', 'price', 'notes', 'imageUrl', 'link', 'archived'],
-  terms: ['list', 'name', 'nameIt', 'nameEs', 'aisle', 'aisleOrder', 'courseCode'],
+  terms: ['list', 'names', 'aisle', 'aisleOrder', 'courseCode'],
 } as const
+
+/** A row as the log shows it: `300 g` as one value, a name in every language as one list. */
+function logged(row: Body | null): Body | null {
+  if (!row) return null
+  const together = (qty: unknown, unit: unknown) => [qty, unit].filter((part) => part !== null && part !== undefined && part !== '').join(' ')
+  return {
+    ...row,
+    ...('unit' in row ? { qty: together(row.qty, row.unit) } : {}),
+    ...('boughtUnit' in row ? { boughtQty: together(row.boughtQty, row.boughtUnit) } : {}),
+    ...('nameIt' in row ? { names: [row.name, row.nameIt, row.nameEs].filter(Boolean) } : {}),
+  }
+}
 
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T => {
   const word = words(value).toLowerCase() as T
@@ -173,7 +185,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
       ? tx.update('pantry', existing, values)
       : tx.insert('pantry', await freeId(c, 'pantry', await schema.tables.pantry.id!({ row: { ...values } as never, taken: async () => false })), values)
     const replaced = existing?.unit && existing.unit.toLowerCase() !== qty.unit
-    tx.log({ entity: 'pantry', id: after.id, label: after.item ?? '', action: replaced ? 'overwrite' : action, before: existing, after, fields: LOGGED.pantry })
+    tx.log({ entity: 'pantry', id: after.id, label: after.item ?? '', action: replaced ? 'overwrite' : action, before: logged(existing), after: logged(after), fields: LOGGED.pantry })
   }
 
   /** The id itself, or with `-2`, `-3`… when a row already has it. */
@@ -193,7 +205,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
   async function changeProduct(c: Ctx, tx: Transaction, id: string, action: string, change: Partial<Row<'products'>>) {
     const before = await known(c, 'products', id, 'product')
     const after = tx.update('products', before, change)
-    tx.log({ entity: 'products', id, label: after.name, action, before, after, fields: LOGGED.products })
+    tx.log({ entity: 'products', id, label: after.name, action, before: logged(before), after: logged(after), fields: LOGGED.products })
   }
 
   return createApp<typeof schema, CibettiEnv>({
@@ -352,7 +364,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
         await write(c, async (tx) => {
           const card = await known(c, 'recipes', id, 'recipe')
           const planned = (await rows(c, 'plan', 'WHERE recipe_id = ?', [id])).filter((row) => row.status !== 'cooked')
-          if (planned.length) throw new ApiError(409, `recipe in use: ${planned.length} planned meal(s); take it off the plan first`)
+          if (planned.length) throw new ApiError(422, `recipe in use: ${planned.length} planned meal(s); take it off the plan first`)
           const before = (await recipeFull(c, id))!
           for (const line of await linesOf(c, id)) tx.remove('recipeIngredients', line)
           for (const step of await stepsOf(c, id)) tx.remove('recipeSteps', step)
@@ -390,7 +402,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
           const meal = (await rows(c, 'plan', 'WHERE date = ? AND slot = ?', [words(body.date), words(body.slot)]))[0]
           if (meal && meal.status !== 'cooked') {
             const after = tx.update('plan', meal, { status: 'cooked' })
-            tx.log({ entity: 'plan', id: meal.id, label: meal.title ?? '', action: 'cooked', before: meal, after, fields: LOGGED.plan })
+            tx.log({ entity: 'plan', id: meal.id, label: meal.title ?? '', action: 'cooked', before: logged(meal), after: logged(after), fields: LOGGED.plan })
           }
         })
         return c.json({ ok: true, recipe: await recipeFull(c, id), kitchen: await kitchen(c) })
@@ -438,7 +450,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
           const before = id ? await known(c, 'ingredients', id, 'ingredient') : null
           if (!id) id = mintIngredientId(name, [...(await catalogIds(c))])
           const after = before ? tx.update('ingredients', before, values) : tx.insert('ingredients', id, { ...values, archived: false })
-          tx.log({ entity: 'ingredients', id, label: name, before, after, fields: LOGGED.ingredients })
+          tx.log({ entity: 'ingredients', id, label: name, before: logged(before), after: logged(after), fields: LOGGED.ingredients })
         })
         return c.json({ ok: true, ingredient: toIngredient((await one(c, 'ingredients', id))!, (await lists(c)).categoryToAisle) })
       })
@@ -449,7 +461,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
           const archived = body.archived !== false
           const before = await known(c, 'ingredients', id, 'ingredient')
           const after = tx.update('ingredients', before, { archived })
-          tx.log({ entity: 'ingredients', id, label: before.name, action: archived ? 'archive' : 'unarchive', before, after, fields: LOGGED.ingredients })
+          tx.log({ entity: 'ingredients', id, label: before.name, action: archived ? 'archive' : 'unarchive', before: logged(before), after: logged(after), fields: LOGGED.ingredients })
         })
         return c.json({ ok: true, ingredient: toIngredient((await one(c, 'ingredients', id))!, (await lists(c)).categoryToAisle) })
       })
@@ -476,7 +488,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
           const row = await onShelf(c, words(body.ingredientId) || null, body.item)
           if (!row) throw new ApiError(404, `no pantry row for ${words(body.ingredientId) || words(body.item)}`)
           tx.remove('pantry', row)
-          tx.log({ entity: 'pantry', id: row.id, label: row.item ?? '', before: row, after: null, fields: LOGGED.pantry })
+          tx.log({ entity: 'pantry', id: row.id, label: row.item ?? '', before: logged(row), after: null, fields: LOGGED.pantry })
         })
         return answerKitchen(c)
       })
@@ -492,7 +504,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
             const qty = requiredQuantity(patch.qty, `patches[${i}].qty`)
             const after = tx.update('pantry', before, { qty: qty.amount, unit: qty.unit })
             shelf.set(key, after)
-            tx.log({ entity: 'pantry', id: before.id, label: before.item ?? '', action: 'cooked', before, after, fields: LOGGED.pantry })
+            tx.log({ entity: 'pantry', id: before.id, label: before.item ?? '', action: 'cooked', before: logged(before), after: logged(after), fields: LOGGED.pantry })
           }
         })
         return answerKitchen(c)
@@ -516,7 +528,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
             if (before && before.unit?.toLowerCase() === qty.unit && before.qty !== null && qty.amount !== null) {
               const after = tx.update('grocery', before, { qty: rounded(before.qty + qty.amount) })
               open[at] = after
-              tx.log({ entity: 'grocery', id: before.id, label: before.item, before, after, fields: LOGGED.grocery })
+              tx.log({ entity: 'grocery', id: before.id, label: before.item, before: logged(before), after: logged(after), fields: LOGGED.grocery })
               ids.push(before.id)
               continue
             }
@@ -536,7 +548,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
               notes: words(line.notes),
             })
             open.push(after)
-            tx.log({ entity: 'grocery', id, label: item, before: null, after, fields: LOGGED.grocery })
+            tx.log({ entity: 'grocery', id, label: item, before: null, after: logged(after), fields: LOGGED.grocery })
             ids.push(id)
           }
         })
@@ -550,7 +562,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
         await write(c, async (tx) => {
           for (const row of await rows(c, 'grocery', 'WHERE checked = 1')) {
             tx.remove('grocery', row)
-            tx.log({ entity: 'grocery', id: row.id, label: row.item, before: row, after: null, fields: LOGGED.grocery })
+            tx.log({ entity: 'grocery', id: row.id, label: row.item, before: logged(row), after: null, fields: LOGGED.grocery })
           }
         }, { body: false })
         return answerKitchen(c)
@@ -562,7 +574,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
           const before = await known(c, 'grocery', c.req.param('id'), 'grocery row')
           const bought = requiredQuantity(body.bought, 'bought')
           const after = tx.update('grocery', before, { checked: true, checkedAt: tx.at, boughtQty: bought.amount, boughtUnit: bought.unit })
-          tx.log({ entity: 'grocery', id: before.id, label: before.item, action: 'check', before, after, fields: LOGGED.grocery })
+          tx.log({ entity: 'grocery', id: before.id, label: before.item, action: 'check', before: logged(before), after: logged(after), fields: LOGGED.grocery })
           if (!isObject(body.pantry)) return
           const patch = body.pantry
           const ingredientId = words(patch.ingredientId) || null
@@ -584,7 +596,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
         await write(c, async (tx) => {
           const before = await known(c, 'grocery', c.req.param('id'), 'grocery row')
           const after = tx.update('grocery', before, { checked: false, checkedAt: null, boughtQty: null, boughtUnit: null })
-          tx.log({ entity: 'grocery', id: before.id, label: before.item, action: 'uncheck', before, after, fields: LOGGED.grocery })
+          tx.log({ entity: 'grocery', id: before.id, label: before.item, action: 'uncheck', before: logged(before), after: logged(after), fields: LOGGED.grocery })
         }, { body: false })
         return answerKitchen(c)
       })
@@ -608,7 +620,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
           }
           const base = await schema.tables.plan.id!({ row: values as never, taken: async () => false })
           const after = before ? tx.update('plan', before, values) : tx.insert('plan', await freeId(c, 'plan', base), { ...values, addedBy: c.var.actor!.name })
-          tx.log({ entity: 'plan', id: after.id, label: title, before, after, fields: LOGGED.plan })
+          tx.log({ entity: 'plan', id: after.id, label: title, before: logged(before), after: logged(after), fields: LOGGED.plan })
         })
         return answerKitchen(c)
       })
@@ -618,7 +630,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
           const row = (await rows(c, 'plan', 'WHERE date = ? AND slot = ?', [words(body.date), words(body.slot)]))[0]
           if (!row) throw new ApiError(404, `no plan entry for ${words(body.date)} ${words(body.slot)}`)
           tx.remove('plan', row)
-          tx.log({ entity: 'plan', id: row.id, label: row.title ?? '', before: row, after: null, fields: LOGGED.plan })
+          tx.log({ entity: 'plan', id: row.id, label: row.title ?? '', before: logged(row), after: null, fields: LOGGED.plan })
         })
         return answerKitchen(c)
       })
@@ -648,7 +660,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
             link: words(product.link) && webUrl(product.link, 'link'),
           }
           const after = before ? tx.update('products', before, values) : tx.insert('products', id, { ...values, archived: false })
-          tx.log({ entity: 'products', id, label: name, before, after, fields: LOGGED.products })
+          tx.log({ entity: 'products', id, label: name, before: logged(before), after: logged(after), fields: LOGGED.products })
         })
         return answerProduct(c, id)
       })
@@ -713,7 +725,7 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
           const after = before
             ? tx.update('terms', before, values)
             : tx.insert('terms', await freeId(c, 'terms', base), { ...values, list, name, sort: Math.max(0, ...siblings.map((row) => row.sort ?? 0)) + 1 })
-          tx.log({ entity: 'terms', id: after.id, label: after.name, before, after, fields: LOGGED.terms })
+          tx.log({ entity: 'terms', id: after.id, label: after.name, before: logged(before), after: logged(after), fields: LOGGED.terms })
           // An aisle has one place, whichever category moved it.
           if (list === 'categories') {
             for (const row of siblings) {
@@ -748,11 +760,11 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
               (use.many ? (JSON.parse(value!) as string[]) : [value!]).some((word) => word.toLowerCase() === name)).length
             if (count) inUse.push(`${schema.tables[use.table].tab} ${count}`)
           }
-          if (inUse.length) throw new ApiError(409, `still in use: ${inUse.join(', ')}`)
+          if (inUse.length) throw new ApiError(422, `still in use: ${inUse.join(', ')}`)
           for (const row of await rows(c, 'terms', 'WHERE list = ?', [list])) {
             if (row.name.toLowerCase() !== name) continue
             tx.remove('terms', row)
-            tx.log({ entity: 'terms', id: row.id, label: row.name, before: row, after: null, fields: LOGGED.terms })
+            tx.log({ entity: 'terms', id: row.id, label: row.name, before: logged(row), after: null, fields: LOGGED.terms })
           }
         })
         return c.json({ ok: true, lists: await lists(c) })

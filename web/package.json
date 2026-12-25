@@ -1,6 +1,6 @@
 {
   "name": "cibetti-web",
-  "description": "Cibetti — recipes and kitchen inventory SPA (Vite + React), reads/writes a Google Sheet via an Apps Script backend.",
+  "description": "Cibetti — recipes and kitchen inventory SPA (Vite + React), on the Worker backend in server/.",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.9",
+    "@lndrstrll/pomuku-auth": "^0.2.1",
+    "@lndrstrll/pomuku-data": "^0.2.1",
     "@tailwindcss/vite": "^4.3.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
