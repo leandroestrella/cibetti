@@ -56,10 +56,10 @@ ship the backend before a frontend that needs it.
 cibetti first ran on an apps script web app that read the sheet on every request. its code is still in `apps-script/`, for sites that haven't moved. to move one:
 
 1. set up the worker as above, on the same spreadsheet. `move-sheet.ts` turns `Lists` into formulas, and from then on the old backend can no longer edit the lists: do this step right before the switch.
-2. sync, and check the app against the worker from your own machine.
+2. sync, bring the old activity log over with `move-history.ts` (it also keeps old recipe numbers from being reused), and check the app against the worker from your own machine.
 3. change the `VITE_API_URL` secret to the worker's address, add your site to the worker's `ALLOWED_ORIGINS`, and merge into `master`. the deploy refuses an apps script address, so the new app can't go out pointing at the old backend.
 
-everyone signs in once more. the activity log starts afresh; the old one stays on the `History` tab.
+everyone signs in once more.
 
 ## shipping frontend changes
 

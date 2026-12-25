@@ -163,7 +163,7 @@ export function describePlan(plan: MovePlan): string {
 
 // --- google -----------------------------------------------------------------
 
-async function google(account: ServiceAccount) {
+export async function google(account: ServiceAccount) {
   const answer = await fetch(account.token_uri ?? 'https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
