@@ -8,7 +8,7 @@ every recipe has an id like `PRI-RIS-043`, a nod to the numbered recipes in artu
 
 - **`COURSE`**: the three-letter `Course code` of the recipe's course, from the `Lists` tab (`PRI` for primi, `DOL` for dolci…). a recipe with no course, or whose course has no valid code, gets `MIS`.
 - **`TTL`**: three letters from the title, as below.
-- **`NNN`**: a serial counted **per course code**: one more than the highest serial any recipe under that code already has, whatever its title letters. a deleted recipe still counts, through its History entry, so its number is never given to another recipe and an old shared link can't open the wrong dish. three digits, zero-padded; after `999` it simply grows to four.
+- **`NNN`**: a serial counted **per course code**: one more than the highest serial any recipe under that code already has, whatever its title letters. a deleted recipe still counts, through its entry in the activity log, so its number is never given to another recipe and an old shared link can't open the wrong dish. three digits, zero-padded; after `999` it simply grows to four.
 
 so the first primo is `PRI-…-001`, the next one `PRI-…-002`, and the first dolce `DOL-…-001`.
 
@@ -44,6 +44,6 @@ avoid changing an existing id by hand. if you must, change it everywhere it's us
 ## the other ids
 
 - **ingredients** are a kebab slug of the english name: `olive-oil`, `red-onion`. articles are kept, so the slug still reads as the name. if the slug is taken, `-2`, `-3`… is added.
-- **grocery rows** are `G-YYYYMMDD-NNNN`: the day the row was added and a serial counted per day. ids of rows that were cleared from the list are remembered through the `History` tab, so the same id is never handed out twice.
+- **grocery rows** are `G-YYYYMMDD-NNNN`: the day the row was added and a serial counted per day. ids of rows that were cleared from the list are remembered through the activity log, so the same id is never handed out twice.
 
-the backend (`apps-script/ids.js`) and the web app's mock mode (`web/src/api/ids.ts`) mint ids the same way, and both test suites run the same cases from `apps-script/ids.vectors.json`. change one, change the other, and add a case.
+the rules are in `server/src/ids.ts`, which the web app imports too; their test cases are in `server/src/ids.vectors.json`.

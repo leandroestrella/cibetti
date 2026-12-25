@@ -2,9 +2,8 @@
  * Public runtime configuration for the Cibetti SPA.
  *
  * Everything here is safe to commit and ship in the client bundle:
- *  - the Apps Script `/exec` URL is a public web-app endpoint (the pantry, the
- *    grocery list and every write are still gated server-side by Google
- *    ID-token verification), and
+ *  - the backend's address is a public endpoint (the pantry, the grocery list
+ *    and every write need a session of someone on the `Users` tab), and
  *  - a Google OAuth *client ID* is public by design (it is not a secret).
  *
  * Values are read from Vite env vars (`VITE_*`) when present so that anyone
@@ -14,7 +13,7 @@
  * runs entirely on the fixtures in `src/api/mock.ts`.
  */
 export const config = {
-  /** Apps Script web-app endpoint, e.g. https://script.google.com/macros/s/<id>/exec */
+  /** The backend's address, without `/api/v1`, e.g. https://cibetti.<account>.workers.dev */
   apiUrl: import.meta.env.VITE_API_URL ?? '',
 
   /** Google OAuth 2.0 Web client ID used by Google Identity Services sign-in. */

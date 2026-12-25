@@ -15,7 +15,7 @@ The mascot is the civetta: an owl-person in a tweed jacket and quilted cooking g
 | `web/public/apple-touch-icon.png` | yes | 180px crop of the head on white (iOS fills transparency with black) |
 | `scripts/mascot/` | yes | the scripts that produce all of the above |
 
-`web/src/components/Mascot.tsx` is the only component that references the avatar files; pages pick the size with a width class and pass `footer` for the footer icon or `large` for the lightbox and the loading avatar. The favicon links are in `web/index.html`: the browser-tab favicon is the 🦉 emoji drawn as an inline SVG, and the apple-touch icon is the head crop above.
+`web/src/main.tsx` is the only place that names the avatar files: it gives them to pomuku's `MascotProvider`, and the shared `Mascot` component draws them. pages pick the size with a width class and pass `footer` for the footer icon or `large` for the lightbox and the loading avatar. The favicon links are in `web/index.html`: the browser-tab favicon is the 🦉 emoji drawn as an inline SVG, and the apple-touch icon is the head crop above.
 
 The owl emoji (🦉) is still used as a small inline glyph for "can't tell" in the recipe status and for pantry rows that need review. Those are status icons, not the mascot, so they stay as text.
 

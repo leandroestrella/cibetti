@@ -17,7 +17,7 @@ export type TermUsage = Record<keyof TermHolders, number>
  * can't be removed: those rows would be left holding a word the list no
  * longer has. An archived ingredient is gone from the app, so it doesn't
  * count; an archived recipe can still be opened and changed, so it does.
- * Mirrors termUsage_ in apps-script/writes.js.
+ * Mirrors the check in server/src/worker.ts.
  */
 export function termUsage(list: ListKey, name: string, holders: TermHolders): TermUsage {
   const wanted = name.toLowerCase()

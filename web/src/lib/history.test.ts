@@ -8,7 +8,7 @@ const row = (extra: object = {}) => ({
 })
 
 describe('the History format, shared with the backend', () => {
-  // These strings are exactly what apps-script/history.test.js expects for the same inputs.
+  // These strings are exactly what the backend writes for the same inputs.
   it('writes create, update, delete and overwrite like the backend does', () => {
     expect(historyEntry({ ...base, before: null, after: row() })?.changes)
       .toBe('item: guanciale; ingredientId: guanciale; qty: 2 pcs; location: fridge; needsReview: false')

@@ -4,6 +4,14 @@ cibetti keeps everything in one private google sheet. you don't build the tabs b
 
 running it again is safe. it adds tabs and columns that are missing, re-applies the formatting, and never clears, reorders or overwrites a row you wrote.
 
+then `server/scripts/move-sheet.ts` gets the sheet ready for the sync with the app's database (see [server/README.md](../server/README.md)). it adds:
+
+- an `ID` column on `RecipeIngredients`, `RecipeSteps`, `Pantry` and `MealPlan`. leave it blank on a row you add by hand; the sync fills it in.
+- a `Role` column on `Users`: blank for a member, `admin` for someone who manages the instance.
+- a `Terms` tab, one row per term of a list. **from then on lists are edited there** or on the app's settings page, and `Lists` shows them through formulas, so the dropdowns keep working.
+
+two tabs belong to the sync: `Sync problems` lists values the app couldn't take, and `Validation` is still `validateSheet`'s.
+
 ## the rules that matter
 
 - **columns are found by header name, never by position.** reorder them, insert your own columns between them, hide them: everything keeps working, and the app leaves your extra columns alone when it writes a row. rename a header and the app stops seeing that column.
@@ -157,7 +165,7 @@ two pairs are read **by row**:
 
 `Cuisines`, `Tags`, `Slots` and `Locations` are plain lists.
 
-the app's settings page writes to this tab: it adds a term to any of these lists, and changes a term's translations, its aisle or its course code. it never renames the plain column, because that's the name the other tabs store — renaming a term here doesn't rename it on rows that already use it. add the new one, change the rows, then remove the old one from the same page. it refuses to remove a term any recipe, ingredient, pantry row, shopping line or planned meal still uses, and says how many; a category takes its aisle out of the shopping-mode order when it was the last one in it.
+the app's settings page edits these lists: it adds a term to any of these lists, and changes a term's translations, its aisle or its course code. it never renames the plain column, because that's the name the other tabs store — renaming a term here doesn't rename it on rows that already use it. add the new one, change the rows, then remove the old one from the same page. it refuses to remove a term any recipe, ingredient, pantry row, shopping line or planned meal still uses, and says how many; a category takes its aisle out of the shopping-mode order when it was the last one in it.
 
 ### `Users` — who may sign in
 
@@ -171,7 +179,7 @@ anyone not on this tab can still open a shared recipe, but can't see the kitchen
 
 ### `History` — the activity log
 
-written by the backend on every change: `Timestamp`, `Actor`, `Action`, `Entity`, `Entity ID`, `Label` and `Changes` (what each changed field was before and after). it's append-only; don't edit it.
+written by the apps script backend, which cibetti first ran on; the app now keeps its log in its database, and shows it on the activity page. each row is a change: `Timestamp`, `Actor`, `Action`, `Entity`, `Entity ID`, `Label` and `Changes` (what each changed field was before and after). it's append-only; don't edit it.
 
 ### `Units`
 

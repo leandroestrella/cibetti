@@ -4,7 +4,6 @@
     "tagline": "sa cosa hai. sa cosa fare."
   },
   "nav": {
-    "privacy": "privacy",
     "recipes": "ricette",
     "pantry": "dispensa",
     "grocery": "lista",
@@ -18,17 +17,7 @@
     "settings": "impostazioni"
   },
   "common": {
-    "loading": "un attimo",
-    "empty": "qui non c'è ancora niente",
-    "cancel": "annulla",
-    "save": "salva",
-    "close": "chiudi",
-    "search": "cerca",
-    "all": "tutto",
-    "back": "indietro",
-    "of": "di",
-    "loadFailed": "non riesco a raggiungere la cucina. forse si sta solo svegliando.",
-    "retry": "riprova"
+    "loadFailed": "non riesco a raggiungere la cucina. forse è solo la connessione."
   },
   "demo": {
     "banner": "stai guardando dati di esempio — niente di tutto questo è la tua cucina"
@@ -185,16 +174,9 @@
     "notThese": "no"
   },
   "auth": {
-    "demo": "dati di esempio",
-    "notConfigured": "accesso non ancora configurato",
-    "signIn": "accedi",
-    "signOut": "esci",
-    "signingIn": "carico google…",
-    "notAuthorized": "non sei nella lista",
     "wallTitle": "questa parte della cucina è privata",
     "wallBody": "la dispensa, la lista della spesa e il menù della settimana appartengono a una casa. accedi in alto a destra per vedere i tuoi.",
-    "wallNotAllowed": "hai fatto l’accesso, ma questo account google non è nella lista di cibetti. chiedi a chi gestisce questa cucina di aggiungerti, oppure esci e prova con un altro account.",
-    "restoreFailed": "l’accesso non è riuscito, riprova"
+    "wallNotAllowed": "hai fatto l’accesso, ma questo account google non è nella lista di cibetti. chiedi a chi gestisce questa cucina di aggiungerti, oppure esci e prova con un altro account."
   },
   "ingredients": {
     "title": "ingredienti",
@@ -453,6 +435,7 @@
     "action_update": "ha modificato",
     "action_delete": "ha tolto",
     "action_overwrite": "ha sostituito",
+    "action_conflict": "modifica al foglio non applicata:",
     "action_check": "ha comprato",
     "action_uncheck": "ha rimesso in lista",
     "action_archive": "ha archiviato",

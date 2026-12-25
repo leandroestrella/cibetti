@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { createPortal } from 'react-dom'
 import { LayoutGrid, Link2, List, SlidersHorizontal } from 'lucide-react'
 import { getRecipe, toggleFavorite } from '@/api/client'
 import { RecipeImage } from '@/components/RecipeImage'
@@ -11,15 +10,11 @@ import { hasBackend } from '@/config'
 import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { useWriteAction } from '@/hooks/useWriteAction'
-import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { GlyphButton } from '@/components/GlyphButton'
+import { Button, GlyphButton, HeaderAction, Input, LoadingAvatar, SubHeader } from '@lndrstrll/pomuku-ui'
 import { FavoriteGlyph } from '@/components/FavoriteGlyph'
 import { RecipePip } from '@/quantity/StatusPip'
 import { formatMinutes } from '@/lib/format'
 import { siteOf } from '@/lib/bookmark'
-import { LoadingAvatar } from '@/components/LoadingAvatar'
 import {
   cardStatus, filterAndSort, filtersFromParams, filtersToParams, type CardStatus, type CollectionFilters, type SortKey,
 } from '@/lib/collection'
@@ -53,8 +48,6 @@ export function RecipesPage() {
   const { recipes, lists, loading, termOf, index } = useKitchen()
   const { pantry, ready } = useLarder()
   const { authorized } = useAuth()
-  const slot = useSubHeaderContainer()
-  const adminSlot = useAdminSlotContainer()
   const [params, setParams] = useSearchParams()
   const query = params.toString()
   // Keyed on the query string, so an unchanged URL doesn't refilter.
@@ -209,18 +202,19 @@ export function RecipesPage() {
 
   return (
     <>
-      {slot && createPortal(toolbar, slot)}
-      {authorized && adminSlot && createPortal(
-        <div className="flex gap-2">
-          <GlyphButton asChild size="sm" variant="outline" label={t('bookmark.add')}>
-            <Link to="/recipe/new?bookmark=1">🔗</Link>
-          </GlyphButton>
-          <GlyphButton asChild size="sm" variant="outline" label={t('import.title')}>
-            <Link to="/recipe/import">🪄</Link>
-          </GlyphButton>
-          <GlyphButton asChild size="sm" label={t('editor.add')}><Link to="/recipe/new">📖</Link></GlyphButton>
-        </div>,
-        adminSlot,
+      <SubHeader>{toolbar}</SubHeader>
+      {authorized && (
+        <HeaderAction>
+          <div className="flex gap-2">
+            <GlyphButton asChild size="sm" variant="outline" label={t('bookmark.add')}>
+              <Link to="/recipe/new?bookmark=1">🔗</Link>
+            </GlyphButton>
+            <GlyphButton asChild size="sm" variant="outline" label={t('import.title')}>
+              <Link to="/recipe/import">🪄</Link>
+            </GlyphButton>
+            <GlyphButton variant="secondary" asChild size="sm" label={t('editor.add')}><Link to="/recipe/new">📖</Link></GlyphButton>
+          </div>
+        </HeaderAction>
       )}
       {loading && recipes.length === 0 && <LoadingAvatar />}
       <p className="mb-4 text-sm text-muted-foreground">

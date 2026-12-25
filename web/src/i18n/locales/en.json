@@ -4,7 +4,6 @@
     "tagline": "knows what you have. knows what to make."
   },
   "nav": {
-    "privacy": "privacy",
     "recipes": "recipes",
     "pantry": "pantry",
     "grocery": "list",
@@ -18,17 +17,7 @@
     "settings": "settings"
   },
   "common": {
-    "loading": "one moment",
-    "empty": "nothing here yet",
-    "cancel": "cancel",
-    "save": "save",
-    "close": "close",
-    "search": "search",
-    "all": "all",
-    "back": "back",
-    "of": "of",
-    "loadFailed": "couldn't reach the kitchen. it may just be waking up.",
-    "retry": "try again"
+    "loadFailed": "couldn't reach the kitchen. it may just be a bad connection."
   },
   "demo": {
     "banner": "you're looking at sample data — nothing here is your kitchen"
@@ -185,16 +174,9 @@
     "notThese": "not"
   },
   "auth": {
-    "demo": "sample data",
-    "notConfigured": "sign-in not configured yet",
-    "signIn": "sign in",
-    "signOut": "sign out",
-    "signingIn": "loading google…",
-    "notAuthorized": "not on the list",
     "wallTitle": "this part of the kitchen is private",
     "wallBody": "the pantry, the shopping list and the meal plan belong to one household. sign in, top right, to see yours.",
-    "wallNotAllowed": "you're signed in, but this google account isn't on cibetti's list. ask whoever runs this kitchen to add you, or sign out and try another account.",
-    "restoreFailed": "sign-in didn't work, try again"
+    "wallNotAllowed": "you're signed in, but this google account isn't on cibetti's list. ask whoever runs this kitchen to add you, or sign out and try another account."
   },
   "ingredients": {
     "title": "ingredients",
@@ -453,6 +435,7 @@
     "action_update": "changed",
     "action_delete": "removed",
     "action_overwrite": "replaced",
+    "action_conflict": "sheet edit not used:",
     "action_check": "bought",
     "action_uncheck": "put back",
     "action_archive": "archived",

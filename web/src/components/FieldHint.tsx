@@ -1,6 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Label } from '@/components/ui/label'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Label, Tooltip, TooltipContent, TooltipTrigger } from '@lndrstrll/pomuku-ui'
 
 /**
  * The "?" beside a field: one line saying what goes in it.

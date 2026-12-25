@@ -4,7 +4,6 @@
     "tagline": "sabe lo que tienes. sabe qué hacer."
   },
   "nav": {
-    "privacy": "privacidad",
     "recipes": "recetas",
     "pantry": "despensa",
     "grocery": "lista",
@@ -18,17 +17,7 @@
     "settings": "ajustes"
   },
   "common": {
-    "loading": "un momento",
-    "empty": "aquí todavía no hay nada",
-    "cancel": "cancelar",
-    "save": "guardar",
-    "close": "cerrar",
-    "search": "buscar",
-    "all": "todo",
-    "back": "atrás",
-    "of": "de",
-    "loadFailed": "no pude llegar a la cocina. quizás solo se está despertando.",
-    "retry": "reintentar"
+    "loadFailed": "no pude llegar a la cocina. quizás es solo la conexión."
   },
   "demo": {
     "banner": "estás viendo datos de ejemplo — nada de esto es tu cocina"
@@ -185,16 +174,9 @@
     "notThese": "no"
   },
   "auth": {
-    "demo": "datos de ejemplo",
-    "notConfigured": "inicio de sesión aún no configurado",
-    "signIn": "iniciar sesión",
-    "signOut": "cerrar sesión",
-    "signingIn": "cargando google…",
-    "notAuthorized": "no estás en la lista",
     "wallTitle": "esta parte de la cocina es privada",
     "wallBody": "la despensa, la lista de la compra y el menú de la semana son de una casa. inicia sesión arriba a la derecha para ver los tuyos.",
-    "wallNotAllowed": "iniciaste sesión, pero esta cuenta de google no está en la lista de cibetti. pídele a quien lleva esta cocina que te agregue, o cierra sesión y prueba con otra cuenta.",
-    "restoreFailed": "no se pudo iniciar sesión, inténtalo de nuevo"
+    "wallNotAllowed": "iniciaste sesión, pero esta cuenta de google no está en la lista de cibetti. pídele a quien lleva esta cocina que te agregue, o cierra sesión y prueba con otra cuenta."
   },
   "ingredients": {
     "title": "ingredientes",
@@ -453,6 +435,7 @@
     "action_update": "cambió",
     "action_delete": "quitó",
     "action_overwrite": "reemplazó",
+    "action_conflict": "edición de la hoja no aplicada:",
     "action_check": "compró",
     "action_uncheck": "devolvió a la lista",
     "action_archive": "archivó",

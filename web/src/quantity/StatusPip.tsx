@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { cn } from '@/lib/utils'
+import { cn } from '@lndrstrll/pomuku-ui'
 import type { MatchStatus } from '@/lib/compare'
 import type { RecipeStatus } from '@/lib/matching'
 import { LINE_STATUS, RECIPE_STATUS, reasonCopyKey } from '@/lib/status'

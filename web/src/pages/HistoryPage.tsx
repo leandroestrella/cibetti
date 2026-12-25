@@ -1,23 +1,17 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { getHistory, type HistoryPage as Page } from '@/api/client'
 import type { HistoryEntry } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { useKitchen } from '@/kitchen/KitchenProvider'
-import { useSubHeaderContainer } from '@/components/subheader'
-import { LoadingAvatar } from '@/components/LoadingAvatar'
-import { RetryNotice } from '@/components/RetryNotice'
-import { SignInWall } from '@/components/SignInWall'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Button, Card, CardContent, cn, LoadingAvatar, RetryNotice, SubHeader } from '@lndrstrll/pomuku-ui'
+import { SignInWall } from '@lndrstrll/pomuku-auth'
 import { QuantityText } from '@/quantity/QuantityText'
 import { parseChanges, quantityFromHistory } from '@/lib/history'
-import { cn } from '@/lib/utils'
 
 const PAGE = 30
-const ENTITIES: HistoryEntry['entity'][] = ['recipe', 'ingredient', 'product', 'pantry', 'grocery', 'plan', 'list', 'user']
+const ENTITIES: HistoryEntry['entity'][] = ['recipe', 'ingredient', 'product', 'pantry', 'grocery', 'plan', 'list']
 const ICON: Record<HistoryEntry['entity'], string> = {
   recipe: '📖', ingredient: '🥕', product: '🍷', pantry: '🧺', grocery: '🛒', plan: '📅', list: '🏷️', user: '⚙️',
 }
@@ -50,7 +44,6 @@ export function HistoryPage() {
   const { t, i18n } = useTranslation()
   const { authorized } = useAuth()
   const { recipes, index } = useKitchen()
-  const slot = useSubHeaderContainer()
   const [entity, setEntity] = useState('')
   const [actor, setActor] = useState('')
   const [page, setPage] = useState<Page | null>(null)
@@ -104,7 +97,7 @@ export function HistoryPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      {slot && createPortal(toolbar, slot)}
+      <SubHeader>{toolbar}</SubHeader>
       <h2 className="text-xl font-semibold">{t('history.title')}</h2>
       {error && <RetryNotice message={t('history.loadError')} onRetry={() => { setError(false); setReloadKey((k) => k + 1) }} />}
       {!error && entries.length === 0 && <p className="text-muted-foreground">{t('history.empty')}</p>}

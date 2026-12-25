@@ -8,14 +8,11 @@ import { useLarder } from '@/larder/LarderProvider'
 import { useLang } from '@/hooks/useLang'
 import { useWriteAction } from '@/hooks/useWriteAction'
 import { FieldLabel } from '@/components/FieldHint'
-import { GlyphButton } from '@/components/GlyphButton'
-import { RecipeImageField } from '@/components/RecipeImageField'
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+  cn, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, GlyphButton, Input,
+} from '@lndrstrll/pomuku-ui'
+import { RecipeImageField } from '@/components/RecipeImageField'
 import { blankIngredient, ingredientName } from '@/lib/ingredients'
-import { cn } from '@/lib/utils'
 
 const selectClass = 'border-input bg-background h-9 w-full rounded-md border px-3 text-sm'
 
@@ -142,7 +139,7 @@ export function ProductEditor({ initial, onClose }: { initial: Product; onClose:
             ) : <span />}
             <div className="flex gap-2">
               <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
-              <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
+              <GlyphButton variant="secondary" type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
             </div>
           </DialogFooter>
         </form>

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { addGroceryItems, deletePlanEntry, getRecipe, recordCooked, savePlanEntry } from '@/api/client'
@@ -9,20 +8,15 @@ import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { LarderPending } from '@/larder/LarderPending'
 import { useWriteAction } from '@/hooks/useWriteAction'
-import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
-import { SignInWall } from '@/components/SignInWall'
-import { FieldLabel } from '@/components/FieldHint'
-import { Button } from '@/components/ui/button'
-import { GlyphButton } from '@/components/GlyphButton'
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+  Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, GlyphButton, HeaderAction, Input, LoadingAvatar, SubHeader,
+} from '@lndrstrll/pomuku-ui'
+import { SignInWall } from '@lndrstrll/pomuku-auth'
+import { FieldLabel } from '@/components/FieldHint'
 import { QuantityText } from '@/quantity/QuantityText'
 import { todayIso } from '@/lib/format'
 import { normalizeName } from '@/lib/ingredients'
 import { addDays, previewPlanList, weekDays, weekKey } from '@/lib/plan'
-import { LoadingAvatar } from '@/components/LoadingAvatar'
 
 const selectClass = 'border-input bg-background h-9 w-full rounded-md border px-3 text-sm'
 const STATUSES: MealStatus[] = ['planned', 'cooked', 'skipped']
@@ -37,8 +31,6 @@ export function PlanPage() {
   const { authorized } = useAuth()
   const { lists, termOf, recipes } = useKitchen()
   const { plan, ready } = useLarder()
-  const slot = useSubHeaderContainer()
-  const adminSlot = useAdminSlotContainer()
   const today = todayIso()
   const [anchor, setAnchor] = useState(today)
   const [editing, setEditing] = useState<MealPlanEntry | null>(null)
@@ -69,11 +61,10 @@ export function PlanPage() {
 
   return (
     <>
-      {slot && createPortal(toolbar, slot)}
-      {adminSlot && createPortal(
-        <GlyphButton size="sm" disabled={inWeek.every((e) => !e.recipeId || e.status === 'skipped')} onClick={() => setGenerating(true)} glyph="🛒" label={t('plan.generate')} />,
-        adminSlot,
-      )}
+      <SubHeader>{toolbar}</SubHeader>
+      <HeaderAction>
+        <GlyphButton variant="secondary" size="sm" disabled={inWeek.every((e) => !e.recipeId || e.status === 'skipped')} onClick={() => setGenerating(true)} glyph="🛒" label={t('plan.generate')} />
+      </HeaderAction>
       {editing && <MealDialog entry={editing} onClose={() => setEditing(null)} />}
       {generating && <GenerateDialog days={days} onClose={() => setGenerating(false)} />}
 
@@ -231,7 +222,7 @@ function MealDialog({ entry, onClose }: { entry: MealPlanEntry; onClose: () => v
             ) : <span />}
             <div className="flex gap-2">
               <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
-              <GlyphButton type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
+              <GlyphButton variant="secondary" type="submit" disabled={busy || !valid} glyph="💾" label={t('common.save')} />
             </div>
           </DialogFooter>
         </form>
@@ -291,6 +282,7 @@ function GenerateDialog({ days, onClose }: { days: string[]; onClose: () => void
         <DialogFooter>
           <GlyphButton type="button" variant="ghost" onClick={onClose} glyph="❌" label={t('common.cancel')} />
           <Button
+            variant="secondary"
             type="button"
             disabled={busy || !preview || preview.lines.length === 0}
             onClick={() => preview && void run(() => addGroceryItems(preview.lines), () => { void reload(); onClose() })}

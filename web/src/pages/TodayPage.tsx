@@ -9,9 +9,8 @@ import { useKitchen } from '@/kitchen/KitchenProvider'
 import { useLarder } from '@/larder/LarderProvider'
 import { LarderPending } from '@/larder/LarderPending'
 import { useWriteAction } from '@/hooks/useWriteAction'
-import { SignInWall } from '@/components/SignInWall'
-import { Button } from '@/components/ui/button'
-import { GlyphButton } from '@/components/GlyphButton'
+import { SignInWall } from '@lndrstrll/pomuku-auth'
+import { Button, GlyphButton } from '@lndrstrll/pomuku-ui'
 import { RecipePip } from '@/quantity/StatusPip'
 import { QuantityText } from '@/quantity/QuantityText'
 import { presenceStatus } from '@/lib/collection'
@@ -95,7 +94,7 @@ export function TodayPage() {
                   </span>
                   {status && <RecipePip status={status} />}
                   {recipe && entry.status !== 'cooked' && (
-                    <Button asChild size="sm"><Link to={`/cook/${recipe.id}?servings=${entry.servings ?? recipe.servings}`}>🧑‍🍳 {t('cook.cook')}</Link></Button>
+                    <Button variant="secondary" asChild size="sm"><Link to={`/cook/${recipe.id}?servings=${entry.servings ?? recipe.servings}`}>🧑‍🍳 {t('cook.cook')}</Link></Button>
                   )}
                   {entry.status === 'cooked' && <span className="text-xs text-muted-foreground">✓ {t('plan.status_cooked')}</span>}
                 </li>

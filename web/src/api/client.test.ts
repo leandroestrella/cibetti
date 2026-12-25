@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  addGroceryItems, checkGroceryItem, clearCheckedGrocery, deleteTerm, fetchMe, getBootstrap, getHistory,
-  getKitchen, getRecipe, resetMockStore, saveLanguage, savePantryItem, saveTerm, uncheckGroceryItem,
+  addGroceryItems, checkGroceryItem, clearCheckedGrocery, deleteTerm, getBootstrap, getHistory,
+  getKitchen, getRecipe, resetMockStore, savePantryItem, saveTerm, uncheckGroceryItem,
 } from './client'
 import { itemKey } from '@/lib/ingredients'
 import { qty } from '@/lib/units'
@@ -34,10 +34,6 @@ describe('mock-mode reads', () => {
 
   it('returns null for a recipe that is not there', async () => {
     expect(await getRecipe('NOPE-000')).toBeNull()
-  })
-
-  it('grants access so the write ui is reachable on a fresh clone', async () => {
-    expect(await fetchMe()).toMatchObject({ authorized: true, reason: 'mock mode' })
   })
 
   it('hands out copies, so a caller mutating a read cannot corrupt the store', async () => {
@@ -182,20 +178,5 @@ describe('removing a term', () => {
   it('takes a new aisle out of the walk with its last category', async () => {
     await saveTerm({ list: 'categories', name: 'pet food', names: { en: '', it: '', es: '' }, aisle: 'pets', aisleOrder: 9 })
     expect((await deleteTerm('categories', 'pet food')).aisleOrder.pets).toBeUndefined()
-  })
-})
-
-describe('the account language', () => {
-  it('remembers the choice and hands it back to the next sign-in check', async () => {
-    expect((await fetchMe()).language).toBe('')
-    expect((await saveLanguage('it')).language).toBe('it')
-    expect((await fetchMe()).language).toBe('it')
-    expect((await getHistory()).entries[0]).toMatchObject({ entity: 'user', action: 'update', changes: 'language:  → it' })
-  })
-
-  it('clears the choice, which hands the decision back to the browser', async () => {
-    await saveLanguage('es')
-    expect((await saveLanguage('')).language).toBe('')
-    expect((await fetchMe()).language).toBe('')
   })
 })

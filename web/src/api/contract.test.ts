@@ -1,22 +1,16 @@
 /**
- * The response-shape contract with the backend.
- *
- * `apps-script/fixtures/*.json` are real `handleGet` responses, recorded from a
- * sheet laid out and seeded exactly as `setupSheets` builds it (see
- * apps-script/record-fixtures.js, which also fails its own test when they go
- * stale). This file holds them against the shapes the SPA is written for,
- * using the mock fixtures as the reference: same keys, same value types, and
- * the domain rules the engine relies on (known unit codes, vague units with no
+ * The response-shape contract with the backend: what the real one answers for
+ * its own test kitchen, held against the shapes the SPA is written for, using
+ * the mock fixtures as the reference: same keys, same value types, and the
+ * domain rules the engine relies on (known unit codes, vague units with no
  * amount, `recipeId#sort` line ids).
  */
-import { describe, expect, it } from 'vitest'
-import bootstrapFixture from '../../../apps-script/fixtures/bootstrap.json'
-import recipeFixture from '../../../apps-script/fixtures/recipe.json'
-import missingFixture from '../../../apps-script/fixtures/recipe-missing.json'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { testBackend } from '../../../server/src/testing'
 import { LANG_CODES } from '@/lib/parse'
 import { isUnitCode, isVague } from '@/lib/units'
-import { MOCK_INGREDIENTS, MOCK_LISTS, MOCK_RECIPES, toCard } from './mock'
-import type { Bootstrap, RecipeFull } from './types'
+import { freshMockStore, MOCK_INGREDIENTS, MOCK_LISTS, MOCK_RECIPES, mockKitchen, toCard } from './mock'
+import type { Bootstrap, Kitchen, RecipeFull } from './types'
 
 /** Keys whose objects are maps with data-dependent keys: only value types are compared. */
 const RECORD_KEYS = new Set(['names', 'categoryToAisle', 'aisleOrder', 'courseCodes'])
@@ -55,15 +49,28 @@ function shapeErrors(actual: unknown, reference: unknown, path = '$'): string[] 
 const REF_INGREDIENT = MOCK_INGREDIENTS.find((i) => i.aliases.length && i.gramsPerPiece !== null)!
 const REF_RECIPE = MOCK_RECIPES.find((r) => r.tags.length && r.ingredientIds.length && r.steps.length)!
 
-const { ok: bootstrapOk, ...bootstrap } = bootstrapFixture as unknown as { ok: boolean } & Bootstrap
-const { ok: recipeOk, recipe } = recipeFixture as unknown as { ok: boolean; recipe: RecipeFull }
+let bootstrap: Bootstrap
+let recipe: RecipeFull
+let kitchen: Kitchen
+let missing: unknown
+let server: Awaited<ReturnType<typeof testBackend>>
+
+beforeAll(async () => {
+  server = await testBackend()
+  await server.syncNow()
+  const { ok: _ok, ...rest } = (await server.call('GET', '/bootstrap')).json
+  bootstrap = rest
+  recipe = (await server.call('GET', '/cookbook/PRI-CAR-001')).json.recipe
+  missing = (await server.call('GET', '/cookbook/NOPE')).json
+  kitchen = (await server.call('GET', '/kitchen', { token: await server.signIn('cook@example.com') })).json.kitchen
+})
+afterAll(() => server?.dispose())
 
 describe('bootstrap response', () => {
-  it('is a successful envelope with exactly recipes, ingredients and lists', () => {
-    expect(bootstrapOk).toBe(true)
+  it('has exactly recipes, ingredients and lists', () => {
     expect(Object.keys(bootstrap).sort()).toEqual(['ingredients', 'lists', 'recipes'])
     expect(bootstrap.recipes.length).toBeGreaterThan(0)
-    expect(bootstrap.ingredients.length).toBeGreaterThan(100)
+    expect(bootstrap.ingredients.length).toBeGreaterThan(0)
   })
 
   it('recipe cards match RecipeCard', () => {
@@ -104,7 +111,6 @@ describe('bootstrap response', () => {
 
 describe('recipe response', () => {
   it('matches RecipeFull', () => {
-    expect(recipeOk).toBe(true)
     expect(shapeErrors(recipe, REF_RECIPE)).toEqual([])
   })
 
@@ -124,7 +130,17 @@ describe('recipe response', () => {
   })
 
   it('an unknown id is a successful envelope with a null recipe', () => {
-    expect(missingFixture).toEqual({ ok: true, recipe: null })
+    expect(missing).toEqual({ ok: true, recipe: null })
+  })
+})
+
+describe('kitchen response', () => {
+  it('matches Kitchen, part by part', () => {
+    const reference = mockKitchen(freshMockStore())
+    for (const part of ['pantry', 'grocery', 'plan', 'products'] as const) {
+      expect(kitchen[part]!.length, part).toBeGreaterThan(0)
+      expect(shapeErrors(kitchen[part], reference[part], part)).toEqual([])
+    }
   })
 })
 

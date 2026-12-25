@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { getSheetCheck, type SheetCheck } from '@/api/client'
 import type { Ingredient, Product } from '@/api/types'
@@ -10,11 +9,8 @@ import { IngredientEditor } from '@/kitchen/IngredientEditor'
 import { ProductEditor } from '@/kitchen/ProductEditor'
 import { useLarder } from '@/larder/LarderProvider'
 import { useLang } from '@/hooks/useLang'
-import { useAdminSlotContainer, useSubHeaderContainer } from '@/components/subheader'
-import { SignInWall } from '@/components/SignInWall'
-import { Button } from '@/components/ui/button'
-import { GlyphButton } from '@/components/GlyphButton'
-import { Input } from '@/components/ui/input'
+import { Button, GlyphButton, HeaderAction, Input, SubHeader } from '@lndrstrll/pomuku-ui'
+import { SignInWall } from '@lndrstrll/pomuku-auth'
 import { blankIngredient, ingredientMatchesQuery, ingredientName, needsDataIds } from '@/lib/ingredients'
 import { blankProduct, productLabel, productMatchesQuery, productsByIngredient } from '@/lib/products'
 import { RecipeImage } from '@/components/RecipeImage'
@@ -38,8 +34,6 @@ export function IngredientsPage() {
   const tab = params.get('tab') === 'products' ? 'products' : 'ingredients'
   const [showArchived, setShowArchived] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
-  const slot = useSubHeaderContainer()
-  const adminSlot = useAdminSlotContainer()
   const [query, setQuery] = useState('')
   const [onlyNeedsData, setOnlyNeedsData] = useState(false)
   const [editing, setEditing] = useState<Ingredient | null>(null)
@@ -109,13 +103,12 @@ export function IngredientsPage() {
 
   return (
     <>
-      {slot && createPortal(toolbar, slot)}
-      {adminSlot && createPortal(
-        tab === 'ingredients'
-          ? <GlyphButton size="sm" onClick={() => setEditing(blankIngredient())} glyph="➕" label={t('ingredients.new')} />
-          : <GlyphButton size="sm" onClick={() => setEditingProduct(blankProduct())} glyph="➕" label={t('products.new')} />,
-        adminSlot,
-      )}
+      <SubHeader>{toolbar}</SubHeader>
+      <HeaderAction>
+        {tab === 'ingredients'
+          ? <GlyphButton variant="secondary" size="sm" onClick={() => setEditing(blankIngredient())} glyph="➕" label={t('ingredients.new')} />
+          : <GlyphButton variant="secondary" size="sm" onClick={() => setEditingProduct(blankProduct())} glyph="➕" label={t('products.new')} />}
+      </HeaderAction>
       {editing && <IngredientEditor initial={editing} onClose={() => setEditing(null)} />}
       {editingProduct && <ProductEditor initial={editingProduct} onClose={() => setEditingProduct(null)} />}
 

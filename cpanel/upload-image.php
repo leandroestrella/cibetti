@@ -4,15 +4,15 @@
  *
  * Stores the photo a signed-in cook attaches to a recipe, so the picture lives
  * on infrastructure you control instead of an external link that rots. It is
- * called ONLY by the Apps Script backend (never the browser directly), which
+ * called ONLY by the backend (server/) (never the browser directly), which
  * holds the shared secret and has already checked the sign-in — so this
  * endpoint just verifies the secret, validates the image, and writes the file.
  *
  * Setup (see cpanel/README.md):
  *   1. Copy this file into the cibetti docroot as `upload-image.php`.
  *   2. Set UPLOAD_SECRET below (or via the RECIPE_IMAGE_UPLOAD_SECRET env var)
- *      to a long random string; put the SAME value in the Apps Script Script
- *      Property `IMAGE_UPLOAD_SECRET`.
+ *      to a long random string; put the SAME value in the worker's
+ *      `IMAGE_UPLOAD_SECRET` secret.
  *   3. The photos land in `recipe-images/<id>.<ext>` next to this script and are
  *      served at `https://<your-host>/recipe-images/<id>.<ext>`.
  *
