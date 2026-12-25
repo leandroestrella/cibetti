@@ -58,14 +58,14 @@ cibetti first ran on an apps script web app that read the sheet on every request
 **before the day**, with the old app still running and nobody noticing:
 
 1. **rehearse.** `move-sheet.ts` without `--apply` only reads: it lists what it would change and anything odd it found. fix those in the sheet first.
-2. **set up the worker** as above, with settings of its own. `GOOGLE_CLIENT_ID` has to be the client your live site already signs people in with, and `ALLOWED_ORIGINS` your site's address.
+2. **set up the worker** as above, with settings of its own. `GOOGLE_CLIENT_ID` has to be the client your live site already signs people in with, and `ALLOWED_ORIGINS` your site's address. leave `SHEET_ID` empty until the day: a sync that reads the sheet before it's converted would only report problems on it.
 3. **note the way back**: the address in the `VITE_API_URL` secret (github never shows it again; `npx clasp deployments` lists it) and the commit `master` is on.
 
 **on the day**, with nobody using the app for about half an hour:
 
 4. **take a backup** of the spreadsheet, then run `move-sheet.ts --apply`. it turns `Lists` into formulas, so from here the old app can't edit the lists; everything else in it keeps working.
-5. **sync**, then bring the old activity log over with `move-history.ts` (it also keeps old recipe numbers from being reused).
-   *check:* the app, run from your own machine against the new worker, shows the same recipes and pantry as the live site.
+5. **sync**: put the sheet's id in `SHEET_ID`, deploy the worker, and use **Sync → Sync now**. then bring the old activity log over with `move-history.ts` (it also keeps old recipe numbers from being reused).
+   *check:* `/api/v1/bootstrap` on the worker has the same recipes and ingredients as `?action=bootstrap` on the old address, and the database's pantry has as many rows as the sheet's.
 6. **switch.** change the `VITE_API_URL` secret to the worker's address and merge into `master`. the deploy refuses an apps script address, so the new app can't go out pointing at the old backend.
    *check:* sign in on the live site, change something in the pantry, and find it in the sheet. everyone signs in once more.
 

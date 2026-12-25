@@ -5,7 +5,7 @@ import { backend, get, post } from './testkitchen.ts'
 const HEADER = ['Timestamp', 'Actor', 'Action', 'Entity', 'Entity ID', 'Label', 'Changes']
 const LOG = [
   HEADER,
-  ['2025-01-02T10:00:00.000Z', 'cook', 'create', 'recipe', 'PRI-GRI-007', "nonna's gricia", 'title: gricia; notes: it\'s good'],
+  ['2025-01-02T10:00:00.000Z', 'cook', 'create', 'recipe', 'PRI-GRI-007', "nonna's gricia", 'title: gricia; notes: it\'s good\r\nand quick'],
   ['2025-01-03T10:00:00.000Z', 'cook', 'delete', 'recipe', 'PRI-GRI-007', "nonna's gricia", 'title: gricia'],
   ['2025-01-04T10:00:00.000Z', 'cook', 'overwrite', 'pantry', 'pasta', 'pasta', 'units could not be reconciled, old row replaced; qty: 2 pcs → 300 g'],
   ['', '', '', '', '', '', ''],
@@ -35,6 +35,6 @@ it('puts the old entries before the new ones, and only once', async () => {
   expect(json.entries.slice(-3)).toMatchObject([
     { action: 'overwrite', entity: 'pantry', changes: 'qty: 2 pcs → 300 g' },
     { action: 'delete', entityId: 'PRI-GRI-007', label: "nonna's gricia" },
-    { action: 'create', entity: 'recipes', timestamp: '2025-01-02T10:00:00.000Z', changes: "title: gricia; notes: it's good" },
+    { action: 'create', entity: 'recipes', timestamp: '2025-01-02T10:00:00.000Z', changes: "title: gricia; notes: it's good\nand quick" },
   ])
 })

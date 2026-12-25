@@ -28,7 +28,9 @@ const TABLES: Record<string, string> = {
 /** The old log wrote this into the changes; the web app now adds it itself. */
 const OVERWRITE = /^units could not be reconciled, old row replaced(; )?/
 
-const quote = (value: string) => `'${value.replace(/'/g, "''").replaceAll('\0', '')}'`
+/** A text as SQL. A line break is written as its code, so that every entry stays on a line of its own. */
+const quote = (value: string) =>
+  `'${value.replace(/'/g, "''").replaceAll('\0', '').replace(/\r\n?|\n/g, "'||char(10)||'")}'`
 
 export function planHistory(tab: Cell[][]): { sql: string; entries: number; deletedRecipes: string[]; notes: string[] } {
   const [header = [], ...lines] = tab
