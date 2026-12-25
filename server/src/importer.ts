@@ -15,6 +15,8 @@ const MAX_SOURCE_CHARS = 20_000
 const MAX_PROMPT_CHARS = 40_000
 /** The most of a page read: past this, it's no recipe page. */
 const MAX_PAGE_BYTES = 3 * 1024 * 1024
+/** How long a site gets to answer with its page. */
+const PAGE_MS = 20_000
 /** Where the app's prompt wants the source. */
 const SOURCE_MARKER = '{{SOURCE}}'
 
@@ -133,13 +135,17 @@ export async function readRecipePage(url: string, request: typeof fetch): Promis
     redirect: 'follow',
     // Some recipe sites refuse a request that doesn't look like a browser's.
     headers: { 'user-agent': 'Mozilla/5.0 (compatible; cibetti recipe import)', accept: 'text/html,application/xhtml+xml' },
+    signal: AbortSignal.timeout(PAGE_MS),
   }).catch(() => null)
   if (!page) throw new ApiError(502, 'page unreadable: the site could not be reached')
   if (!page.ok) throw new ApiError(502, `page unreadable: the site answered HTTP ${page.status}`)
   const type = page.headers.get('content-type') ?? ''
   if (type && !/html|xml|text/i.test(type)) throw new ApiError(422, `page unreadable: the link is not a web page (${type})`)
-  const bytes = await page.arrayBuffer()
-  if (bytes.byteLength > MAX_PAGE_BYTES) throw new ApiError(422, 'page unreadable: the page is too large')
+  // refused on the size it declares, before any of it is read; one that declares none is measured once read
+  const tooLarge = Number(page.headers.get('content-length')) > MAX_PAGE_BYTES
+  const bytes = tooLarge ? null : await page.arrayBuffer().catch(() => null)
+  if (!bytes && !tooLarge) throw new ApiError(502, 'page unreadable: the site stopped answering')
+  if (!bytes || bytes.byteLength > MAX_PAGE_BYTES) throw new ApiError(422, 'page unreadable: the page is too large')
   // Older Italian sites still answer in latin-1, and say so in the header.
   const charset = /charset=["']?([\w-]+)/i.exec(type)?.[1] ?? 'utf-8'
   let html: string

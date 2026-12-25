@@ -15,7 +15,7 @@ import { FavoriteGlyph } from '@/components/FavoriteGlyph'
 import { LinePip, RecipePip } from '@/quantity/StatusPip'
 import { QuantityText } from '@/quantity/QuantityText'
 import { formatMinutes } from '@/lib/format'
-import { siteOf } from '@/lib/bookmark'
+import { isWebUrl, siteOf } from '@/lib/bookmark'
 import { groceryFromRecipe, type RecipeMatch, type RecipeMatchLine } from '@/lib/matching'
 import { reasonCopyKey } from '@/lib/status'
 import { RecipeImage } from '@/components/RecipeImage'
@@ -250,7 +250,7 @@ function BookmarkBody({ recipe, canWrite }: { recipe: RecipeFull; canWrite: bool
           </GlyphButton>
         )}
         <Button variant="secondary" asChild size="lg" className="sm:h-11.5">
-          <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer">
+          <a href={isWebUrl(recipe.sourceUrl) ? recipe.sourceUrl : undefined} target="_blank" rel="noopener noreferrer">
             {t('bookmark.open', { site })}<ExternalLink aria-hidden />
           </a>
         </Button>
