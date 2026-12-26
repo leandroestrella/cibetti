@@ -18,7 +18,7 @@
  *   POST   /lists, /lists/remove
  *   GET    /activity                the history log, filtered and paged
  *   GET    /check                   what's inconsistent in the data
- *   POST   /import/page, /import/recipe
+ *   POST   /import/page, /import/recipe, /import/draft
  *
  * Recipes are meant to be shared by link, so the first two are open to anyone;
  * everything else needs a person on the `Users` tab. The browser computes
@@ -31,6 +31,7 @@ import { itemKey, mintGroceryId, mintIngredientId, mintProductId, mintRecipeId }
 import { storeImage, type ImageHost } from './images.ts'
 import { importRecipe, readRecipePage } from './importer.ts'
 import { amount, atLeastZero, isObject, items, object, requiredQuantity, requiredText, rounded, webUrl, words, type Body } from './request.ts'
+import { buildImportPrompt, parseImportReply, toRecipe, type ImportedRecipe } from './recipeImport.ts'
 import { DIFFICULTIES, GROCERY_SOURCES, LANG_CODES, LIST_KEYS, MEAL_STATUSES, PRODUCT_VERDICTS, schema, type ListKey, type Row, type TableName } from './schema.ts'
 import {
   inOrder, toCard, toGroceryItem, toIngredient, toLine, toLists, toPantryItem, toPlanEntry, toProduct, toStep, totalMin, type RecipeFull,
@@ -818,8 +819,8 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
         return c.json({ ok: true, problems: check(data), needsData: needsData(data) })
       })
 
-      // Both ask other sites for something, so they're for people on the allowlist,
-      // though neither writes anything here.
+      // These ask other sites for something, so they're for people on the allowlist,
+      // though none writes anything here.
       api.post('/import/page', async (c) => {
         allow(c, 'member', 'write')
         return c.json({ ok: true, ...(await readRecipePage(words((await sent(c)).url), request)) })
@@ -828,6 +829,32 @@ export function cibetti(overrides: Partial<AppOptions<typeof schema, CibettiEnv>
       api.post('/import/recipe', async (c) => {
         allow(c, 'member', 'write')
         return c.json({ ok: true, ...(await importRecipe(await sent(c), { key: c.env.GEMINI_API_KEY, model: c.env.GEMINI_MODEL }, request)) })
+      })
+
+      /**
+       * Reads a link or a text all the way to a recipe that `/cookbook` takes,
+       * for a client with no editor of its own to finish it in. Null when
+       * there's no recipe to be found there.
+       */
+      api.post('/import/draft', async (c) => {
+        allow(c, 'member', 'write')
+        const body = await sent(c)
+        const taxonomy = await lists(c)
+        const ingredients = (await rows(c, 'ingredients', 'WHERE archived IS NOT 1 ORDER BY id')).map((row) => toIngredient(row, taxonomy.categoryToAisle))
+        const { reply, imageUrl } = await importRecipe(
+          { ...buildImportPrompt(ingredients, taxonomy), url: body.url, text: body.text },
+          { key: c.env.GEMINI_API_KEY, model: c.env.GEMINI_MODEL },
+          request,
+        )
+        let imported: ImportedRecipe
+        try {
+          imported = parseImportReply(reply, taxonomy)
+        } catch {
+          return c.json({ ok: true, recipe: null })
+        }
+        if (!imported.lines.length && !imported.steps.length) return c.json({ ok: true, recipe: null })
+        if (imageUrl) imported.fields.imageUrl ??= imageUrl
+        return c.json({ ok: true, recipe: toRecipe({ imported, sourceUrl: words(body.text) ? '' : words(body.url) }, ingredients) })
       })
     },
     ...options,

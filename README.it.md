@@ -66,6 +66,8 @@ assets/       materiale di brand
 
 ## crea la tua istanza
 
+con account tuoi, tutti gratuiti, la guida di pomuku [installane una tua](https://github.com/leandroestrella/pomuku/blob/master/docs/deploy-your-own.it.md) porta cibetti da un fork a un'app funzionante: cosa fare a ogni passo, come verificare che abbia funzionato e cosa di solito va storto.
+
 questi sono i passi in breve; [docs/deployment.md](docs/deployment.md) li spiega uno per uno, con un modo per verificare che abbiano funzionato.
 
 cibetti è un template per chiunque cucini con le proprie ricette e preferisca non tenersi la lista della spesa in testa:

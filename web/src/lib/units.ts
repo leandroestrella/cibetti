@@ -14,10 +14,12 @@
  * upstream, and the user is told plainly that cibetti can't tell.
  */
 
-import { UNITS, UNIT_CODES, VAGUE_UNITS, type Quantity, type UnitCode, type UnitFamily } from '../../../server/src/units'
+import {
+  isUnitCode, NO_CONVERSION, UNITS, UNIT_CODES, VAGUE_UNITS, type IngredientConversion, type Quantity, type UnitCode, type UnitFamily,
+} from '../../../server/src/units'
 
 // The table itself is the backend's, which checks every quantity against it.
-export { UNITS, UNIT_CODES, VAGUE_UNITS, type Quantity, type UnitCode, type UnitFamily }
+export { isUnitCode, NO_CONVERSION, UNITS, UNIT_CODES, VAGUE_UNITS, type IngredientConversion, type Quantity, type UnitCode, type UnitFamily }
 
 /** A concrete family: one whose amounts can actually be added and compared. */
 export type ConcreteFamily = Exclude<UnitFamily, 'vague'>
@@ -35,17 +37,6 @@ export interface BaseQuantity {
   amount: number
 }
 
-/** The per-ingredient knowledge that unlocks cross-family conversion. */
-export interface IngredientConversion {
-  /** Grams in one piece — carrot → 80. null when the sheet column is blank. */
-  gramsPerPiece: number | null
-  /** Grams in one millilitre — olive oil → 0.91. null when blank. */
-  gramsPerMl: number | null
-}
-
-/** No conversion knowledge at all: every cross-family question answers null. */
-export const NO_CONVERSION: IngredientConversion = { gramsPerPiece: null, gramsPerMl: null }
-
 /**
  * Family of a unit code. Returns null for anything unrecognised rather than
  * throwing — these strings come out of a hand-edited spreadsheet, and a typo in
@@ -55,11 +46,6 @@ export function unitFamily(unit: string | null | undefined): UnitFamily | null {
   if (!unit) return null
   const def = UNITS[unit as UnitCode]
   return def ? def.family : null
-}
-
-/** True when the code is one we know. */
-export function isUnitCode(unit: string | null | undefined): unit is UnitCode {
-  return unitFamily(unit) !== null
 }
 
 /** True for `pinch` / `qb` — the amounts that never enter arithmetic. */

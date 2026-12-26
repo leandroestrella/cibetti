@@ -66,6 +66,8 @@ assets/       material de marca
 
 ## crea tu propia instancia
 
+con cuentas tuyas, todas gratuitas, la guía de pomuku [instala la tuya](https://github.com/leandroestrella/pomuku/blob/master/docs/deploy-your-own.es.md) lleva cibetti de un fork a una app que funciona: qué hacer en cada paso, cómo comprobar que funcionó y qué suele fallar.
+
 estos son los pasos en corto; [docs/deployment.md](docs/deployment.md) los explica uno a uno, con una forma de comprobar que funcionaron.
 
 cibetti es una plantilla para cualquiera que cocine con sus propias recetas y prefiera no llevar la lista de la compra en la cabeza:

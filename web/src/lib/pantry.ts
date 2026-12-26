@@ -7,7 +7,7 @@
  */
 import type { GroceryItem, PantryItem } from '@/api/types'
 import { itemKey, resolveIngredient, type IngredientIndex, type ResolveConfidence } from './ingredients'
-import { formatQuantityText, parseQuantityText, type LangCode } from './parse'
+import { formatQuantityText, parseQuantityText, splitPantryText, type LangCode } from './parse'
 import { addQuantities, isVague, roundForStorage, toBase, type IngredientConversion, type Quantity } from './units'
 
 /** A typed line, understood. */
@@ -42,13 +42,7 @@ export function draftFromText(text: string, index: IngredientIndex, lang?: LangC
   return { ingredientId: resolution.id, item, qty, confidence: resolution.confidence }
 }
 
-/**
- * Split what was typed into one item per comma or line. A comma between two
- * digits is a decimal comma ("1,5 kg farina") and stays inside its item.
- */
-export function splitPantryText(text: string): string[] {
-  return String(text ?? '').split(/\r?\n|,(?!\d)|(?<!\d),/).map((part) => part.trim()).filter(Boolean)
-}
+export { splitPantryText }
 
 /** Every item typed, understood; unreadable parts are dropped. */
 export function draftsFromText(text: string, index: IngredientIndex, lang?: LangCode): PantryDraft[] {
