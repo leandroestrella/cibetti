@@ -4,7 +4,7 @@
  * total time and a recipe's ingredients are worked out here, never read from
  * the cells that show them on the sheet.
  */
-import type { LangCode, ListKey, Row } from './schema.ts'
+import type { DIFFICULTIES, LangCode, ListKey, Row } from './schema.ts'
 import { VAGUE_UNITS, type Quantity, type UnitCode } from './units.ts'
 
 export interface Term { name: string; names: Record<LangCode, string> }
@@ -61,7 +61,7 @@ export function toIngredient(row: Row<'ingredients'>, aisles: Record<string, str
     aliases: row.aliases ?? [],
     category: row.category ?? '',
     aisle: aisles[row.category ?? ''] ?? '',
-    defaultUnit: (row.defaultUnit ?? '').toLowerCase(),
+    defaultUnit: (row.defaultUnit ?? '').toLowerCase() as UnitCode,
     gramsPerPiece: row.gramsPerPiece,
     gramsPerMl: row.gramsPerMl,
     staple: row.staple === true,
@@ -81,9 +81,9 @@ export function toCard(row: Row<'recipes'>, ingredientIds: string[]) {
     cookMin: row.cookMin,
     restMin: row.restMin,
     totalMin: totalMin(row.prepMin, row.cookMin, row.restMin),
-    difficulty: row.difficulty ?? '',
+    difficulty: (row.difficulty ?? '') as (typeof DIFFICULTIES)[number] | '',
     tags: row.tags ?? [],
-    language: row.language ?? 'en',
+    language: (row.language ?? 'en') as LangCode,
     source: row.source ?? '',
     sourceUrl: row.sourceUrl ?? '',
     imageUrl: row.imageUrl ?? '',
@@ -180,5 +180,7 @@ export function toProduct(row: Row<'products'>) {
   }
 }
 
+export type Ingredient = ReturnType<typeof toIngredient>
+export type RecipeIngredient = ReturnType<typeof toLine>
 export type RecipeCard = ReturnType<typeof toCard>
 export type RecipeFull = RecipeCard & { ingredients: ReturnType<typeof toLine>[]; steps: ReturnType<typeof toStep>[] }

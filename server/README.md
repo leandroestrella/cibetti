@@ -38,6 +38,7 @@ everything is under `/api/v1`, as json shaped `{ ok: true, … }` or `{ ok: fals
 | `GET /activity` | signed in | the log of every write, newest first |
 | `GET /check` | signed in | what deserves a look in the data |
 | `POST /import/page`, `/import/recipe` | signed in | reads a recipe from a page or a text |
+| `POST /import/draft` | signed in | the same, all the way to a recipe that `POST /cookbook` takes, for a client with no editor (an assistant, a bot) |
 | `POST /sync/visit` | anyone | looks at the sheet if the last look is a few minutes old |
 | `POST /sync` | the sync secret | the sheet's "Sync now" |
 

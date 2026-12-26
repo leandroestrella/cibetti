@@ -64,3 +64,19 @@ export interface Quantity {
   amount: number | null
   unit: UnitCode
 }
+
+/** The per-ingredient knowledge that unlocks cross-family conversion. */
+export interface IngredientConversion {
+  /** Grams in one piece — carrot → 80. null when the sheet column is blank. */
+  gramsPerPiece: number | null
+  /** Grams in one millilitre — olive oil → 0.91. null when blank. */
+  gramsPerMl: number | null
+}
+
+/** No conversion knowledge at all: every cross-family question answers null. */
+export const NO_CONVERSION: IngredientConversion = { gramsPerPiece: null, gramsPerMl: null }
+
+/** True when the code is one we know. */
+export function isUnitCode(unit: string | null | undefined): unit is UnitCode {
+  return UNIT_CODES.includes(unit as UnitCode)
+}

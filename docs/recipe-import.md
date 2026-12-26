@@ -29,7 +29,7 @@ for a link, the app still asks the backend to fetch the page, since a browser ca
 
 ## what the prompt asks for
 
-the prompt is built in the app ([`web/src/lib/recipeImport.ts`](../web/src/lib/recipeImport.ts)). it asks for a json object with the title, language, servings, prep/cook/rest minutes, course, cuisine, tags, a one-line summary, the photo's address, the ingredient lines and the steps. it tells the model:
+the prompt is built in the app ([`server/src/recipeImport.ts`](../server/src/recipeImport.ts), which the backend uses too). it asks for a json object with the title, language, servings, prep/cook/rest minutes, course, cuisine, tags, a one-line summary, the photo's address, the ingredient lines and the steps. it tells the model:
 
 - to leave out anything the source doesn't state rather than guess, and never invent quantities, times or steps;
 - to keep the recipe in its own language;
