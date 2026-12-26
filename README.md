@@ -66,6 +66,8 @@ assets/       brand art
 
 ## run your own instance
 
+on accounts of your own, all of them free, pomuku's [deploy your own](https://github.com/leandroestrella/pomuku/blob/master/docs/deploy-your-own.md) guide takes cibetti from a fork to a working app: what to do at each step, how to check it worked, and what usually goes wrong.
+
 the steps below are the short version; [docs/deployment.md](docs/deployment.md) walks through each one with a way to check it worked.
 
 cibetti is a template for anyone who cooks from their own recipes and would rather not keep the shopping list in their head:
